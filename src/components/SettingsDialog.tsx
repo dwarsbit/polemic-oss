@@ -67,6 +67,8 @@ import {
   useSettingsStore,
 } from "@/store/settings";
 import { features, isWeb } from "@/lib/target";
+import { setBindersOn, useBinderChoice } from "@/lib/binders";
+import { useAccountStore } from "@/store/account";
 import { reportsBuiltIn } from "@/lib/monitoring";
 import { languageCodes } from "@/lib/languages";
 import { cn } from "cn";
@@ -235,6 +237,8 @@ export function SettingsDialog({
   const requestedSection = useSettingsStore((s) => s.settingsSection);
   const clearSettingsSection = useSettingsStore((s) => s.clearSettingsSection);
 
+  const bindersOn = useBinderChoice();
+  const account = useAccountStore((s) => s.status);
   const theme = useSettingsStore((s) => s.theme);
   const setTheme = useSettingsStore((s) => s.setTheme);
   const fontSize = useSettingsStore((s) => s.fontSize);
@@ -1013,6 +1017,28 @@ export function SettingsDialog({
       icon: BookOpen,
       intro: t("Where citations come from when you add one."),
       cards: [
+        {
+          title: t("Binder"),
+          rows: [
+            {
+              id: "binders",
+              label: t("Your binders"),
+              description:
+                isWeb || account?.signedIn
+                  ? t(
+                      "“Add from Sources…” also searches the binders in your Scholarkit account, and those shared with you.",
+                    )
+                  : t("Sign in to your Scholarkit account to cite from your binders."),
+              keywords: t("binder binders account shared items cite"),
+              control: (
+                <Switch
+                  checked={bindersOn.on}
+                  onCheckedChange={(v) => setBindersOn(v)}
+                />
+              ),
+            },
+          ],
+        },
         {
           title: t("Sources"),
           rows: [

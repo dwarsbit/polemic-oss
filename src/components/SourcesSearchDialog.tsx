@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Search, Sparkles } from "lucide-react";
+import { Library, Plus, Search, Sparkles } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,6 +30,12 @@ import {
   searchPapers,
   type FoundPaper,
 } from "@/lib/paper-search";
+import {
+  byBinder,
+  searchBinders,
+  useBinderChoice,
+  type BinderWork,
+} from "@/lib/binders";
 import { isWeb } from "@/lib/target";
 import { useAccountStore } from "@/store/account";
 import { sourceName, useSourcesStore, type SourceDef } from "@/store/sources";
@@ -55,6 +61,12 @@ interface PaperHits {
   betterWithPro: boolean;
   /** `plus_needed`, or a message to show; null when the search worked. */
   stopped: { code: string; message: string } | null;
+}
+
+/** Works in the account's binders for these words. */
+interface BinderHits {
+  query: string;
+  works: BinderWork[];
 }
 
 /** Papers are searched for once there are this many characters, and typing pauses. */
@@ -128,6 +140,44 @@ export function SourcesSearchDialog({
     };
   }, [wantsPapers, paperWords]);
   const papers = wantsPapers && paperHits?.query === paperWords ? paperHits : null;
+
+  // Works in the binders of the account, through the Scholarkit server.
+  const binderChoice = useBinderChoice();
+  const [binderHits, setBinderHits] = useState<BinderHits | null>(null);
+  const wantsBinders = open && signedIn && binderChoice.on && paperWords.length > 0;
+  useEffect(() => {
+    if (!wantsBinders) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      searchBinders(paperWords).then(
+        (works) => {
+          if (!cancelled) setBinderHits({ query: paperWords, works });
+        },
+        // Signed out, offline or too many searches: no binders this time.
+        () => {
+          if (!cancelled) setBinderHits({ query: paperWords, works: [] });
+        },
+      );
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [wantsBinders, paperWords, binderChoice]);
+  const binderWorks = useMemo(
+    () => (wantsBinders && binderHits?.query === paperWords ? binderHits.works : []),
+    [wantsBinders, binderHits, paperWords],
+  );
+  const binderGroups = useMemo(() => byBinder(binderWorks), [binderWorks]);
+  // A paper already in a binder shows once: from the binder.
+  const binderDois = useMemo(
+    () => new Set(binderWorks.map((work) => work.doi.toLowerCase()).filter(Boolean)),
+    [binderWorks],
+  );
+  const shownPapers =
+    papers?.works.filter(
+      (paper) => !paper.doi || !binderDois.has(paper.doi.toLowerCase()),
+    ) ?? [];
 
   // Refresh the sources scan while the dialog is open.
   useEffect(() => {
@@ -244,6 +294,19 @@ export function SourcesSearchDialog({
     );
   }
 
+  async function addBinderWork(work: BinderWork) {
+    const taken = await projectBibKeys();
+    const entry = paperEntry(work, taken);
+    const result = await appendBibEntryToProject(entry.raw, entry.key);
+    if (result === null) return;
+    setAdded((prev) => new Set([...prev, `${work.binder}:${work.item}`]));
+    setMessage(
+      result.alreadyPresent
+        ? t("{key} is already in the project.", { key: entry.key })
+        : t("Added {key} to {target}.", { key: entry.key, target: result.target }),
+    );
+  }
+
   /** One section per source, in the configured order. */
   const sections = useMemo(() => {
     const zoteroBySource = new Map<string, ZoteroHit[]>();
@@ -272,7 +335,8 @@ export function SourcesSearchDialog({
   }, [sources, bibHits, zoteroHits]);
 
   const trim = query.trim();
-  const anySource = bibSources.length > 0 || zoteroSources.length > 0;
+  const anySource =
+    bibSources.length > 0 || zoteroSources.length > 0 || (signedIn && binderChoice.on);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -316,13 +380,36 @@ export function SourcesSearchDialog({
             </div>
           ) : (
             <>
-              {sections.length === 0 && !papers?.works.length && (
-                <p className="p-2 text-xs text-muted-foreground">
-                  {trim.length > 0
-                    ? t("No references match your search.")
-                    : t("Type in the search field to search your sources.")}
-                </p>
-              )}
+              {sections.length === 0 &&
+                binderGroups.length === 0 &&
+                !shownPapers.length && (
+                  <p className="p-2 text-xs text-muted-foreground">
+                    {trim.length > 0
+                      ? t("No references match your search.")
+                      : t("Type in the search field to search your sources.")}
+                  </p>
+                )}
+              {binderGroups.map((group) => (
+                <div key={`binder:${group.binder}`}>
+                  <p className="flex items-center gap-1 px-2 pb-1 pt-2 text-2xs font-medium text-muted-foreground">
+                    <Library className="size-3 shrink-0" aria-hidden />
+                    {t("Binder: {name}", { name: group.name })}
+                  </p>
+                  <ul className="space-y-0.5 p-1">
+                    {group.works.map((work) => (
+                      <li key={`${work.binder}:${work.item}`}>
+                        <HitRow
+                          label={workLabel(work)}
+                          title={work.title}
+                          tag={work.container || work.publisher}
+                          present={added.has(`${work.binder}:${work.item}`)}
+                          onClick={() => void addBinderWork(work)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
               {sections.map(({ source, bib, zotero }) => (
                 <div key={source.id}>
                   <p className="px-2 pb-1 pt-2 text-2xs font-medium text-muted-foreground">
@@ -363,7 +450,7 @@ export function SourcesSearchDialog({
               ))}
             </>
           )}
-          {papers && (papers.works.length > 0 || papers.stopped) && (
+          {papers && (shownPapers.length > 0 || papers.stopped) && (
             <div>
               <p className="px-2 pb-1 pt-2 text-2xs font-medium text-muted-foreground">
                 {t("Papers from OpenAlex")}
@@ -389,14 +476,12 @@ export function SourcesSearchDialog({
                 </p>
               ) : (
                 <ul className="space-y-0.5 p-1">
-                  {papers.works.map((paper) => {
+                  {shownPapers.map((paper) => {
                     const id = paper.openAlexId || paper.doi || paper.title;
                     return (
                       <li key={id}>
                         <HitRow
-                          label={[paper.author[0]?.split(",")[0] ?? "", paper.year]
-                            .filter(Boolean)
-                            .join(" ")}
+                          label={workLabel(paper)}
                           title={paper.title}
                           tag={paper.container}
                           present={added.has(id)}
@@ -434,6 +519,10 @@ export function SourcesSearchDialog({
   );
 }
 
+/** "Okafor 2021": the first author's family name and the year. */
+const workLabel = (work: { author: string[]; year: string }) =>
+  [work.author[0]?.split(",")[0] ?? "", work.year].filter(Boolean).join(" ");
+
 function HitRow({
   label,
   title,
@@ -459,7 +548,9 @@ function HitRow({
           <span className="ml-2 text-muted-foreground">{title}</span>
         )}
       </span>
-      <span className="shrink-0 text-2xs text-muted-foreground">{tag}</span>
+      <span className="max-w-[35%] shrink-0 truncate text-2xs text-muted-foreground">
+        {tag}
+      </span>
       <span
         className={cn(
           "shrink-0 rounded-full border px-1.5 py-0 text-2xs leading-4",

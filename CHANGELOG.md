@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Add from Sources…** finds works in the binders of your Scholarkit account, and in those shared with you, grouped by binder. Picking one adds it to your bibliography as BibTeX. Turn it off in **Settings**, under **Bibliography**. Every plan, Free too.
 - **Import by DOI or arXiv ID** is now **Import by ID**, and takes PubMed IDs (`PMID:31452104` or a PubMed link) and ISBNs too.
 
 ### Changed

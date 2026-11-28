@@ -46,7 +46,8 @@ project and every feature below.
 - **Assets**: all your images and PDFs in one place, with tags and search.
   Insert a figure with the right path and width.
 - **BibTeX and Zotero**: every entry in your bibliography, searchable, with
-  unused and missing entries marked. Cite from Zotero too.
+  unused and missing entries marked. Cite from Zotero too, and from the
+  binders in your Scholarkit account.
 - **Grammar checking**: spelling and grammar underlined as you write, in
   English. With a free Polemic account, almost every language.
 
