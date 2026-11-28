@@ -266,8 +266,6 @@ export function SettingsDialog({
   const autoIncludeNewFiles = useSettingsStore((s) => s.autoIncludeNewFiles);
   const grammar = useSettingsStore((s) => s.grammar);
   const setGrammar = useSettingsStore((s) => s.setGrammar);
-  const onlineLookup = useSettingsStore((s) => s.onlineLookup);
-  const setOnlineLookup = useSettingsStore((s) => s.setOnlineLookup);
   const assistantSource = useSettingsStore((s) =>
     readAssistantSource(s.assistantSource, s.ai),
   );
@@ -1029,27 +1027,6 @@ export function SettingsDialog({
             },
           ],
           content: <SourcesSettingsCard />,
-        },
-        {
-          title: t("Online lookup"),
-          rows: [
-            {
-              id: "online-lookup",
-              label: t("Look up DOI and arXiv IDs online"),
-              description: t(
-                "Fetches the entry from doi.org. Only the identifier you paste is sent. Off by default.",
-              ),
-              keywords: t(
-                "doi arxiv import online lookup network bibtex crossref datacite",
-              ),
-              control: (
-                <Switch
-                  checked={onlineLookup}
-                  onCheckedChange={(v) => void setOnlineLookup(v)}
-                />
-              ),
-            },
-          ],
         },
       ],
     },

@@ -6,7 +6,7 @@
  * every detail at once. Shapes follow `foundPaper` in @scholarkit/contracts.
  */
 
-import { formatEntry, suggestKey } from "@/lib/bib-entries";
+import { formatEntry, suggestKey, type EntryDraft } from "@/lib/bib-entries";
 import { accountLookup } from "@/lib/tauri";
 
 /** A work as the server's lookup answers it (`lookedUpWork` in @scholarkit/contracts). */
@@ -62,7 +62,8 @@ export class PaperSearchError extends Error {
   }
 }
 
-async function lookup<T>(path: string): Promise<T> {
+/** An /api/lookup/ answer; a refusal throws the server's own message. */
+export async function lookup<T>(path: string): Promise<T> {
   const { status, body } = await accountLookup(path);
   if (status >= 200 && status < 300) return body as T;
   const { error, message } = (body ?? {}) as { error?: unknown; message?: unknown };
@@ -103,11 +104,8 @@ const BIB_TYPES: Record<LookedUpWork["type"], string> = {
   other: "misc",
 };
 
-/** The work as a BibTeX entry, with a key no entry in `taken` has. */
-export function paperEntry(
-  work: LookedUpWork,
-  taken: string[],
-): { key: string; type: string; raw: string } {
+/** The work as an entry draft, with a key no entry in `taken` has. */
+export function workDraft(work: LookedUpWork, taken: string[]): EntryDraft {
   const type = BIB_TYPES[work.type] ?? "misc";
   const fields: { name: string; value: string }[] = [];
   const push = (name: string, value: string) => {
@@ -136,6 +134,14 @@ export function paperEntry(
   }
   push("pmid", work.pmid);
   if (!work.doi) push("url", work.url);
-  const key = suggestKey(type, fields, taken);
+  return { key: suggestKey(type, fields, taken), type, fields };
+}
+
+/** The work as a BibTeX entry, with a key no entry in `taken` has. */
+export function paperEntry(
+  work: LookedUpWork,
+  taken: string[],
+): { key: string; type: string; raw: string } {
+  const { key, type, fields } = workDraft(work, taken);
   return { key, type, raw: formatEntry(type, key, fields) };
 }

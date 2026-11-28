@@ -133,8 +133,6 @@ export interface Settings {
   texEditorMode: string | null;
   /** The .bib editor's face: "visual" or "code"; null = visual. */
   bibEditorMode: string | null;
-  /** Opt-in: DOI/arXiv import may contact doi.org. */
-  onlineLookup: boolean | null;
   /** Error reports to Scholarkit; null = on. */
   errorReports: boolean | null;
   /** The AI provider (quickfix and assistant); null until configured. */
@@ -559,7 +557,6 @@ export interface EditorPreferences {
   autoIncludeNewFiles?: boolean;
   texEditorMode?: string;
   bibEditorMode?: string;
-  onlineLookup?: boolean;
   errorReports?: boolean;
   /** The user's reference sources (see SourceDef). */
   sources?: SourceDef[];
@@ -779,14 +776,6 @@ export function zoteroCloudFetch(
   query: string,
 ): Promise<string> {
   return invoke<string>("zotero_cloud_fetch", { sourceId, path, query });
-}
-
-/**
- * The BibTeX record of one DOI, fetched Rust-side from doi.org.
- * Rejects unless online lookup is enabled in settings.
- */
-export function lookupBibtex(doi: string): Promise<string> {
-  return invoke<string>("lookup_bibtex", { doi });
 }
 
 export function createProjectEntry(

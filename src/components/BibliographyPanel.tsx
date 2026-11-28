@@ -616,7 +616,7 @@ export function BibliographyPanel() {
             <Button
               variant="ghost"
               size="icon-sm"
-              title={t("Import by DOI or arXiv ID…")}
+              title={t("Import by ID…")}
               onClick={() => setImportDialogOpen(true)}
             >
               <DownloadCloud className="size-4" />

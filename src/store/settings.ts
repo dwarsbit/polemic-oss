@@ -69,8 +69,6 @@ interface SettingsState {
   caretCustomColor: string;
   reopenLastProject: boolean;
   autoIncludeNewFiles: boolean;
-  /** Opt-in: DOI/arXiv import may contact doi.org. */
-  onlineLookup: boolean;
   errorReports: boolean;
   /** The name on suggestions; empty until set. */
   authorName: string;
@@ -112,7 +110,6 @@ interface SettingsState {
   setCaretCustomColor: (color: string) => Promise<void>;
   setReopenLastProject: (enabled: boolean) => Promise<void>;
   setAutoIncludeNewFiles: (enabled: boolean) => Promise<void>;
-  setOnlineLookup: (enabled: boolean) => Promise<void>;
   setErrorReports: (enabled: boolean) => Promise<void>;
   setAuthor: (author: { name?: string; initials?: string }) => Promise<void>;
   setVersionControl: (value: "git" | "snapshots") => Promise<void>;
@@ -160,7 +157,6 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   caretCustomColor: DEFAULT_CARET_CUSTOM_COLOR,
   reopenLastProject: true,
   autoIncludeNewFiles: true,
-  onlineLookup: false,
   errorReports: true,
   authorName: "",
   authorInitials: "",
@@ -201,7 +197,6 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       caretCustomColor: settings.caretCustomColor ?? DEFAULT_CARET_CUSTOM_COLOR,
       reopenLastProject: settings.reopenLastProject ?? true,
       autoIncludeNewFiles: settings.autoIncludeNewFiles ?? true,
-      onlineLookup: settings.onlineLookup ?? false,
       errorReports: settings.errorReports ?? true,
       authorName: settings.authorName ?? "",
       authorInitials: settings.authorInitials ?? "",
@@ -278,10 +273,6 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   setAutoIncludeNewFiles: async (enabled) => {
     set({ autoIncludeNewFiles: enabled });
     await updatePreferences({ autoIncludeNewFiles: enabled });
-  },
-  setOnlineLookup: async (enabled) => {
-    set({ onlineLookup: enabled });
-    await updatePreferences({ onlineLookup: enabled });
   },
   setErrorReports: async (enabled) => {
     set({ errorReports: enabled });

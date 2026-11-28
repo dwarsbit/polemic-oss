@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.30.0 (unreleased)
+
+### Added
+
+- **Import by DOI or arXiv ID** is now **Import by ID**, and takes PubMed IDs (`PMID:31452104` or a PubMed link) and ISBNs too.
+
+### Changed
+
+- **Import by ID** looks the ID up through our server instead of asking doi.org from your computer, so it needs you to be signed in to your Scholarkit account. The **Look up DOI and arXiv IDs online** setting is gone.
+
 ## 0.29.0 (2026-11-28)
 
 ### Added

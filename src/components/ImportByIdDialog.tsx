@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { CitationPreview } from "@/components/CitationPreview";
 import { Button } from "@/components/ui/button";
@@ -11,18 +11,20 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { formatEntry, type EntryDraft } from "@/lib/bib-entries";
-import { bibtexToDraft, parseLookupId } from "@/lib/bib-lookup";
+import { lookUpEntry, needsSignIn, parseLookupId } from "@/lib/bib-lookup";
 import type { CiteStyle } from "@/lib/citation-preview";
 import { appendBibEntryToProject, projectBibKeys } from "@/lib/project-bib";
-import { lookupBibtex } from "@/lib/tauri";
-import { useSettingsStore } from "@/store/settings";
+import { accountSignIn } from "@/lib/tauri";
+import { isWeb } from "@/lib/target";
+import { useAccountStore } from "@/store/account";
 import { t } from "@scholarkit/i18n";
 
 /**
- * "Import by DOI or arXiv ID": paste an identifier, fetch its BibTeX
- * from doi.org, review it (with a citation preview), and add it to the
- * project's bibliography. Online lookup is opt-in: until the user
- * enables it, the dialog explains what is sent and offers the switch.
+ * "Import by ID": paste a DOI, an arXiv ID, a PubMed ID or an ISBN, let
+ * our server look the work up (never the source itself), review the
+ * entry (with a citation preview), and add it to the project's
+ * bibliography. Looking up needs the Scholarkit account: signed out on
+ * the desktop, the dialog offers to sign in.
  */
 export function ImportByIdDialog({
   open,
@@ -33,8 +35,10 @@ export function ImportByIdDialog({
   onOpenChange: (open: boolean) => void;
   defaultStyle: CiteStyle;
 }) {
-  const onlineLookup = useSettingsStore((s) => s.onlineLookup);
-  const setOnlineLookup = useSettingsStore((s) => s.setOnlineLookup);
+  const account = useAccountStore((s) => s.status);
+  const refreshAccount = useAccountStore((s) => s.refresh);
+  const signedIn = isWeb || account?.signedIn === true;
+  const [signingIn, setSigningIn] = useState(false);
 
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,6 +49,23 @@ export function ImportByIdDialog({
   const parsed = useMemo(() => parseLookupId(input), [input]);
   const trimmed = input.trim();
 
+  useEffect(() => {
+    if (open && !isWeb && account === null) void refreshAccount();
+  }, [open, account, refreshAccount]);
+
+  async function signIn() {
+    setSigningIn(true);
+    setError(null);
+    try {
+      await accountSignIn();
+      await refreshAccount();
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
   async function fetchEntry() {
     if (parsed === null || busy) return;
     setBusy(true);
@@ -52,18 +73,11 @@ export function ImportByIdDialog({
     setDraft(null);
     setMessage(null);
     try {
-      const raw = await lookupBibtex(parsed.doi);
-      const next = bibtexToDraft(raw, await projectBibKeys(), parsed);
-      if (next === null) setError(t("The registry's answer contained no entry."));
-      else setDraft(next);
+      setDraft(await lookUpEntry(parsed, await projectBibKeys()));
     } catch (e) {
-      setError(
-        typeof e === "string"
-          ? e
-          : e instanceof Error
-            ? e.message
-            : t("The lookup failed."),
-      );
+      // The desktop app's sign-in was forgotten: show the sign-in again.
+      if (needsSignIn(e)) void refreshAccount();
+      setError(messageOf(e));
     } finally {
       setBusy(false);
     }
@@ -87,23 +101,25 @@ export function ImportByIdDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t("Import by DOI or arXiv ID")}</DialogTitle>
+          <DialogTitle>{t("Import by ID")}</DialogTitle>
           <DialogDescription className="text-xs">
             {t(
-              "Paste a DOI (10.1145/…), an arXiv ID (1706.03762), or a doi.org / arxiv.org link.",
+              "Paste a DOI, an arXiv ID, a PubMed ID (PMID:…) or an ISBN, or a doi.org, arxiv.org or PubMed link.",
             )}
           </DialogDescription>
         </DialogHeader>
-        {!onlineLookup ? (
+        {!signedIn ? (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">
               {t(
-                "Online lookup is off. Turning it on lets Polemic contact doi.org to fetch the entry; only the identifier you paste is sent.",
+                "Sign in to your Scholarkit account to look up IDs. We look the ID up for you: only the ID you paste is sent.",
               )}
             </p>
-            <Button size="sm" onClick={() => void setOnlineLookup(true)}>
-              {t("Enable online lookup")}
+            <Button size="sm" disabled={signingIn} onClick={() => void signIn()}>
+              {signingIn && <Loader2 className="size-3 animate-spin" />}
+              {signingIn ? t("Waiting for the browser…") : t("Sign in")}
             </Button>
+            {error !== null && <p className="text-xs text-destructive">{error}</p>}
           </div>
         ) : (
           <div className="space-y-3">
@@ -111,11 +127,13 @@ export function ImportByIdDialog({
               <Input
                 autoFocus
                 className="h-7 min-w-0 flex-1 rounded-md font-mono text-xs"
-                placeholder={t("10.1145/3292500.3330701 or arXiv:1706.03762")}
+                placeholder={t("10.1038/nature14539 or PMID:31452104")}
                 value={input}
                 onChange={(e) => {
                   setInput(e.target.value);
                   setError(null);
+                  setDraft(null);
+                  setMessage(null);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") void fetchEntry();
@@ -133,7 +151,7 @@ export function ImportByIdDialog({
             </div>
             {trimmed.length > 0 && parsed === null && (
               <p className="text-xs text-muted-foreground">
-                {t("That does not look like a DOI or an arXiv ID.")}
+                {t("That isn't a DOI, an arXiv ID, a PubMed ID or an ISBN.")}
               </p>
             )}
             {error !== null && <p className="text-xs text-destructive">{error}</p>}
@@ -173,4 +191,10 @@ export function ImportByIdDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+function messageOf(e: unknown): string {
+  if (typeof e === "string") return e;
+  if (e instanceof Error) return e.message;
+  return t("The lookup failed.");
 }

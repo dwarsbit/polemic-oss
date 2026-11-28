@@ -127,7 +127,8 @@ project, file, comment and compile commands from that document:
   the desktop client: blocks joined into as few checks as the server's
   limit allows, issues split back, a 429's wait honored. There is no
   built-in checker, so no choice of checker.
-- DOI lookup asks doi.org from the browser, when online lookup is on.
+- Import by ID asks the server (`/api/lookup/work`) with the session cookie,
+  as the desktop app does with its account token. Neither asks the source.
 - Reference sources (`src/web/sources.ts`) are your projects in the
   account: a bib source's path is `/projects/<id>` for every .bib file of a
   project, or `/projects/<id>/<file>.bib` for one. `list_bib_files` and

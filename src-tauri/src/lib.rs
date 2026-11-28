@@ -2,7 +2,6 @@ mod account;
 mod ai;
 mod assets;
 mod assistant;
-mod bib_lookup;
 mod cloud_compile;
 mod comments;
 mod crash;
@@ -32,7 +31,6 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::process::Command;
 
-use bib_lookup::lookup_bibtex;
 use files::{list_bib_files, read_external_file, FileEntry};
 use settings::{SettingsState, SourceDef};
 use tauri::Manager;
@@ -587,7 +585,6 @@ fn update_preferences(
     auto_include_new_files: Option<bool>,
     tex_editor_mode: Option<String>,
     bib_editor_mode: Option<String>,
-    online_lookup: Option<bool>,
     error_reports: Option<bool>,
     sources: Option<Vec<SourceDef>>,
     author_name: Option<String>,
@@ -674,9 +671,6 @@ fn update_preferences(
         }
         if bib_editor_mode.is_some() {
             s.bib_editor_mode = bib_editor_mode;
-        }
-        if online_lookup.is_some() {
-            s.online_lookup = online_lookup;
         }
         if error_reports.is_some() {
             s.error_reports = error_reports;
@@ -3092,7 +3086,6 @@ pub fn run() {
             pick_bib_source,
             zotero_local_fetch,
             zotero_cloud_fetch,
-            lookup_bibtex,
             create_project,
             list_templates,
             open_project,

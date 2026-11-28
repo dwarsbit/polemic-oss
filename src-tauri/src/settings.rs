@@ -127,8 +127,6 @@ pub struct Settings {
     pub tex_editor_mode: Option<String>,
     /// Editor face for .bib files: "visual" or "code".
     pub bib_editor_mode: Option<String>,
-    /// Opt-in: DOI/arXiv import may contact doi.org. Off unless true.
-    pub online_lookup: Option<bool>,
     /// Error reports to Scholarkit (Sentry, through the API). On unless false.
     pub error_reports: Option<bool>,
     /// The AI provider (quickfix and assistant), configured in settings.

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { bibtexToDraft, parseLookupId } from "./bib-lookup";
+import { lookedUpDraft, parseLookupId } from "./bib-lookup";
+import type { LookedUpWork } from "./paper-search";
 
 describe("parseLookupId", () => {
-  it("reads bare and prefixed DOIs", () => {
-    const expected = { kind: "doi", doi: "10.1145/3292500.3330701" };
+  it("reads bare, prefixed and linked DOIs", () => {
+    const expected = { kind: "doi", id: "10.1145/3292500.3330701" };
     expect(parseLookupId("10.1145/3292500.3330701")).toEqual(expected);
     expect(parseLookupId(" doi:10.1145/3292500.3330701 ")).toEqual(expected);
     expect(parseLookupId("https://doi.org/10.1145/3292500.3330701")).toEqual(expected);
@@ -13,77 +14,117 @@ describe("parseLookupId", () => {
   });
 
   it("reads arXiv IDs in every common spelling", () => {
-    const expected = {
-      kind: "arxiv",
-      id: "1706.03762",
-      doi: "10.48550/arXiv.1706.03762",
-    };
+    const expected = { kind: "arxiv", id: "1706.03762" };
     expect(parseLookupId("1706.03762")).toEqual(expected);
     expect(parseLookupId("arXiv:1706.03762v5")).toEqual(expected);
     expect(parseLookupId("https://arxiv.org/abs/1706.03762")).toEqual(expected);
     expect(parseLookupId("https://arxiv.org/pdf/1706.03762v7.pdf")).toEqual(expected);
     expect(parseLookupId("10.48550/arXiv.1706.03762")).toEqual(expected);
+    expect(parseLookupId("https://doi.org/10.48550/arXiv.1706.03762")).toEqual(
+      expected,
+    );
   });
 
   it("reads old-style arXiv IDs", () => {
     expect(parseLookupId("hep-th/9901001")).toEqual({
       kind: "arxiv",
       id: "hep-th/9901001",
-      doi: "10.48550/arXiv.hep-th/9901001",
     });
+    expect(parseLookupId("arXiv:math.gt/0309136")).toEqual({
+      kind: "arxiv",
+      id: "math.GT/0309136",
+    });
+  });
+
+  it("reads PubMed IDs only with PMID or a link, and PubMed Central IDs", () => {
+    const expected = { kind: "pubmed", id: "31452104" };
+    expect(parseLookupId("PMID:31452104")).toEqual(expected);
+    expect(parseLookupId("pmid 31452104")).toEqual(expected);
+    expect(parseLookupId("https://pubmed.ncbi.nlm.nih.gov/31452104/")).toEqual(
+      expected,
+    );
+    expect(parseLookupId("PMC6744368")).toEqual({ kind: "pubmed", id: "PMC6744368" });
+    expect(parseLookupId("https://pmc.ncbi.nlm.nih.gov/articles/PMC6744368/")).toEqual({
+      kind: "pubmed",
+      id: "PMC6744368",
+    });
+    expect(parseLookupId("31452104")).toBeNull();
+  });
+
+  it("reads ISBNs whose check digit fits", () => {
+    const expected = { kind: "isbn", id: "9780201134476" };
+    expect(parseLookupId("978-0-201-13447-6")).toEqual(expected);
+    expect(parseLookupId("ISBN 978 0 201 13447 6")).toEqual(expected);
+    expect(parseLookupId("ISBN-10: 0-201-13447-0")).toEqual({
+      kind: "isbn",
+      id: "0201134470",
+    });
+    expect(parseLookupId("978-0-201-13447-5")).toBeNull();
   });
 
   it("rejects anything else", () => {
     expect(parseLookupId("")).toBeNull();
     expect(parseLookupId("attention is all you need")).toBeNull();
     expect(parseLookupId("10.12/short")).toBeNull();
+    expect(parseLookupId("10.1000/abc def")).toBeNull();
     expect(parseLookupId("1234")).toBeNull();
   });
 });
 
-describe("bibtexToDraft", () => {
-  const crossref =
-    "@article{Knuth_1984, title={Literate Programming}, volume={27}, ISSN={0010-4620}, " +
-    "url={http://dx.doi.org/10.1093/comjnl/27.2.97}, DOI={10.1093/comjnl/27.2.97}, " +
-    "number={2}, journal={The Computer Journal}, publisher={Oxford University Press (OUP)}, " +
-    "author={Knuth, D. E.}, year={1984}, month=jan, pages={97–111} }";
+const work = (extra: Partial<LookedUpWork> = {}): LookedUpWork => ({
+  type: "article",
+  author: ["Knuth, D. E."],
+  editor: [],
+  title: "Literate Programming",
+  year: "1984",
+  container: "The Computer Journal",
+  publisher: "Oxford University Press (OUP)",
+  place: "",
+  volume: "27",
+  issue: "2",
+  pages: "97-111",
+  doi: "10.1093/comjnl/27.2.97",
+  url: "",
+  isbn: "",
+  arxiv: "",
+  pmid: "",
+  ...extra,
+});
 
-  it("regenerates the key and normalizes fields", () => {
-    const draft = bibtexToDraft(crossref, ["knuth1984"], {
+describe("lookedUpDraft", () => {
+  const get = (draft: { fields: { name: string; value: string }[] }, name: string) =>
+    draft.fields.find((f) => f.name === name)?.value;
+
+  it("writes the work's fields with a key no entry has", () => {
+    const draft = lookedUpDraft(work(), ["knuth1984"], {
       kind: "doi",
-      doi: "10.1093/comjnl/27.2.97",
+      id: "10.1093/comjnl/27.2.97",
     });
-    expect(draft?.key).toBe("knuth19842");
-    expect(draft?.type).toBe("article");
-    const get = (name: string) => draft?.fields.find((f) => f.name === name)?.value;
-    expect(get("doi")).toBe("10.1093/comjnl/27.2.97");
-    expect(get("journal")).toBe("The Computer Journal");
-    expect(get("month")).toBe("1");
-    expect(get("title")).toBe("Literate Programming");
+    expect(draft.key).toBe("knuth19842");
+    expect(draft.type).toBe("article");
+    expect(get(draft, "journal")).toBe("The Computer Journal");
+    expect(get(draft, "pages")).toBe("97--111");
+    expect(get(draft, "doi")).toBe("10.1093/comjnl/27.2.97");
   });
 
-  it("adds eprint fields and drops noise for arXiv", () => {
-    const datacite =
-      "@misc{https://doi.org/10.48550/arxiv.1706.03762, doi = {10.48550/ARXIV.1706.03762}, " +
-      "author = {Vaswani, Ashish and Shazeer, Noam}, keywords = {Computation and Language (cs.CL)}, " +
-      "title = {Attention Is All You Need}, publisher = {arXiv}, year = {2017}, " +
-      "copyright = {arXiv.org perpetual, non-exclusive license}}";
-    const draft = bibtexToDraft(datacite, [], {
-      kind: "arxiv",
-      id: "1706.03762",
-      doi: "10.48550/arXiv.1706.03762",
-    });
-    expect(draft?.key).toBe("vaswani2017");
-    const names = draft?.fields.map((f) => f.name);
-    expect(names).not.toContain("copyright");
-    expect(names).not.toContain("keywords");
-    expect(draft?.fields.find((f) => f.name === "eprint")?.value).toBe("1706.03762");
-    expect(draft?.fields.find((f) => f.name === "archiveprefix")?.value).toBe("arXiv");
-  });
+  it("keeps the ID it was found by when the source left it out", () => {
+    const preprint = lookedUpDraft(
+      work({ type: "other", author: ["Vaswani, Ashish"], year: "2017", doi: "" }),
+      [],
+      { kind: "arxiv", id: "1706.03762" },
+    );
+    expect(preprint.key).toBe("vaswani2017");
+    expect(get(preprint, "eprint")).toBe("1706.03762");
+    expect(get(preprint, "archiveprefix")).toBe("arXiv");
 
-  it("returns null for text without an entry", () => {
-    expect(
-      bibtexToDraft("<html></html>", [], { kind: "doi", doi: "10.1/x" }),
-    ).toBeNull();
+    const book = lookedUpDraft(work({ type: "book", doi: "" }), [], {
+      kind: "isbn",
+      id: "9780201134476",
+    });
+    expect(book.type).toBe("book");
+    expect(get(book, "isbn")).toBe("9780201134476");
+
+    const paper = lookedUpDraft(work(), [], { kind: "pubmed", id: "31452104" });
+    expect(get(paper, "pmid")).toBe("31452104");
   });
 });

@@ -186,55 +186,6 @@ async function checkGrammar(blocks: string[]): Promise<GrammarIssue[][]> {
   return out;
 }
 
-// --- DOI lookup ----------------------------------------------------------
-
-/** Whether `doi` is one to send, as bib_lookup.rs checks. */
-export function checkDoi(doi: string): void {
-  const valid =
-    doi.startsWith("10.") &&
-    doi.includes("/") &&
-    doi.length <= 200 &&
-    /^[!-~]+$/.test(doi) &&
-    !/[?#\\"<>]/.test(doi);
-  if (!valid) throw t("That isn't a valid DOI.");
-}
-
-/** Percent-encodes what a URL path can't hold, as bib_lookup.rs does. */
-export function encodeDoi(doi: string): string {
-  return doi.replace(
-    /[^A-Za-z0-9/\-._~:;()]/g,
-    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`,
-  );
-}
-
-async function lookupBibtex(doi: string): Promise<string> {
-  if (!loadSettings().onlineLookup) {
-    throw t("Online lookup is off. Turn it on to look up DOIs and arXiv IDs.");
-  }
-  checkDoi(doi);
-  let response: Response;
-  try {
-    response = await fetch(`https://doi.org/${encodeDoi(doi)}`, {
-      headers: { accept: "application/x-bibtex; charset=utf-8" },
-      credentials: "omit",
-      signal: AbortSignal.timeout(15_000),
-    });
-  } catch {
-    throw t("Could not reach doi.org. Check your internet connection.");
-  }
-  if (response.status === 404)
-    throw t("No record was found for that identifier. Check it for typos.");
-  if (!response.ok)
-    throw t("The lookup failed: doi.org answered {status}.", {
-      status: response.status,
-    });
-  const body = await response.text();
-  if (!body.trimStart().startsWith("@")) {
-    throw t("The registry has no BibTeX for that identifier. Add the entry by hand.");
-  }
-  return body;
-}
-
 // --- commands ------------------------------------------------------------
 
 export const writingCommands: Record<string, (args: Args) => unknown> = {
@@ -292,6 +243,4 @@ export const writingCommands: Record<string, (args: Args) => unknown> = {
   // The managed checker's rules are LanguageTool's: turned off from an
   // underline, with no list to search.
   grammar_rules: () => [],
-
-  lookup_bibtex: (args) => lookupBibtex(String(args.doi ?? "")),
 };

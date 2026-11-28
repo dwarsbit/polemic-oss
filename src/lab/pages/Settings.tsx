@@ -549,18 +549,6 @@ function useSections(): Section[] {
             },
           ],
         },
-        {
-          title: "Online lookup",
-          rows: [
-            {
-              id: "doi",
-              label: "Look up DOI and arXiv IDs online",
-              description:
-                "Fetches the entry from doi.org. Only the identifier you paste is sent. Off by default.",
-              control: <Sw on={false} />,
-            },
-          ],
-        },
       ],
     },
     {
