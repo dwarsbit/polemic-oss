@@ -1,4 +1,6 @@
 export { Settings, SettingsCard, SettingsRow, type SettingsProps } from "./Settings";
+export { SettingsModal } from "./SettingsModal";
+export { startTheme, useTheme, type Theme } from "./theme";
 export {
   Segmented,
   Switch,

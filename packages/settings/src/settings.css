@@ -526,3 +526,27 @@
     gap: 6px;
   }
 }
+
+/* The modal for apps without a dialog of their own. */
+.sk-settings-modal {
+  width: min(880px, calc(100vw - 32px));
+  max-width: none;
+  height: min(608px, calc(100dvh - 32px));
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: var(--popover);
+  box-shadow:
+    0 24px 60px oklch(0 0 0 / 22%),
+    0 0 0 1px var(--border);
+  color: var(--popover-foreground, var(--foreground));
+}
+.sk-settings-modal::backdrop {
+  background: oklch(0 0 0 / 28%);
+}
+:where(.dark) .sk-settings-modal::backdrop {
+  background: oklch(0 0 0 / 42%);
+}

@@ -781,6 +781,9 @@ importers:
       '@scholarkit/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@scholarkit/settings':
+        specifier: workspace:*
+        version: link:../settings
       '@tauri-apps/plugin-process':
         specifier: ^2.4.0
         version: 2.4.0
