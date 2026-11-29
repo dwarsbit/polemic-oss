@@ -4,11 +4,14 @@
 
 ### Added
 
-- **Add from Sources…** finds works in the binders of your Scholarkit account, and in those shared with you, grouped by binder. Picking one adds it to your bibliography as BibTeX. Turn it off in **Settings**, under **Bibliography**. Every plan, Free too.
+- **Add from Sources…** finds works in the binders of your Scholarkit account, and in those shared with you, grouped by binder. Picking one adds it to your bibliography as BibTeX. Turn it off in **Settings**, under **Sources**. Every plan, Free too.
 - **Import by DOI or arXiv ID** is now **Import by ID**, and takes PubMed IDs (`PMID:31452104` or a PubMed link) and ISBNs too.
 
 ### Changed
 
+- **Settings** lists its sections in the order every Scholarkit app shares: **General**, **Appearance**, **Assistant**, **Sources**, **Account** and **Updates**, then Polemic's own under its name: **Editor**, **Writing**, **Compile** and **Git**. **Bibliography** is now **Sources**, the assistant's **Layout** is now **Show it as**, and **Track changes with** moved to **Git**.
+- The settings search finds the settings that contain every word you type, instead of every setting with those letters in that order.
+- In a narrow window or on a phone, **Settings** opens on the list of sections, and a section opens over it with a back arrow.
 - **Import by ID** looks the ID up through our server instead of asking doi.org from your computer, so it needs you to be signed in to your Scholarkit account. The **Look up DOI and arXiv IDs online** setting is gone.
 
 ## 0.29.0 (2026-11-28)

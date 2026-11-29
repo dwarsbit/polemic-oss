@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@scholarkit/updates/updates.css";
 @import "@scholarkit/account-menu/account-menu.css";
+@import "@scholarkit/settings/settings.css";
 @import "@scholarkit/collab/collab.css";
 @import "@scholarkit/assistant/assistant.css";
 /* Bundled fonts, so they render identically on every machine: DM Sans for the

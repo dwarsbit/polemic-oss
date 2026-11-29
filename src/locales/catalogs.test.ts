@@ -10,6 +10,7 @@ describe("catalogs", () => {
         "src",
         "node_modules/@scholarkit/updates/src",
         "node_modules/@scholarkit/account-menu/src",
+        "node_modules/@scholarkit/settings/src",
         "node_modules/@scholarkit/collab/src",
         "node_modules/@scholarkit/assistant/src",
       ],

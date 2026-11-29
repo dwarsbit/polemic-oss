@@ -18,7 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@scholarkit/settings";
 import { ProjectBibDialog } from "@/components/ProjectBibDialog";
 import { ZoteroCloudDialog } from "@/components/ZoteroCloudDialog";
 import { parseBibEntries } from "@/lib/bib-entries";
@@ -212,8 +212,7 @@ export function SourcesSettingsCard() {
 
   return (
     <div>
-      <p className="mb-1.5 font-medium">{t("Sources")}</p>
-      <p className="mb-2 text-xs text-muted-foreground">
+      <p className="mt-1 mb-2 text-xs text-muted-foreground">
         {t(
           'Where "Add from Sources…" searches. Entries are copied into each project\'s bibliography as you cite them.',
         )}
@@ -300,8 +299,9 @@ export function SourcesSettingsCard() {
                   </Button>
                   <Switch
                     checked={source.enabled}
-                    onCheckedChange={(on) => void setSourceEnabled(source.id, on)}
+                    onChange={(on) => void setSourceEnabled(source.id, on)}
                     title={t("Include this source when adding references to a project")}
+                    label={t("Include this source when adding references to a project")}
                   />
                 </div>
                 {source.kind === "bib" && files.length > 1 && (

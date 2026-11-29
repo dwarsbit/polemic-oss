@@ -114,7 +114,7 @@ describe("GrammarSettingsSection", () => {
       grammar: { ...grammar, languageToolUrl: "http://localhost:8081/v2" },
     });
     await render();
-    expect(button("LanguageTool server").getAttribute("data-state")).toBe("on");
+    expect(button("LanguageTool server").getAttribute("aria-checked")).toBe("true");
     expect((host.querySelector("#languagetool-url") as HTMLInputElement).value).toBe(
       "http://localhost:8081/v2",
     );

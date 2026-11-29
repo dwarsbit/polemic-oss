@@ -417,10 +417,7 @@ function App() {
           ["menu://packages", () => dialogs().setPackagesDialogOpen(true)],
           ["menu://document-settings", () => dialogs().setDocumentSettingsOpen(true)],
           ["menu://share", () => dialogs().setShareOpen(true)],
-          [
-            "menu://sources",
-            () => useSettingsStore.getState().openSettings("bibliography"),
-          ],
+          ["menu://sources", () => useSettingsStore.getState().openSettings("sources")],
           [
             "menu://take-snapshot",
             () => void useProjectStore.getState().takeSnapshot(),

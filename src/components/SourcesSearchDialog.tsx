@@ -372,7 +372,7 @@ export function SourcesSearchDialog({
                 className="h-auto p-0 text-xs"
                 onClick={() => {
                   onOpenChange(false);
-                  useSettingsStore.getState().openSettings("bibliography");
+                  useSettingsStore.getState().openSettings("sources");
                 }}
               >
                 {t("Open Settings")}

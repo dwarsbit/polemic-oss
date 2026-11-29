@@ -106,7 +106,7 @@ export function CommandPalette() {
         title: t("Bibliography sources…"),
         icon: BookOpen,
         keywords: t("bibliography sources zotero bib settings"),
-        run: () => useSettingsStore.getState().openSettings("bibliography"),
+        run: () => useSettingsStore.getState().openSettings("sources"),
       },
       {
         id: "settings",

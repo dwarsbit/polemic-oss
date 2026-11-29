@@ -192,7 +192,7 @@ function OptionsMenu({ trigger }: { trigger: "mode" | "icon" }) {
         </DropdownMenuItem>
         {features.ownAiProvider && (
           <DropdownMenuItem
-            onSelect={() => useSettingsStore.getState().openSettings("ai")}
+            onSelect={() => useSettingsStore.getState().openSettings("assistant")}
           >
             {t("Assistant settings…")}
           </DropdownMenuItem>
@@ -365,7 +365,7 @@ export function AssistantFloatingLayer() {
               model={source.label}
               onPickModel={
                 features.ownAiProvider
-                  ? () => useSettingsStore.getState().openSettings("ai")
+                  ? () => useSettingsStore.getState().openSettings("assistant")
                   : undefined
               }
               extra={<OptionsMenu trigger="mode" />}
@@ -430,7 +430,7 @@ export function AssistantDock() {
             model={source.label}
             onPickModel={
               features.ownAiProvider
-                ? () => useSettingsStore.getState().openSettings("ai")
+                ? () => useSettingsStore.getState().openSettings("assistant")
                 : undefined
             }
             disabled={source.blocked !== null}

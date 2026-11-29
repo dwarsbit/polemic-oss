@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
+import { SettingsRow as Row } from "@scholarkit/settings";
 
 /**
- * One settings row: label and description on the left, the control in
- * a fixed-width column on the right so controls line up down a page.
- * Rows stack inside a `divide-y` container.
+ * One settings row, as the shared settings dialog draws it: label and description on the
+ * left, the control on the right. For a section that draws its own rows.
  */
 export function SettingsRow({
   label,
@@ -19,19 +19,8 @@ export function SettingsRow({
   children?: ReactNode;
 }) {
   return (
-    <div className="py-3 first:pt-1 last:pb-1">
-      <div className="flex min-h-8 items-center justify-between gap-6">
-        <div className="min-w-0">
-          <p className="text-sm font-medium">{label}</p>
-          {description && (
-            <div className="mt-0.5 text-xs text-muted-foreground">{description}</div>
-          )}
-        </div>
-        {control !== null && (
-          <div className="flex w-44 shrink-0 justify-end">{control}</div>
-        )}
-      </div>
+    <Row label={label} description={description} control={control}>
       {children}
-    </div>
+    </Row>
   );
 }

@@ -3,9 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { ToggleButton } from "@/components/ui/toggle-button";
-import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
+import { Segmented, Switch } from "@scholarkit/settings";
 import { useGrammarStatus } from "@/lib/grammar-check";
 import { features } from "@/lib/target";
 import {
@@ -102,34 +100,23 @@ export function GrammarSettingsSection() {
   return (
     <div className="space-y-4 py-4">
       <div>
-        <ToggleButtonGroup
-          type="single"
+        <Segmented
           value={provider}
-          onValueChange={(value) => {
-            if (
-              value === "builtin" ||
-              value === "polemic" ||
-              value === "languagetool"
-            ) {
-              void choose(value);
-            }
-          }}
-        >
-          <ToggleButton value="builtin" size="sm">
-            {t("Built in")}
-          </ToggleButton>
-          <ToggleButton
-            value="polemic"
-            size="sm"
-            disabled={!signedIn && provider !== "polemic"}
-            title={signedIn ? undefined : t("Sign in to your Scholarkit account first")}
-          >
-            {t("Polemic")}
-          </ToggleButton>
-          <ToggleButton value="languagetool" size="sm">
-            {t("LanguageTool server")}
-          </ToggleButton>
-        </ToggleButtonGroup>
+          label={t("Checker")}
+          onChange={(value) => void choose(value)}
+          options={[
+            { value: "builtin", label: t("Built in") },
+            {
+              value: "polemic",
+              label: t("Polemic"),
+              disabled: !signedIn && provider !== "polemic",
+              title: signedIn
+                ? undefined
+                : t("Sign in to your Scholarkit account first"),
+            },
+            { value: "languagetool", label: t("LanguageTool server") },
+          ]}
+        />
 
         {provider === "builtin" && (
           <p className="mt-2 text-xs text-muted-foreground">
@@ -317,7 +304,7 @@ function GrammarRulesList() {
           </p>
         )}
       </div>
-      <Switch checked={on} onCheckedChange={(v) => toggle(id, v)} />
+      <Switch checked={on} onChange={(v) => toggle(id, v)} label={id} />
     </li>
   );
 

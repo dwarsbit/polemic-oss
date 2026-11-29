@@ -2,8 +2,7 @@ import { errorText } from "@/lib/error-text";
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Button } from "@/components/ui/button";
-import { ToggleButton } from "@/components/ui/toggle-button";
-import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
+import { Segmented } from "@scholarkit/settings";
 import {
   accountStatus,
   cloudCompileStatus,
@@ -68,25 +67,20 @@ export function CompileSettingsSection() {
 
   return (
     <div className="space-y-2 py-2">
-      <ToggleButtonGroup
-        type="single"
+      <Segmented
         value={provider}
-        onValueChange={(value) => {
-          if (value === "local" || value === "polemic") void choose(value);
-        }}
-      >
-        <ToggleButton value="local" size="sm">
-          {t("On this computer")}
-        </ToggleButton>
-        <ToggleButton
-          value="polemic"
-          size="sm"
-          disabled={!usable && provider !== "polemic"}
-          title={usable ? undefined : t("Needs a Scholarkit account")}
-        >
-          {t("With Polemic")}
-        </ToggleButton>
-      </ToggleButtonGroup>
+        label={t("Where to compile")}
+        onChange={(value) => void choose(value)}
+        options={[
+          { value: "local", label: t("On this computer") },
+          {
+            value: "polemic",
+            label: t("With Polemic"),
+            disabled: !usable && provider !== "polemic",
+            title: usable ? undefined : t("Needs a Scholarkit account"),
+          },
+        ]}
+      />
 
       <p className="text-xs text-muted-foreground" role="status">
         {provider === "local" ? (

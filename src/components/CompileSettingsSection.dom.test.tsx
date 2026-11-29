@@ -88,7 +88,7 @@ describe("CompileSettingsSection", () => {
 
   it("compiles on this computer by default and picks Polemic when Professional", async () => {
     await render(<CompileSettingsSection />);
-    expect(button("On this computer").getAttribute("data-state")).toBe("on");
+    expect(button("On this computer").getAttribute("aria-checked")).toBe("true");
     expect(button("With Polemic").disabled).toBe(false);
     await click("With Polemic");
     expect(tauri.setCompileProvider).toHaveBeenCalledWith("polemic");
