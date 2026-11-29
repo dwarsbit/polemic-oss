@@ -1,15 +1,10 @@
 import { errorText } from "@/lib/error-text";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
-import { ExternalLink, LogOut, MoreHorizontal } from "lucide-react";
-import { Avatar, planName, UsageMeters } from "@/components/AccountParts";
+import { AccountCard } from "@scholarkit/account-menu";
+import { SettingsCard } from "@scholarkit/settings";
+import { Avatar } from "@/components/AccountParts";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { retryGrammar } from "@/lib/grammar-check";
 import {
@@ -20,57 +15,17 @@ import {
   accountStatus,
   accountUsage,
   type AccountStatus,
-  type AccountUsage,
 } from "@/lib/tauri";
 import { useAccountStore } from "@/store/account";
 import { cn } from "cn";
-import { t, tn } from "@scholarkit/i18n";
+import { t } from "@scholarkit/i18n";
+import { features, isWeb } from "@/lib/target";
 
 export const DEFAULT_ACCOUNT_SERVER = "https://app.scholarkit.app";
 export const PRIVACY_POLICY_URL = "https://polemicapp.com/privacy";
 
 const link = "underline underline-offset-2 hover:text-foreground";
 const card = "rounded-xl border bg-card shadow-xs";
-
-/** The plan with storage and today's compile time, from GET /api/usage. */
-function PlanSummary({
-  plan,
-  usage,
-  onChangePlan,
-}: {
-  plan: string;
-  usage: AccountUsage | null;
-  onChangePlan: () => void;
-}) {
-  const links = usage?.reviewLinks;
-  return (
-    <div className="border-t px-4 py-3">
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-medium">{t("{plan} plan", { plan })}</p>
-          {links && (
-            <p className="text-xs text-muted-foreground">
-              {links.limit === null
-                ? t("Unlimited review links")
-                : tn(
-                    links.limit,
-                    "{active} of {count} active review link",
-                    "{active} of {count} active review links",
-                    { active: links.count },
-                  )}
-            </p>
-          )}
-        </div>
-        <Button variant="link" size="sm" className="px-0" onClick={onChangePlan}>
-          {t("Change plan")}
-        </Button>
-      </div>
-      {usage && (
-        <UsageMeters usage={usage} className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3" />
-      )}
-    </div>
-  );
-}
 
 /**
  * The Scholarkit account: who is signed in, their plan and usage, and
@@ -80,11 +35,10 @@ function PlanSummary({
  */
 export function AccountSettingsSection() {
   const [status, setStatus] = useState<AccountStatus | null>(null);
-  const [usage, setUsage] = useState<AccountUsage | null>(null);
   const [server, setServer] = useState("");
   const [editingServer, setEditingServer] = useState(false);
   const [busy, setBusy] = useState<
-    "loading" | "signing-in" | "signing-up" | "signing-out" | "saving" | null
+    "loading" | "signing-in" | "signing-up" | "saving" | null
   >("loading");
   const [error, setError] = useState<string | null>(null);
 
@@ -108,20 +62,6 @@ export function AccountSettingsSection() {
     };
   }, []);
 
-  const signedInUser = status?.signedIn ? status.user : null;
-  useEffect(() => {
-    if (!signedInUser?.plan) return;
-    let live = true;
-    accountUsage()
-      .then((u) => live && setUsage(u))
-      .catch(() => {
-        // The plan still shows; the meters wait for the next visit.
-      });
-    return () => {
-      live = false;
-    };
-  }, [signedInUser?.id, signedInUser?.plan]);
-
   async function run(kind: NonNullable<typeof busy>, action: () => Promise<void>) {
     setBusy(kind);
     setError(null);
@@ -137,7 +77,6 @@ export function AccountSettingsSection() {
   const saveServer = () =>
     run("saving", async () => {
       show(await accountSetServer(server));
-      setUsage(null);
       setEditingServer(false);
     });
 
@@ -148,15 +87,16 @@ export function AccountSettingsSection() {
       retryGrammar();
     });
 
-  const signOut = () =>
-    run("signing-out", async () => {
-      await accountSignOut();
-      setUsage(null);
-      show(await accountStatus());
-    });
+  /** The card says why it failed. In the browser, signing out leaves for the sign-in page. */
+  const signOut = async () => {
+    await accountSignOut();
+    show(await accountStatus());
+  };
 
-  const openAccountPage = () => {
-    if (status) void openUrl(`${status.server}/account`);
+  /** In the browser the account page is on this site; the desktop app opens it in the browser. */
+  const openAccountPage = (path: string) => {
+    if (isWeb) window.location.assign(path);
+    else if (status) void openUrl(`${status.server}${path}`);
   };
 
   // An empty field means Polemic's online services.
@@ -168,13 +108,13 @@ export function AccountSettingsSection() {
   let body;
   if (busy === "loading") {
     body = (
-      <p className="px-4 py-4 text-sm text-muted-foreground">
+      <p className="py-3 text-sm text-muted-foreground">
         {t("Checking your account…")}
       </p>
     );
   } else if (waiting) {
     body = (
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex items-center gap-3 py-3">
         <Avatar />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">{t("Waiting for the browser…")}</p>
@@ -192,61 +132,26 @@ export function AccountSettingsSection() {
   } else if (status?.signedIn) {
     const user = status.user;
     body = (
-      <>
-        <div className="flex items-center gap-3 px-4 py-4">
-          <Avatar name={user?.name} photo={status.avatar} size="lg" />
-          <div className="min-w-0 flex-1">
-            {user ? (
-              <>
-                <p className="truncate text-sm font-medium">{user.name}</p>
-                <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-              </>
-            ) : (
-              <p className="text-sm font-medium">{t("Signed in")}</p>
-            )}
-            {status.problem && (
-              <p className="text-xs text-muted-foreground">{status.problem}</p>
-            )}
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy !== null}
-            onClick={openAccountPage}
-          >
-            {t("Manage account")}{" "}
-            <ExternalLink data-icon="inline-end" className="size-3.5" />
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("More account actions")}
-                disabled={busy !== null}
-              >
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => void signOut()}>
-                <LogOut /> {t("Sign out")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        {user?.plan && (
-          <PlanSummary
-            plan={planName(user.plan)}
-            usage={usage}
-            onChangePlan={openAccountPage}
-          />
-        )}
-      </>
+      <AccountCard
+        account={
+          user && {
+            name: user.name,
+            email: user.email,
+            photo: status.avatar ?? user.image,
+          }
+        }
+        plan={user?.plan}
+        loadUsage={user?.plan ? accountUsage : undefined}
+        problem={status.problem}
+        external={!isWeb}
+        onManage={() => openAccountPage("/account")}
+        onUpgrade={() => openAccountPage("/account#plan")}
+        onSignOut={signOut}
+      />
     );
   } else {
     body = (
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex items-center gap-3 py-3">
         <Avatar />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">{t("Not signed in")}</p>
@@ -276,9 +181,9 @@ export function AccountSettingsSection() {
 
   return (
     <div className="space-y-3">
-      <section className={card} aria-live="polite" aria-label={t("Scholarkit account")}>
-        {body}
-      </section>
+      <SettingsCard title={t("Scholarkit account")}>
+        <div aria-live="polite">{body}</div>
+      </SettingsCard>
 
       {status?.signedIn && busy === null && (
         <p className="px-1 text-xs text-muted-foreground">
@@ -300,7 +205,7 @@ export function AccountSettingsSection() {
         </p>
       )}
 
-      {editingServer ? (
+      {!features.desktopAccount ? null : editingServer ? (
         <section className={cn(card, "px-4 py-3")}>
           <label className="text-sm font-medium" htmlFor="account-server">
             {t("Server")}

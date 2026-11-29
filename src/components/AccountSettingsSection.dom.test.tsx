@@ -71,23 +71,9 @@ async function click(label: string) {
   await act(async () => button(label).click());
 }
 
-/** Sign out sits in the "More account actions" menu. */
+/** Sign out sits in the account card, as in the avatar menu. */
 async function signOutFromMenu() {
-  const trigger = host.querySelector<HTMLButtonElement>(
-    '[aria-label="More account actions"]',
-  )!;
-  await act(async () => {
-    trigger.dispatchEvent(
-      new PointerEvent("pointerdown", { button: 0, bubbles: true, pointerId: 1 }),
-    );
-  });
-  const item = [...document.querySelectorAll('[role="menuitem"]')].find(
-    (i) => i.textContent?.trim() === "Sign out",
-  )!;
-  item.dispatchEvent(
-    new PointerEvent("click", { button: 0, bubbles: true, pointerId: 1 }),
-  );
-  await act(async () => {});
+  await click("Sign out");
 }
 
 describe("AccountSettingsSection", () => {
@@ -125,7 +111,7 @@ describe("AccountSettingsSection", () => {
     await act(async () => server.finishSignIn());
     expect(host.textContent).toContain("Ada Lovelace");
     expect(host.textContent).toContain("ada@example.com");
-    expect(host.textContent).toContain("Plus plan");
+    expect(host.querySelector(".account-menu-plan")?.textContent).toBe("Plus");
     expect(host.textContent).toContain("1.2 GB of 5 GB");
     expect(host.textContent).toContain("24% used");
     expect(host.textContent).toContain("Unlimited review links");
@@ -172,7 +158,7 @@ describe("AccountSettingsSection", () => {
       reviewLinks: { count: 1, limit: 1 },
     };
     await render();
-    expect(host.textContent).toContain("Free plan");
+    expect(host.querySelector(".account-menu-plan")?.textContent).toBe("Free");
     expect(host.textContent).toContain("1 of 1 active review link");
     expect(host.textContent).toContain("100% used");
     expect(host.textContent).toContain("More from midnight UTC");
@@ -181,7 +167,7 @@ describe("AccountSettingsSection", () => {
   it("hides the plan for servers without plans", async () => {
     server.status = { ...server.status, signedIn: true, user: { ...ada, plan: null } };
     await render();
-    expect(host.textContent).not.toContain("Change plan");
+    expect(host.textContent).not.toContain("Upgrade to");
     expect(tauri.accountUsage).not.toHaveBeenCalled();
   });
 

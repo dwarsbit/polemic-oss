@@ -648,10 +648,13 @@ export function SettingsDialog({
     },
     {
       id: "account",
-      hidden: !features.desktopAccount,
       label: t("Account"),
       icon: <UserRound />,
-      intro: t("Sign in to a Scholarkit server. Local features never need an account."),
+      intro: features.desktopAccount
+        ? t(
+            "Your Scholarkit account: your plan and how much of it you've used. Local features never need an account.",
+          )
+        : t("Your Scholarkit account: your plan and how much of it you've used."),
       cards: [
         {
           title: t("Scholarkit account"),
@@ -659,9 +662,6 @@ export function SettingsDialog({
             {
               id: "account",
               label: t("Scholarkit account"),
-              description: t(
-                "Sign in for the online services. Local features never need an account.",
-              ),
               keywords: t(
                 "sign in sign out login logout sign up create account avatar photo account plan free plus pro usage storage compile time server custom server self-hosted privacy data export download delete gdpr",
               ),

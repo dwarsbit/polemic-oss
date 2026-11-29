@@ -7,6 +7,7 @@
 - **Settings** lists its sections in the order every Scholarkit app shares: **General**, **Appearance**, **Assistant**, **Sources**, **Account** and **Updates**, then Polemic's own under its name: **Editor**, **Writing**, **Compile** and **Git**. **Bibliography** is now **Sources**, the assistant's **Layout** is now **Show it as**, and **Track changes with** moved to **Git**.
 - The settings search finds the settings that contain every word you type, instead of every setting with those letters in that order.
 - In a narrow window or on a phone, **Settings** opens on the list of sections, and a section opens over it with a back arrow.
+- **Settings** has an **Account** section in the browser too, and in both it shows the same card as the avatar menu: who is signed in, your plan and its usage, **Upgrade**, **Manage account** and **Sign out**.
 
 ## 0.30.0 (2026-11-29)
 

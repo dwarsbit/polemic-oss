@@ -53,7 +53,6 @@ import { t } from "@scholarkit/i18n";
 /** Commands for desktop features the browser build leaves out. */
 const HIDDEN_COMMANDS = new Set([
   ...(features.localFiles ? [] : ["open-project", "reveal-build"]),
-  ...(features.desktopAccount ? [] : ["account"]),
   ...(features.versionControl ? [] : ["commit", "snapshot"]),
 ]);
 
