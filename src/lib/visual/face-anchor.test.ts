@@ -1,4 +1,7 @@
+import { Editor } from "@tiptap/core";
+import { StarterKit } from "@tiptap/starter-kit";
 import { describe, expect, it } from "vitest";
+import { visualTexExtensions } from "./extensions";
 import {
   anchorForLine,
   headingLines,
@@ -6,6 +9,7 @@ import {
   lineText,
   posForAnchor,
 } from "./face-anchor";
+import { parseTex } from "./parse";
 
 const DOC = `\\documentclass{article}
 \\begin{document}
@@ -17,6 +21,30 @@ More alpha.
 Beta text here.
 \\end{document}
 `;
+
+// A real Tiptap editor for the ProseMirror doc. Its modules are imported
+// at the top, not inside the tests: importing them takes seconds when the
+// whole workspace runs at once, and that time would count toward a test's
+// 5 s timeout.
+function visualEditor(tex: string) {
+  return new Editor({
+    extensions: [
+      StarterKit.configure({
+        document: false,
+        heading: false,
+        listItem: false,
+        hardBreak: false,
+        blockquote: false,
+        codeBlock: false,
+        horizontalRule: false,
+        link: false,
+        strike: false,
+      }),
+      ...visualTexExtensions,
+    ],
+    content: parseTex(tex) as never,
+  });
+}
 
 describe("headingLines", () => {
   it("finds sectioning command lines", () => {
@@ -52,30 +80,9 @@ describe("anchors across the faces", () => {
     ).toBe(1);
   });
 
-  it("resolves an anchor written by the code face in a visual doc", async () => {
-    // The visual doc built from DOC (via a real Tiptap editor for the
-    // ProseMirror node).
-    const { Editor } = await import("@tiptap/core");
-    const { StarterKit } = await import("@tiptap/starter-kit");
-    const { parseTex } = await import("./parse");
-    const { visualTexExtensions } = await import("./extensions");
-    const editor = new Editor({
-      extensions: [
-        StarterKit.configure({
-          document: false,
-          heading: false,
-          listItem: false,
-          hardBreak: false,
-          blockquote: false,
-          codeBlock: false,
-          horizontalRule: false,
-          link: false,
-          strike: false,
-        }),
-        ...visualTexExtensions,
-      ],
-      content: parseTex(DOC) as never,
-    });
+  it("resolves an anchor written by the code face in a visual doc", () => {
+    // The visual doc built from DOC.
+    const editor = visualEditor(DOC);
 
     // Cursor was on the "More alpha." line of the first section.
     const pos = posForAnchor(editor.state.doc, {
@@ -89,7 +96,7 @@ describe("anchors across the faces", () => {
     editor.destroy();
   });
 
-  it("anchors a source line for the visual face to consume a jump", async () => {
+  it("anchors a source line for the visual face to consume a jump", () => {
     // DOC layout: line 3 = first heading, line 4-5 first section's
     // paragraphs, line 7 = second heading, line 8 its paragraph.
     expect(anchorForLine(DOC, 3)).toEqual({ headingIndex: 0, text: "" });
@@ -102,28 +109,8 @@ describe("anchors across the faces", () => {
     });
   });
 
-  it("resolves a jump-line anchor to a doc position", async () => {
-    const { Editor } = await import("@tiptap/core");
-    const { StarterKit } = await import("@tiptap/starter-kit");
-    const { parseTex } = await import("./parse");
-    const { visualTexExtensions } = await import("./extensions");
-    const editor = new Editor({
-      extensions: [
-        StarterKit.configure({
-          document: false,
-          heading: false,
-          listItem: false,
-          hardBreak: false,
-          blockquote: false,
-          codeBlock: false,
-          horizontalRule: false,
-          link: false,
-          strike: false,
-        }),
-        ...visualTexExtensions,
-      ],
-      content: parseTex(DOC) as never,
-    });
+  it("resolves a jump-line anchor to a doc position", () => {
+    const editor = visualEditor(DOC);
 
     // A jump to the "Beta text here." line lands inside that paragraph.
     const pos = posForAnchor(editor.state.doc, anchorForLine(DOC, 8));
