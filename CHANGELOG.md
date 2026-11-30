@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.1 (unreleased)
+
+### Fixed
+
+- Lists of names in English messages, such as who a project is shared with, no longer put a comma before “and”.
+
 ## 0.31.0 (2026-11-30)
 
 ### Changed
