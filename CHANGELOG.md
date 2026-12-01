@@ -2,6 +2,10 @@
 
 ## 0.31.1 (unreleased)
 
+### Changed
+
+- On macOS, the window that opens from the download now shows you where to drag Polemic to install it.
+
 ### Fixed
 
 - Lists of names in English messages, such as who a project is shared with, no longer put a comma before “and”.

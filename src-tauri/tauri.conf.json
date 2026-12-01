@@ -59,6 +59,23 @@
     ],
     "shortDescription": "A modern LaTeX editor",
     "longDescription": "Polemic is a modern, open-source LaTeX editor. Write, compile and revise with a code editor, a live PDF preview and comments, compiled with your own TeX distribution.",
-    "copyright": "Copyright (c) 2026 Leon"
+    "copyright": "Copyright (c) 2026 Leon",
+    "macOS": {
+      "dmg": {
+        "background": "dmg/background.tiff",
+        "windowSize": {
+          "width": 660,
+          "height": 400
+        },
+        "appPosition": {
+          "x": 180,
+          "y": 170
+        },
+        "applicationFolderPosition": {
+          "x": 480,
+          "y": 170
+        }
+      }
+    }
   }
 }
