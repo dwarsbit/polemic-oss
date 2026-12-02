@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.0 (unreleased)
+
+### Added
+
+- Outline's Start writing makes a Polemic project for a hand-in: a LaTeX article with the brief, and the course's binder as its bibliography. Outline shows how many words you wrote, counted as Polemic counts them.
+
 ## 0.31.1 (2026-12-01)
 
 ### Changed
