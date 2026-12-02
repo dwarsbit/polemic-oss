@@ -21,7 +21,7 @@
     "i18n": "scholarkit-i18n extract src node_modules/@scholarkit/updates/src node_modules/@scholarkit/account-menu/src node_modules/@scholarkit/settings/src node_modules/@scholarkit/collab/src node_modules/@scholarkit/assistant/src src/locales",
     "lint:rust": "cargo fmt --check --manifest-path src-tauri/Cargo.toml && cargo fmt --check --manifest-path tools/corpus/probe/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --locked && cargo test --manifest-path tools/corpus/probe/Cargo.toml --locked",
-    "prepare": "pnpm --filter @scholarkit/i18n --filter @scholarkit/monitoring build"
+    "prepare": "pnpm --filter @scholarkit/i18n --filter @scholarkit/monitoring --filter @scholarkit/words build"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",
@@ -39,13 +39,14 @@
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@hocuspocus/provider": "4.7.1",
     "@lezer/highlight": "^1.2.4",
-    "@scholarkit/i18n": "workspace:*",
-    "@scholarkit/monitoring": "workspace:*",
     "@scholarkit/account-menu": "workspace:*",
-    "@scholarkit/settings": "workspace:*",
     "@scholarkit/assistant": "workspace:*",
     "@scholarkit/collab": "workspace:*",
+    "@scholarkit/i18n": "workspace:*",
+    "@scholarkit/monitoring": "workspace:*",
+    "@scholarkit/settings": "workspace:*",
     "@scholarkit/updates": "workspace:*",
+    "@scholarkit/words": "workspace:*",
     "@tanstack/react-query": "^5.104.0",
     "@tauri-apps/api": "^2.12.0",
     "@tauri-apps/plugin-dialog": "^2.8.0",
