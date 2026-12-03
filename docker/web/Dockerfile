@@ -16,6 +16,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY packages/tsconfig packages/tsconfig
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/i18n/package.json packages/i18n/
+COPY packages/words/package.json packages/words/
 COPY packages/updates/package.json packages/updates/
 COPY packages/account-menu/package.json packages/account-menu/
 COPY packages/settings/package.json packages/settings/
@@ -25,6 +26,7 @@ COPY packages/assistant/package.json packages/assistant/
 COPY apps/polemic/package.json apps/polemic/
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @scholarkit/polemic...
 COPY packages/i18n packages/i18n
+COPY packages/words packages/words
 COPY packages/updates packages/updates
 COPY packages/account-menu packages/account-menu
 COPY packages/settings packages/settings
