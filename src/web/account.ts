@@ -57,6 +57,38 @@ async function lookup(args: Record<string, unknown>): Promise<LookupAnswer> {
   return { status: response.status, body };
 }
 
+/** A request of the assistant's memory, with the status and body as the desktop command answers them. */
+async function memory(args: Record<string, unknown>): Promise<LookupAnswer> {
+  const method = String(args.method ?? "GET");
+  const path = String(args.path ?? "");
+  const route = path.split("?")[0];
+  if (
+    route !== "/api/assistant/memory" &&
+    route !== "/api/assistant/memory/settings" &&
+    route !== "/api/assistant/memory/context"
+  )
+    throw new Error("Only the assistant's memory goes through here.");
+  const json = typeof args.json === "string" ? args.json : null;
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: "same-origin",
+      headers: json === null ? undefined : { "content-type": "application/json" },
+      body: json ?? undefined,
+    });
+  } catch {
+    throw new ServerError(0, "unreachable", t("Could not reach Polemic."));
+  }
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    // Not JSON: a proxy's page.
+  }
+  return { status: response.status, body };
+}
+
 async function signOut(): Promise<void> {
   await request("/api/auth/sign-out", { method: "POST", json: {} });
   window.location.assign("/sign-in");
@@ -66,5 +98,6 @@ export const accountCommands = {
   account_status: status,
   account_usage: usage,
   account_lookup: lookup,
+  account_memory: memory,
   account_sign_out: signOut,
 };

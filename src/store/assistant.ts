@@ -11,6 +11,7 @@ import { create } from "zustand";
 import {
   AssistantError,
   Conversation,
+  memoryOf,
   type CardState,
   type ContextChipData,
   type Entry,
@@ -37,18 +38,21 @@ import { errorText } from "@/lib/error-text";
 import { applyFixEdits } from "@/lib/fix-issue";
 import { runPanelCommand } from "@/lib/panel-commands";
 import { currentText, writeFileEdits } from "@/lib/project-texts";
-import { features } from "@/lib/target";
+import { features, isWeb } from "@/lib/target";
+import { folderMemoryId, memoryAt, type PolemicMemory } from "@/lib/assistant/memory";
 import {
   accountUsage,
   aiAgentTurn,
   aiCancel,
   assistantTurn,
+  shareStatus,
   texPackageInfo,
   writeProjectFile,
   type AccountUsage,
   type CompileIssue,
   type FileEntry,
 } from "@/lib/tauri";
+import { useAccountStore } from "@/store/account";
 import { useEditorStore } from "@/store/editor";
 import { usePreviewStore } from "@/store/preview";
 import { useProjectStore } from "@/store/project";
@@ -96,6 +100,10 @@ interface AssistantState {
   usage: AccountUsage | null;
   /** Bumped to put the cursor in the bar or the composer. */
   focusRequest: number;
+  /** The assistant's memory in the open project; null signed out or without a project. */
+  memory: PolemicMemory | null;
+  /** Finds the memory for the open project and the account as they are now. */
+  loadMemory: () => Promise<void>;
   ask: (text: string) => Promise<void>;
   /** Whether a question is being answered now. */
   working: () => boolean;
@@ -256,6 +264,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
       return systemPrompt(toldMode, features.localTex);
     },
     describeStart,
+    memory: memoryOf("Polemic", () => get().memory),
   });
   assistantConversation = conversation;
 
@@ -279,6 +288,26 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
     menu: null,
     usage: null,
     focusRequest: 0,
+    memory: null,
+
+    loadMemory: async () => {
+      const path = get().projectPath;
+      const signedIn = isWeb || useAccountStore.getState().status?.signedIn === true;
+      if (path === null || !signedIn) return set({ memory: null });
+      let place: { project?: string; folder?: string } = {};
+      if (isWeb) {
+        // The browser's projects are the account's, at /projects/<id>.
+        const id = /^\/projects\/([A-Za-z0-9_-]+)\/?$/.exec(path)?.[1];
+        if (id) place = { project: id };
+      } else {
+        // A folder linked to the account remembers as its project; any other by an id kept here.
+        const share = await shareStatus(path).catch(() => null);
+        const linked = share?.signedIn ? share.link?.projectId : undefined;
+        const folder = linked ? null : folderMemoryId(path);
+        place = linked ? { project: linked } : folder ? { folder } : {};
+      }
+      if (get().projectPath === path) set({ memory: memoryAt(place) });
+    },
 
     ask: async (text) => {
       const question = text.trim();
@@ -381,6 +410,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
       if (path === get().projectPath) return;
       reset();
       set({ projectPath: path, context: EMPTY_CONTEXT, sheetOpen: false, menu: null });
+      void get().loadMemory();
     },
 
     show: () => {
@@ -457,3 +487,9 @@ export function useAssistantEntries(): {
   );
   return { entries, working: conversation.working };
 }
+
+// Signing in or out changes whether the assistant remembers.
+useAccountStore.subscribe((now, before) => {
+  if (now.status?.signedIn !== before.status?.signedIn)
+    void useAssistantStore.getState().loadMemory();
+});

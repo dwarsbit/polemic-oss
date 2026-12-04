@@ -3076,6 +3076,7 @@ pub fn run() {
             account::account_sign_in,
             account::account_usage,
             account::account_lookup,
+            account::account_memory,
             account::account_cancel_sign_in,
             account::account_sign_out,
             detect_tex,

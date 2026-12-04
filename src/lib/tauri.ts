@@ -1215,6 +1215,19 @@ export function accountLookup(path: string): Promise<LookupAnswer> {
   return invoke<LookupAnswer>("account_lookup", { path });
 }
 
+/** A request of the assistant's memory through the account's server, signed in. */
+export function accountMemory(
+  method: "GET" | "PUT" | "POST" | "DELETE",
+  path: string,
+  json?: unknown,
+): Promise<LookupAnswer> {
+  return invoke<LookupAnswer>("account_memory", {
+    method,
+    path,
+    json: json === undefined ? null : JSON.stringify(json),
+  });
+}
+
 export function accountStatus(): Promise<AccountStatus> {
   return invoke<AccountStatus>("account_status");
 }

@@ -28,6 +28,7 @@ import { CompileSettingsSection } from "@/components/CompileSettingsSection";
 import { GitAccountsSection } from "@/components/GitAccountsSection";
 import { GrammarSettingsSection } from "@/components/GrammarSettingsSection";
 import { LanguageSelect } from "@/components/LanguageSelect";
+import { MemorySettingsSection } from "@/components/MemorySettingsSection";
 import { PolemicMark } from "@/components/PolemicLogo";
 import { SourcesSettingsCard } from "@/components/SourcesSettings";
 import { TexStatusSection } from "@/components/TexStatus";
@@ -60,6 +61,7 @@ import {
 import { features, isWeb } from "@/lib/target";
 import { setBindersOn, useBinderChoice } from "@/lib/binders";
 import { useAccountStore } from "@/store/account";
+import { useAssistantStore } from "@/store/assistant";
 import { reportsBuiltIn } from "@/lib/monitoring";
 import { languageCodes } from "@/lib/languages";
 import { t } from "@scholarkit/i18n";
@@ -100,6 +102,7 @@ export function SettingsDialog({
 
   const bindersOn = useBinderChoice();
   const account = useAccountStore((s) => s.status);
+  const memoryOn = useAssistantStore((s) => s.memory !== null);
   const theme = useSettingsStore((s) => s.theme);
   const setTheme = useSettingsStore((s) => s.setTheme);
   const fontSize = useSettingsStore((s) => s.fontSize);
@@ -595,6 +598,20 @@ export function SettingsDialog({
             },
           ],
           content: <AiSettingsSection />,
+        },
+        {
+          title: t("Memory"),
+          hidden: !memoryOn,
+          rows: [
+            {
+              id: "assistant-memory",
+              label: t("Memory"),
+              keywords: t("memory remember forget clear notes"),
+              control: null,
+            },
+          ],
+          content: <MemorySettingsSection />,
+          bare: true,
         },
       ],
     },

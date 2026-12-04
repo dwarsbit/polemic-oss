@@ -614,6 +614,68 @@ pub async fn lookup_with(
     Ok(serde_json::json!({ "status": status.as_u16(), "body": body }))
 }
 
+/// Whether `method` and `path` are a request of the assistant's memory: the only ones
+/// `account_memory` sends.
+pub fn memory_request(method: &str, path: &str) -> Result<reqwest::Method, String> {
+    let route = path.split('?').next().unwrap_or("");
+    if !matches!(
+        route,
+        "/api/assistant/memory"
+            | "/api/assistant/memory/settings"
+            | "/api/assistant/memory/context"
+    ) || path.contains('#')
+    {
+        return Err("Only the assistant's memory goes through here.".into());
+    }
+    match method {
+        "GET" => Ok(reqwest::Method::GET),
+        "PUT" => Ok(reqwest::Method::PUT),
+        "POST" => Ok(reqwest::Method::POST),
+        "DELETE" => Ok(reqwest::Method::DELETE),
+        _ => Err("unsupported method".into()),
+    }
+}
+
+/// One request of the assistant's memory for the signed-in user: its settings, its notes,
+/// a note the assistant keeps, clearing it. Answers the status and the JSON body, as
+/// `lookup_with` does. Signed out, a 401.
+pub async fn memory_with(
+    server: &str,
+    store: &impl Store,
+    method: &str,
+    path: &str,
+    json: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let method = memory_request(method, path)?;
+    let Some(token) = token_with(server, store) else {
+        return Ok(serde_json::json!({
+            "status": 401,
+            "body": { "error": "unauthorized", "message": "Sign in to your Scholarkit account." },
+        }));
+    };
+    let mut request = client()?
+        .request(method, format!("{server}{path}"))
+        .bearer_auth(&token);
+    if let Some(json) = json {
+        request = request
+            .header("content-type", "application/json")
+            .body(json);
+    }
+    let response = request
+        .send()
+        .await
+        .map_err(|_| format!("Could not reach {server}."))?;
+    let status = response.status();
+    if status == reqwest::StatusCode::UNAUTHORIZED {
+        forget_rejected_with(server, &token, store);
+    }
+    let body = response
+        .json::<serde_json::Value>()
+        .await
+        .unwrap_or(serde_json::Value::Null);
+    Ok(serde_json::json!({ "status": status.as_u16(), "body": body }))
+}
+
 // --- commands ----------------------------------------------------------------
 
 pub fn server_of(app: &tauri::AppHandle) -> Result<String, String> {
@@ -658,6 +720,18 @@ pub async fn account_lookup(
 ) -> Result<serde_json::Value, String> {
     let server = server_of(&app)?;
     lookup_with(&server, &STORE, &path).await
+}
+
+/// The assistant's memory through the account's server.
+#[tauri::command]
+pub async fn account_memory(
+    app: tauri::AppHandle,
+    method: String,
+    path: String,
+    json: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let server = server_of(&app)?;
+    memory_with(&server, &STORE, &method, &path, json).await
 }
 
 /// Signs in through the browser; `create_account` opens the sign-up form.
@@ -722,6 +796,18 @@ mod tests {
             *self.0.lock().unwrap() = None;
             Ok(())
         }
+    }
+
+    #[test]
+    fn memory_requests_reach_only_memory() {
+        assert!(memory_request("GET", "/api/assistant/memory/context?app=polemic").is_ok());
+        assert!(memory_request("PUT", "/api/assistant/memory/settings").is_ok());
+        assert!(memory_request("POST", "/api/assistant/memory").is_ok());
+        assert!(memory_request("DELETE", "/api/assistant/memory?clear=all").is_ok());
+        assert!(memory_request("GET", "/api/assistant/turn").is_err());
+        assert!(memory_request("GET", "/api/assistant/memory/../../me").is_err());
+        assert!(memory_request("GET", "/api/usage").is_err());
+        assert!(memory_request("PATCH", "/api/assistant/memory").is_err());
     }
 
     #[test]

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0 (unreleased)
+
+### Added
+
+- **Assistant memory**: with Plus or Pro, the assistant can remember what helps next time: about you, about Polemic and about each project, with our model, your own key or a model on this computer. It's off until you turn it on in your account. **Settings**, **Assistant**, **Memory** sets Polemic and this project apart, or clears what the assistant remembers. When it keeps something, the answer says **Memory updated**. Only you have it, also in projects you share.
+
 ## 0.32.0 (2026-12-03)
 
 ### Added
