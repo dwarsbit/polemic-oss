@@ -265,6 +265,17 @@ struct CompileRequest<'a> {
     main: &'a str,
     engine: &'a str,
     files: Vec<&'a ManifestFile>,
+    /// Names the project, so the server keeps its build files (.aux,
+    /// .bbl and the like) for the next compile, which then needs fewer
+    /// passes.
+    project: &'a str,
+}
+
+/// The same for every compile of the project in `dir` on this computer,
+/// and says nothing about where it is: a hash of its folder's path.
+fn project_key(dir: &Path) -> String {
+    let path = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    hash_bytes(path.to_string_lossy().as_bytes())
 }
 
 #[derive(Deserialize)]
@@ -658,6 +669,7 @@ pub async fn compile_with(
     on_progress: &(dyn Fn(Progress) + Send + Sync),
 ) -> Result<Compiled, CompileError> {
     let client = client()?;
+    let project = project_key(dir);
     for _ in 0..MAX_ROUNDS {
         let root = dir.to_path_buf();
         let files = tauri::async_runtime::spawn_blocking(move || local_files(&root))
@@ -667,6 +679,7 @@ pub async fn compile_with(
             main,
             engine: engine.name(),
             files: files.iter().map(|f| &f.file).collect(),
+            project: &project,
         };
         let response = client
             .post(format!("{server}/api/compile"))
@@ -843,6 +856,17 @@ mod tests {
         let path = dir.join(path);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
+    }
+
+    #[test]
+    fn names_a_project_by_its_folder_without_saying_where() {
+        let one = temp_project("key-one");
+        let two = temp_project("key-two");
+        let key = project_key(&one);
+        assert_eq!(key, project_key(&one.join(".")));
+        assert_ne!(key, project_key(&two));
+        assert_eq!(key.len(), 64);
+        assert!(!key.contains("key-one"));
     }
 
     #[test]
@@ -1260,7 +1284,8 @@ mod tests {
                 "files": [
                     { "path": "fig/a.png", "hash": png_hash, "size": 9 },
                     { "path": "main.tex", "hash": hash_bytes(MAIN.as_bytes()), "size": MAIN.len() },
-                ]
+                ],
+                "project": project_key(&dir),
             })
         );
         assert_eq!(seen[2].body, seen[0].body);

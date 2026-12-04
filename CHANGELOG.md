@@ -10,6 +10,10 @@
 - **Upgrade to Plus** and **Upgrade to Pro** in the account menu now show what the plan adds and its price, monthly or yearly, with the student price on Plus. **Get Plus** or **Get Pro** opens your account with that choice made, ready to pay.
 - **See plans** for the assistant, assistant memory, paper search, grammar checking, review links and sharing now shows what the plan adds for that feature and its price, in the same window as the account menu. When today's cloud compile is used up, **Get more with Plus** or **Get more with Pro** shows what the next plan adds, and on Plus so does a used-up assistant.
 
+### Changed
+
+- Compiles with Polemic are faster after the first one: the server keeps the files LaTeX writes for itself (such as `.aux` and `.bbl`) for each project, so a small change usually needs one LaTeX run instead of several.
+
 ### Fixed
 
 - Compiles with Polemic that wait or run longer than a minute no longer fail with a server error.
