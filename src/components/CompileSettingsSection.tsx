@@ -1,3 +1,6 @@
+import { useAccountStore } from "@/store/account";
+import { useUpgrade } from "@scholarkit/account-menu";
+import { compileOffer, moreCompileOffer } from "@/lib/upgrade-offers";
 import { errorText } from "@/lib/error-text";
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -164,6 +167,8 @@ export function CompileSettingsSection() {
  * Polemic, a plan's limit links to the account page.
  */
 export function CompileErrorActions({ kind }: { kind: CompileError["kind"] | null }) {
+  const upgrade = useUpgrade();
+  const plan = useAccountStore((s) => s.status?.user?.plan ?? null);
   const setProvider = useSettingsStore((s) => s.setCompileProvider);
   const openSettings = useSettingsStore((s) => s.openSettings);
 
@@ -177,11 +182,21 @@ export function CompileErrorActions({ kind }: { kind: CompileError["kind"] | nul
       {label}
     </Button>
   );
+  // Today's cloud compile used up: Plus on Free, Pro on Plus.
+  const more =
+    upgrade && kind === "limitReached" && (plan === "free" || plan === "plus")
+      ? action(plan === "free" ? t("Get more with Plus") : t("Get more with Pro"), () =>
+          upgrade(plan === "free" ? compileOffer() : moreCompileOffer()),
+        )
+      : null;
 
   if (!features.localTex) {
-    return kind === "limitReached" || kind === "planRequired"
-      ? action(t("See your plan"), () => void openUrl("/account"))
-      : null;
+    return (
+      more ??
+      (kind === "limitReached" || kind === "planRequired"
+        ? action(t("See your plan"), () => void openUrl("/account"))
+        : null)
+    );
   }
 
   switch (kind) {
@@ -213,8 +228,14 @@ export function CompileErrorActions({ kind }: { kind: CompileError["kind"] | nul
         </div>
       );
     case "disabled":
-    case "limitReached":
       return action(t("Compile on this computer"), () => void compileOn("local"));
+    case "limitReached":
+      return (
+        <div className="flex flex-wrap gap-2">
+          {more}
+          {action(t("Compile on this computer"), () => void compileOn("local"))}
+        </div>
+      );
     default:
       return null;
   }

@@ -1,3 +1,8 @@
+import {
+  betterPaperSearchOffer,
+  paperSearchOffer,
+  useUpgrade,
+} from "@scholarkit/account-menu";
 import { useEffect, useMemo, useState } from "react";
 import { Library, Plus, Search, Sparkles } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -100,8 +105,10 @@ export function SourcesSearchDialog({
   const signedIn = isWeb || account?.signedIn === true;
 
   /** The plans on the account page: on this site in the browser, in the browser from the desktop app. */
-  const openPlans = () => {
-    if (isWeb) window.location.assign("/account#plan");
+  const upgrade = useUpgrade();
+  const openPlans = (pro = false) => {
+    if (upgrade) upgrade(pro ? betterPaperSearchOffer() : paperSearchOffer());
+    else if (isWeb) window.location.assign("/account#plan");
     else if (account) void openUrl(`${account.server}/account#plan`);
   };
 
@@ -498,7 +505,7 @@ export function SourcesSearchDialog({
                   className="mx-1 flex w-[calc(100%-0.5rem)] items-center gap-1.5 rounded-md bg-muted px-2 py-1.5 text-left text-xs font-medium text-tint-foreground hover:underline"
                   onClick={() => {
                     onOpenChange(false);
-                    openPlans();
+                    openPlans(true);
                   }}
                 >
                   <Sparkles className="size-3 shrink-0" aria-hidden />

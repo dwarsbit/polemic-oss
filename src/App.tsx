@@ -1,3 +1,6 @@
+import { DEFAULT_ACCOUNT_SERVER } from "@/components/AccountSettingsSection";
+import { useAccountStore } from "@/store/account";
+import { UpgradeProvider } from "@scholarkit/account-menu";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { insertOrEditTable } from "@/lib/editor-table";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -78,7 +81,16 @@ function setActiveFace(face: EditorFace) {
   else if (file?.endsWith(".bib")) useUiStore.getState().setBibEditorMode(face);
 }
 
+/** Get Plus or Get Pro: the plan on the account page. Scholarkit's own plans only: another server has its own. */
+function useUpgradeTarget(): ((path: string) => void) | null {
+  const account = useAccountStore((s) => s.status);
+  if (isWeb) return (path) => window.location.assign(path);
+  if (!account?.signedIn || account.server !== DEFAULT_ACCOUNT_SERVER) return null;
+  return (path) => void openExternal(`${account.server}${path}`);
+}
+
 function App() {
+  const onUpgrade = useUpgradeTarget();
   const hasProject = useProjectStore((s) => s.project !== null);
   const openProject = useProjectStore((s) => s.openProject);
   const [startupDone, setStartupDone] = useState(false);
@@ -483,62 +495,73 @@ function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {!startupDone ? (
-        <LoadingScreen />
-      ) : (
-        <div
-          className={cn(
-            "flex h-screen flex-col text-foreground",
-            hasTrafficLights && fullscreen && "pt-7",
-          )}
-        >
-          <TopBar />
-          <div className="relative min-h-0 flex-1">
-            {hasProject ? <EditorView /> : <ProjectsView />}
-            {/* Dev builds only: the import.meta.env.DEV guard lets the
-                bundler drop the gallery from release builds entirely. */}
-            {import.meta.env.DEV && galleryOpen && (
-              <ComponentGallery
-                onClose={() => useDialogsStore.getState().setGalleryOpen(false)}
-              />
+      <UpgradeProvider
+        onUpgrade={onUpgrade}
+        openLink={isWeb ? undefined : (url) => void openExternal(url)}
+      >
+        {!startupDone ? (
+          <LoadingScreen />
+        ) : (
+          <div
+            className={cn(
+              "flex h-screen flex-col text-foreground",
+              hasTrafficLights && fullscreen && "pt-7",
             )}
+          >
+            <TopBar />
+            <div className="relative min-h-0 flex-1">
+              {hasProject ? <EditorView /> : <ProjectsView />}
+              {/* Dev builds only: the import.meta.env.DEV guard lets the
+                bundler drop the gallery from release builds entirely. */}
+              {import.meta.env.DEV && galleryOpen && (
+                <ComponentGallery
+                  onClose={() => useDialogsStore.getState().setGalleryOpen(false)}
+                />
+              )}
+            </div>
           </div>
-        </div>
-      )}
-      <SettingsDialog open={settingsDialogOpen} onOpenChange={setSettingsDialogOpen} />
-      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-      <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
-      {updater && (
-        <UpdateCard
-          updater={updater}
-          app="Polemic"
-          downloadUrl={DOWNLOAD_URL}
-          openUrl={(url) => void openExternal(url)}
+        )}
+        <SettingsDialog
+          open={settingsDialogOpen}
+          onOpenChange={setSettingsDialogOpen}
         />
-      )}
-      {newVersion && <NewVersionCard watcher={newVersion} save={saveBeforeReload} />}
-      <TableDialog open={tableDialogOpen} onOpenChange={setTableDialogOpen} />
-      <TableGridDialog />
-      <CsvImportDialog />
-      <PackagesDialog open={packagesDialogOpen} onOpenChange={setPackagesDialogOpen} />
-      <DocumentSettingsDialog
-        open={documentSettingsOpen}
-        onOpenChange={setDocumentSettingsOpen}
-      />
-      {hasProject && (
-        <ShareDialog
-          open={shareOpen}
-          onOpenChange={(open) => {
-            setShareOpen(open);
-            // Shared with someone just now: go live.
-            if (!open) void useLinkStore.getState().goLive();
-          }}
+        <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+        <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
+        {updater && (
+          <UpdateCard
+            updater={updater}
+            app="Polemic"
+            downloadUrl={DOWNLOAD_URL}
+            openUrl={(url) => void openExternal(url)}
+          />
+        )}
+        {newVersion && <NewVersionCard watcher={newVersion} save={saveBeforeReload} />}
+        <TableDialog open={tableDialogOpen} onOpenChange={setTableDialogOpen} />
+        <TableGridDialog />
+        <CsvImportDialog />
+        <PackagesDialog
+          open={packagesDialogOpen}
+          onOpenChange={setPackagesDialogOpen}
         />
-      )}
-      {features.localFiles && <AccountProjectsDialog />}
-      {isWeb && <OpenInDesktopDialog />}
-      {paletteOpen && <CommandPalette />}
-      {isWeb && <ConfirmDialog />}
+        <DocumentSettingsDialog
+          open={documentSettingsOpen}
+          onOpenChange={setDocumentSettingsOpen}
+        />
+        {hasProject && (
+          <ShareDialog
+            open={shareOpen}
+            onOpenChange={(open) => {
+              setShareOpen(open);
+              // Shared with someone just now: go live.
+              if (!open) void useLinkStore.getState().goLive();
+            }}
+          />
+        )}
+        {features.localFiles && <AccountProjectsDialog />}
+        {isWeb && <OpenInDesktopDialog />}
+        {paletteOpen && <CommandPalette />}
+        {isWeb && <ConfirmDialog />}
+      </UpgradeProvider>
     </QueryClientProvider>
   );
 }

@@ -37,6 +37,7 @@ import {
   useAskShortcut,
   type MenuGroup,
   type UsageSource,
+  AssistantPlans,
 } from "@scholarkit/assistant";
 import { t } from "@scholarkit/i18n";
 import {
@@ -87,6 +88,8 @@ function useSource(): {
   label: string;
   usage: UsageSource | null;
   blocked: string | null;
+  /** Blocked because the assistant on our model needs Plus. */
+  plus?: boolean;
 } {
   const assistantSource = useSettingsStore((s) => s.assistantSource);
   const ai = useSettingsStore((s) => s.ai);
@@ -113,6 +116,7 @@ function useSource(): {
     return {
       label: "Scholarkit AI",
       usage: null,
+      plus: true,
       blocked: features.ownAiProvider
         ? t(
             "The assistant on our model comes with Plus. On Free, use it with your own key or a model on your computer.",
@@ -387,6 +391,7 @@ function suggestions(mode: AssistantMode) {
 
 /** The docked layout: the whole conversation in the right panel. */
 export function AssistantDock() {
+  const plan = useAssistantStore((st) => st.usage?.plan ?? null);
   const context = useAssistantStore((s) => s.context);
   const mode = useSettingsStore((s) => s.assistantMode);
   const { entries, working } = useAssistantEntries();
@@ -441,6 +446,7 @@ export function AssistantDock() {
       footer={source.usage && <UsageLine source={source.usage} />}
     >
       <ConversationView
+        plan={plan}
         entries={entries}
         renderAttachment={renderCard}
         empty={
@@ -459,6 +465,7 @@ export function AssistantDock() {
                   ))
             }
           >
+            {source.plus && <AssistantPlans />}
             {source.blocked === null && (
               <Suggestions
                 items={suggestions(mode).map((label) => ({

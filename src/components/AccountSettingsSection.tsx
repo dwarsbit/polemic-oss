@@ -146,6 +146,7 @@ export function AccountSettingsSection() {
         external={!isWeb}
         onManage={() => openAccountPage("/account")}
         onUpgrade={openAccountPage}
+        upgradeDialog={isWeb || status.server === DEFAULT_ACCOUNT_SERVER}
         openLink={isWeb ? undefined : (url) => void openUrl(url)}
         onSignOut={signOut}
       />

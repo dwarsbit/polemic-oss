@@ -1,3 +1,5 @@
+import { sharingOffer, useUpgrade } from "@scholarkit/account-menu";
+import { reviewLinksOffer } from "@/lib/upgrade-offers";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Check, Loader2, Sparkles } from "lucide-react";
@@ -55,8 +57,10 @@ export function useCopied<T = true>(): [T | null, (what: T) => void] {
 /** On Free the owner can't invite anyone new: the plans instead of the form. Members already in stay. */
 function InviteLocked({ share }: { share: Share }) {
   const account = useAccountStore((s) => s.status);
+  const upgrade = useUpgrade();
   const openPlans = () => {
-    if (isWeb) window.location.assign("/account#plan");
+    if (upgrade) upgrade(sharingOffer());
+    else if (isWeb) window.location.assign("/account#plan");
     else if (account) void openUrl(`${account.server}/account#plan`);
   };
   return (
@@ -194,6 +198,7 @@ export function PublishedLine({
 /** What went wrong, with the plans where a plan is the way out. */
 export function ShareProblem({ share }: { share: Share }) {
   const { error, accountPage } = share;
+  const upgrade = useUpgrade();
   if (error === null || error.kind === "signedOut") return null;
   return (
     <p className="text-xs text-destructive" role="alert">
@@ -205,7 +210,11 @@ export function ShareProblem({ share }: { share: Share }) {
             <button
               type="button"
               className={link}
-              onClick={() => void openUrl(accountPage)}
+              onClick={() =>
+                upgrade && error.kind === "limitReached"
+                  ? upgrade(reviewLinksOffer())
+                  : void openUrl(accountPage)
+              }
             >
               {t("See plans")}
             </button>

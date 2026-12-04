@@ -8,6 +8,7 @@
 - While a compile with Polemic waits for a server, the status bar and the preview show how many compiles are ahead of yours, and you can cancel it. A long compile shows how long it has run.
 - While a compile with Polemic runs, the preview shows how long it can run on your plan: 30 seconds on Free, 4 minutes on Plus and 10 minutes on Pro.
 - **Upgrade to Plus** and **Upgrade to Pro** in the account menu now show what the plan adds and its price, monthly or yearly, with the student price on Plus. **Get Plus** or **Get Pro** opens your account with that choice made, ready to pay.
+- **See plans** for the assistant, assistant memory, paper search, grammar checking, review links and sharing now shows what the plan adds for that feature and its price, in the same window as the account menu. When today's cloud compile is used up, **Get more with Plus** or **Get more with Pro** shows what the next plan adds, and on Plus so does a used-up assistant.
 
 ### Fixed
 

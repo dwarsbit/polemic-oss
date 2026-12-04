@@ -1,3 +1,5 @@
+import { useUpgrade } from "@scholarkit/account-menu";
+import { grammarOffer } from "@/lib/upgrade-offers";
 import { errorText } from "@/lib/error-text";
 import { useEffect, useMemo, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -81,6 +83,7 @@ export function GrammarSettingsSection() {
   }
 
   const signedIn = account?.signedIn === true;
+  const upgrade = useUpgrade();
   const accountPage = account ? `${account.server}/account` : null;
 
   // Online, Polemic's checker is the only one.
@@ -223,7 +226,9 @@ export function GrammarSettingsSection() {
                 <button
                   type="button"
                   className="underline underline-offset-2"
-                  onClick={() => void openUrl(accountPage)}
+                  onClick={() =>
+                    upgrade ? upgrade(grammarOffer()) : void openUrl(accountPage)
+                  }
                 >
                   {t("See plans")}
                 </button>

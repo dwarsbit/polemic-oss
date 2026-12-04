@@ -534,6 +534,9 @@ importers:
 
   packages/assistant:
     dependencies:
+      '@scholarkit/account-menu':
+        specifier: workspace:*
+        version: link:../account-menu
       '@scholarkit/i18n':
         specifier: workspace:*
         version: link:../i18n
@@ -745,6 +748,9 @@ importers:
 
   packages/settings:
     dependencies:
+      '@scholarkit/account-menu':
+        specifier: workspace:*
+        version: link:../account-menu
       '@scholarkit/i18n':
         specifier: workspace:*
         version: link:../i18n

@@ -1,3 +1,4 @@
+import { DEFAULT_ACCOUNT_SERVER } from "./AccountSettingsSection";
 import { errorText } from "@/lib/error-text";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect } from "react";
@@ -52,6 +53,7 @@ export function AccountMenu() {
       external={!isWeb}
       onManage={() => openAccountPage("/account")}
       onUpgrade={openAccountPage}
+      upgradeDialog={isWeb || status.server === DEFAULT_ACCOUNT_SERVER}
       openLink={isWeb ? undefined : (url) => void openUrl(url)}
       onSignOut={signOut}
     />
