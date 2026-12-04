@@ -34,6 +34,8 @@ COPY packages/monitoring packages/monitoring
 COPY packages/collab packages/collab
 COPY packages/assistant packages/assistant
 COPY apps/polemic apps/polemic
+# The editor imports @scholarkit/words from its build output (dist/).
+RUN pnpm --filter @scholarkit/words build
 # Error reports (src/lib/monitoring.ts); without it the build sends none.
 ARG VITE_SENTRY_DSN=""
 ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
