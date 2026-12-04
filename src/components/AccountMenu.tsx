@@ -51,7 +51,8 @@ export function AccountMenu() {
       problem={status.problem}
       external={!isWeb}
       onManage={() => openAccountPage("/account")}
-      onUpgrade={() => openAccountPage("/account#plan")}
+      onUpgrade={openAccountPage}
+      openLink={isWeb ? undefined : (url) => void openUrl(url)}
       onSignOut={signOut}
     />
   );

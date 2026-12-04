@@ -115,11 +115,17 @@ describe("AccountMenu", () => {
     expect(openUrl).toHaveBeenCalledWith("https://app.scholarkit.app/account");
   });
 
-  it("offers Plus on Free, on the account page's plan", async () => {
+  it("offers Plus on Free, then opens the account page's plan with the choice", async () => {
     await render();
     await openMenu();
     await choose("Upgrade to Plus");
-    expect(openUrl).toHaveBeenCalledWith("https://app.scholarkit.app/account#plan");
+    const get = [...document.querySelectorAll("dialog button")].find(
+      (b) => b.textContent === "Get Plus",
+    ) as HTMLButtonElement;
+    await act(async () => get.click());
+    expect(openUrl).toHaveBeenCalledWith(
+      "https://app.scholarkit.app/account?plan=plus&interval=month#plan",
+    );
   });
 
   it("signs out and hides the avatar", async () => {

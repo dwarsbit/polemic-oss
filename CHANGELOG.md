@@ -6,6 +6,7 @@
 
 - **Assistant memory**: with Plus or Pro, the assistant can remember what helps next time: about you, about Polemic and about each project, with our model, your own key or a model on this computer. It's off until you turn it on in your account. **Settings**, **Assistant**, **Memory** sets Polemic and this project apart, or clears what the assistant remembers. When it keeps something, the answer says **Memory updated**. Only you have it, also in projects you share.
 - While a compile with Polemic waits for a server, the status bar and the preview show how many compiles are ahead of yours, and you can cancel it. A long compile shows how long it has run.
+- **Upgrade to Plus** and **Upgrade to Pro** in the account menu now show what the plan adds and its price, monthly or yearly, with the student price on Plus. **Get Plus** or **Get Pro** opens your account with that choice made, ready to pay.
 
 ### Fixed
 
