@@ -34,7 +34,8 @@ const MAX_PROJECT_BYTES: u64 = 500_000_000;
 /// files keep changing (or a cache that keeps evicting them).
 const MAX_ROUNDS: usize = 3;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
-/// A job may run 4 minutes after waiting in the server's queue.
+/// Longest one request may take: a whole compile on an older server, which answers only when
+/// it is done.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 /// Longest the server holds one question about a job (COMPILE_JOB_WAIT_SECONDS).
 const JOB_WAIT_SECONDS: u64 = 25;
@@ -273,15 +274,23 @@ struct CompileResponse {
     engine: String,
     output: String,
     outputs: Vec<OutputLink>,
+    /// The plan's longest compile and the plan; left out by older servers.
+    #[serde(default)]
+    limit_seconds: Option<u64>,
+    #[serde(default)]
+    plan: Option<String>,
 }
 
 /// A compile the server runs while the editor asks about it (202 CompileJob).
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct JobAnswer {
     job: String,
     state: String,
     #[serde(default)]
     ahead: Option<u64>,
+    #[serde(default)]
+    limit_seconds: Option<u64>,
 }
 
 /// Where a compile with Polemic is while it waits for a server or runs,
@@ -293,6 +302,8 @@ pub struct Progress {
     pub state: String,
     /// Compiles ahead of this one; None once it runs.
     pub ahead: Option<u64>,
+    /// The longest it may run on the account's plan; None from older servers.
+    pub limit_seconds: Option<u64>,
 }
 
 #[derive(Deserialize)]
@@ -321,6 +332,10 @@ pub struct Compiled {
     pub engine: String,
     /// latexmk's own output.
     pub output: String,
+    /// The longest this compile could run on the account's plan, which stopped a "timeout".
+    pub limit_seconds: Option<u64>,
+    /// "free", "plus" or "pro"; None from older servers.
+    pub plan: Option<String>,
 }
 
 fn client() -> Result<reqwest::Client, String> {
@@ -582,6 +597,7 @@ async fn follow_job(
         on_progress(Progress {
             state: job.state.clone(),
             ahead: job.ahead,
+            limit_seconds: job.limit_seconds,
         });
         let sent = client
             .get(format!("{url}?wait={JOB_WAIT_SECONDS}"))
@@ -679,6 +695,8 @@ pub async fn compile_with(
                 status: answer.status,
                 engine: answer.engine,
                 output: answer.output,
+                limit_seconds: answer.limit_seconds,
+                plan: answer.plan,
             });
         }
         let (status, retry, body) = error_answer(response).await;
@@ -693,6 +711,33 @@ pub async fn compile_with(
             .to_string()
             .into(),
     )
+}
+
+/// "30 seconds", "4 minutes".
+fn limit_text(seconds: u64) -> String {
+    let (count, unit) = if seconds.is_multiple_of(60) {
+        (seconds / 60, "minute")
+    } else {
+        (seconds, "second")
+    };
+    format!("{count} {unit}{}", if count == 1 { "" } else { "s" })
+}
+
+/// The issue for a compile its plan's limit stopped: what happened, then what the plans allow
+/// and the usual cause. Without the limit (an older server), its four minutes.
+pub fn limit_issue(limit_seconds: Option<u64>, plan: Option<&str>) -> (String, String) {
+    let limit = limit_text(limit_seconds.unwrap_or(240));
+    let cause = "Large images, TikZ drawings and macros that loop are the usual cause of slow compiles. A long document can also compile on this computer, which allows 10 minutes.";
+    let hint = match plan {
+        Some("free") => format!(
+            "On Free, a compile can run for up to {limit}. Plus and Pro allow longer compiles, on faster servers. {cause}"
+        ),
+        Some("plus") => format!(
+            "On Plus, a compile can run for up to {limit}. Pro allows longer compiles. {cause}"
+        ),
+        _ => cause.to_string(),
+    };
+    (format!("This compile stopped after {limit}."), hint)
 }
 
 // --- one compile at a time -----------------------------------------------------
@@ -1047,13 +1092,33 @@ mod tests {
     }
 
     #[test]
+    fn says_what_the_plan_allows_when_its_limit_stops_a_compile() {
+        let (message, hint) = limit_issue(Some(30), Some("free"));
+        assert_eq!(message, "This compile stopped after 30 seconds.");
+        assert!(hint.starts_with("On Free, a compile can run for up to 30 seconds."));
+        let (message, hint) = limit_issue(Some(240), Some("plus"));
+        assert_eq!(message, "This compile stopped after 4 minutes.");
+        assert!(hint.starts_with("On Plus, a compile can run for up to 4 minutes."));
+        let (message, hint) = limit_issue(Some(600), Some("pro"));
+        assert_eq!(message, "This compile stopped after 10 minutes.");
+        assert!(hint.starts_with("Large images"));
+        assert_eq!(
+            limit_issue(None, None).0,
+            "This compile stopped after 4 minutes."
+        );
+        assert_eq!(limit_text(60), "1 minute");
+    }
+
+    #[test]
     fn follows_a_compile_job_until_it_is_done() {
         let dir = temp_project("job");
         write(&dir, "main.tex", MAIN);
         let job = |state: &str, ahead: &str| {
             json(
                 "202 Accepted",
-                &format!(r#"{{"job":"j1","state":"{state}","ahead":{ahead},"startedAt":null}}"#),
+                &format!(
+                    r#"{{"job":"j1","state":"{state}","ahead":{ahead},"startedAt":null,"limitSeconds":600}}"#
+                ),
             )
         };
         let (port, server) = stub(vec![
@@ -1094,6 +1159,7 @@ mod tests {
         let progress = |state: &str, ahead: Option<u64>| Progress {
             state: state.into(),
             ahead,
+            limit_seconds: Some(600),
         };
         assert_eq!(
             *heard.lock().unwrap(),
@@ -1159,7 +1225,9 @@ mod tests {
             Compiled {
                 status: "success".into(),
                 engine: "xelatex".into(),
-                output: "Latexmk: done".into()
+                output: "Latexmk: done".into(),
+                limit_seconds: None,
+                plan: None,
             }
         );
         let seen = server.join().unwrap();

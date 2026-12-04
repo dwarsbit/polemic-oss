@@ -1500,9 +1500,6 @@ async fn compile_project(
     .map_err(|e| e.to_string())?
 }
 
-/// Longest a compile runs on the server (its 4 minutes).
-const CLOUD_COMPILE_MINUTES: u64 = 4;
-
 async fn compile_with_polemic(
     app: &tauri::AppHandle,
     dir: &std::path::Path,
@@ -1536,19 +1533,17 @@ async fn compile_with_polemic(
     );
     logparse::add_font_hints(&mut outcome.issues);
     if compiled.status == "timeout" {
+        let (message, hint) =
+            cloud_compile::limit_issue(compiled.limit_seconds, compiled.plan.as_deref());
         outcome.issues.insert(
             0,
             logparse::CompileIssue {
                 severity: "error".into(),
                 file: None,
                 line: None,
-                message: format!(
-                    "The compile was stopped after {CLOUD_COMPILE_MINUTES} minutes on the Scholarkit server."
-                ),
+                message,
                 detail: Vec::new(),
-                hint: Some(
-                    "The document may loop forever; check recent macro changes. A long document can compile on this computer, which allows 10 minutes.".into(),
-                ),
+                hint: Some(hint),
                 reading: None,
             },
         );

@@ -362,6 +362,7 @@
   },
   "Yours is next. It starts as soon as a server is free.": "La vôtre est la suivante. Elle démarre dès qu’un serveur est libre.",
   "Compiling · {time}": "Compilation · {time}",
+  "On your plan, a compile can run for up to {limit}. You can keep writing. Keep this window open until the PDF is here.": "Avec votre forfait, une compilation peut durer jusqu’à {limit}. Vous pouvez continuer à écrire. Gardez cette fenêtre ouverte jusqu’à l’arrivée du PDF.",
   "You can keep writing. Keep this window open until the PDF is here.": "Vous pouvez continuer à écrire. Gardez cette fenêtre ouverte jusqu’à l’arrivée du PDF.",
   "Stop compiling": "Arrêter la compilation",
   "Polemic": "Polemic",
@@ -1415,6 +1416,20 @@
   "Wording": "Formulation",
   "Verify": "À vérifier",
   "Suggestion note: {text}": "Note de suggestion : {text}",
+  "{count} minutes": {
+    "one": "{count} minute",
+    "many": "{count} minutes",
+    "other": "{count} minutes"
+  },
+  "{count} seconds": {
+    "one": "{count} seconde",
+    "many": "{count} secondes",
+    "other": "{count} secondes"
+  },
+  "Large images, TikZ drawings and macros that loop are the usual cause of slow compiles.": "Les grandes images, les dessins TikZ et les macros qui bouclent sont la cause habituelle des compilations lentes.",
+  "This compile stopped after {limit}.": "Cette compilation s’est arrêtée après {limit}.",
+  "On Free, a compile can run for up to {limit}. Plus and Pro allow longer compiles, on faster servers.": "Avec Free, une compilation peut durer jusqu’à {limit}. Plus et Pro permettent des compilations plus longues, sur des serveurs plus rapides.",
+  "On Plus, a compile can run for up to {limit}. Pro allows longer compiles.": "Avec Plus, une compilation peut durer jusqu’à {limit}. Pro permet des compilations plus longues.",
   "Section heading": "Titre de section",
   "Subsection heading": "Titre de sous-section",
   "Subsubsection heading": "Titre de sous-sous-section",
@@ -1833,8 +1848,6 @@
   "Compiling is unavailable right now. Try again later.": "La compilation est indisponible pour le moment. Réessayez plus tard.",
   "Your latest edits haven't reached Polemic yet. Check your connection and compile again.": "Vos dernières modifications ne sont pas encore arrivées sur Polemic. Vérifiez votre connexion et compilez à nouveau.",
   "Could not download the compile's {kind} ({status}). Compile again.": "Impossible de télécharger {kind} de la compilation ({status}). Compilez à nouveau.",
-  "The compile was stopped after {SERVER_COMPILE_MINUTES} minutes on the Scholarkit server.": "La compilation a été arrêtée après {SERVER_COMPILE_MINUTES} minutes sur le serveur Scholarkit.",
-  "The document may loop forever; check recent macro changes.": "Le document tourne peut-être en boucle sans fin ; vérifiez les modifications récentes de macros.",
   "Yours": "À vous",
   "Shared by {name}": "Partagé par {name}",
   "{whose}, read-only: published from the desktop app": "{whose}, lecture seule : publié depuis l’application de bureau",

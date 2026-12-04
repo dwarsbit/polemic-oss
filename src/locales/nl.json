@@ -353,6 +353,7 @@
   },
   "Yours is next. It starts as soon as a server is free.": "De jouwe is de volgende. Hij begint zodra er een server vrij is.",
   "Compiling · {time}": "Compileren · {time}",
+  "On your plan, a compile can run for up to {limit}. You can keep writing. Keep this window open until the PDF is here.": "Met je abonnement kan een compilatie tot {limit} duren. Je kunt verder schrijven. Houd dit venster open tot de pdf er is.",
   "You can keep writing. Keep this window open until the PDF is here.": "Je kunt verder schrijven. Houd dit venster open tot de pdf er is.",
   "Stop compiling": "Compileren stoppen",
   "Polemic": "Polemic",
@@ -1385,6 +1386,18 @@
   "Wording": "Formulering",
   "Verify": "Controleren",
   "Suggestion note: {text}": "Notitie bij suggestie: {text}",
+  "{count} minutes": {
+    "one": "{count} minuut",
+    "other": "{count} minuten"
+  },
+  "{count} seconds": {
+    "one": "{count} seconde",
+    "other": "{count} seconden"
+  },
+  "Large images, TikZ drawings and macros that loop are the usual cause of slow compiles.": "Grote afbeeldingen, TikZ-tekeningen en macro’s die blijven herhalen zijn de gebruikelijke oorzaak van trage compilaties.",
+  "This compile stopped after {limit}.": "Deze compilatie is gestopt na {limit}.",
+  "On Free, a compile can run for up to {limit}. Plus and Pro allow longer compiles, on faster servers.": "Met Free kan een compilatie tot {limit} duren. Plus en Pro staan langere compilaties toe, op snellere servers.",
+  "On Plus, a compile can run for up to {limit}. Pro allows longer compiles.": "Met Plus kan een compilatie tot {limit} duren. Pro staat langere compilaties toe.",
   "Section heading": "Sectiekop",
   "Subsection heading": "Subsectiekop",
   "Subsubsection heading": "Subsubsectiekop",
@@ -1803,8 +1816,6 @@
   "Compiling is unavailable right now. Try again later.": "Compileren is nu niet beschikbaar. Probeer het later opnieuw.",
   "Your latest edits haven't reached Polemic yet. Check your connection and compile again.": "Je laatste bewerkingen hebben Polemic nog niet bereikt. Controleer je verbinding en compileer opnieuw.",
   "Could not download the compile's {kind} ({status}). Compile again.": "De {kind} van de compilatie kon niet worden gedownload ({status}). Compileer opnieuw.",
-  "The compile was stopped after {SERVER_COMPILE_MINUTES} minutes on the Scholarkit server.": "Het compileren is gestopt na {SERVER_COMPILE_MINUTES} minuten op de Scholarkit-server.",
-  "The document may loop forever; check recent macro changes.": "Het document blijft misschien eindeloos doorlopen; controleer recente wijzigingen aan macro’s.",
   "Yours": "Van jou",
   "Shared by {name}": "Gedeeld door {name}",
   "{whose}, read-only: published from the desktop app": "{whose}, alleen lezen: gepubliceerd vanuit de desktop-app",

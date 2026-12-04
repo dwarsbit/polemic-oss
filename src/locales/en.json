@@ -353,6 +353,7 @@
   },
   "Yours is next. It starts as soon as a server is free.": "Yours is next. It starts as soon as a server is free.",
   "Compiling · {time}": "Compiling · {time}",
+  "On your plan, a compile can run for up to {limit}. You can keep writing. Keep this window open until the PDF is here.": "On your plan, a compile can run for up to {limit}. You can keep writing. Keep this window open until the PDF is here.",
   "You can keep writing. Keep this window open until the PDF is here.": "You can keep writing. Keep this window open until the PDF is here.",
   "Stop compiling": "Stop compiling",
   "Polemic": "Polemic",
@@ -1385,6 +1386,18 @@
   "Wording": "Wording",
   "Verify": "Verify",
   "Suggestion note: {text}": "Suggestion note: {text}",
+  "{count} minutes": {
+    "one": "{count} minute",
+    "other": "{count} minutes"
+  },
+  "{count} seconds": {
+    "one": "{count} second",
+    "other": "{count} seconds"
+  },
+  "Large images, TikZ drawings and macros that loop are the usual cause of slow compiles.": "Large images, TikZ drawings and macros that loop are the usual cause of slow compiles.",
+  "This compile stopped after {limit}.": "This compile stopped after {limit}.",
+  "On Free, a compile can run for up to {limit}. Plus and Pro allow longer compiles, on faster servers.": "On Free, a compile can run for up to {limit}. Plus and Pro allow longer compiles, on faster servers.",
+  "On Plus, a compile can run for up to {limit}. Pro allows longer compiles.": "On Plus, a compile can run for up to {limit}. Pro allows longer compiles.",
   "Section heading": "Section heading",
   "Subsection heading": "Subsection heading",
   "Subsubsection heading": "Subsubsection heading",
@@ -1803,8 +1816,6 @@
   "Compiling is unavailable right now. Try again later.": "Compiling is unavailable right now. Try again later.",
   "Your latest edits haven't reached Polemic yet. Check your connection and compile again.": "Your latest edits haven't reached Polemic yet. Check your connection and compile again.",
   "Could not download the compile's {kind} ({status}). Compile again.": "Could not download the compile's {kind} ({status}). Compile again.",
-  "The compile was stopped after {SERVER_COMPILE_MINUTES} minutes on the Scholarkit server.": "The compile was stopped after {SERVER_COMPILE_MINUTES} minutes on the Scholarkit server.",
-  "The document may loop forever; check recent macro changes.": "The document may loop forever; check recent macro changes.",
   "Yours": "Yours",
   "Shared by {name}": "Shared by {name}",
   "{whose}, read-only: published from the desktop app": "{whose}, read-only: published from the desktop app",

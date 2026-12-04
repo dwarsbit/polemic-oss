@@ -811,6 +811,8 @@ export interface CompileProgress {
   state: "queued" | "running";
   /** Compiles ahead of this one in line; null once it runs or when unknown. */
   ahead: number | null;
+  /** The longest it may run on the account's plan, in seconds; null from older servers. */
+  limitSeconds: number | null;
 }
 
 export function compileProject(

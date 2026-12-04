@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { limitText } from "@/lib/compile-limit";
 import { cancelCompile } from "@/lib/tauri";
 import { usePreviewStore, type CompileWait } from "@/store/preview";
 import { t, tn } from "@scholarkit/i18n";
@@ -85,8 +86,25 @@ export function CompileWaitCard() {
             <p className="font-medium">
               {t("Compiling · {time}", { time: duration(seconds) })}
             </p>
+            {progress.limitSeconds !== null && (
+              <div className="h-1 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full bg-primary transition-[width] duration-1000"
+                  style={{
+                    width: `${Math.min(100, (seconds / progress.limitSeconds) * 100)}%`,
+                  }}
+                />
+              </div>
+            )}
             <p className="text-muted-foreground">
-              {t("You can keep writing. Keep this window open until the PDF is here.")}
+              {progress.limitSeconds !== null
+                ? t(
+                    "On your plan, a compile can run for up to {limit}. You can keep writing. Keep this window open until the PDF is here.",
+                    { limit: limitText(progress.limitSeconds) },
+                  )
+                : t(
+                    "You can keep writing. Keep this window open until the PDF is here.",
+                  )}
             </p>
             <Button variant="outline" size="sm" onClick={stop}>
               {t("Stop compiling")}

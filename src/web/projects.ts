@@ -25,6 +25,7 @@ import type {
   Settings,
   TexEngine,
 } from "@/lib/tauri";
+import { limitIssue, type Plan } from "@/lib/compile-limit";
 import { resolveEngine, parseEngine } from "@/lib/engine";
 import {
   addFontHints,
@@ -648,6 +649,9 @@ interface CompileAnswer {
   engine: TexEngine;
   output: string;
   outputs: { kind: "pdf" | "synctex" | "log" | "blg"; url: string }[];
+  /** The plan's longest compile, which stopped a `timeout` (left out by older servers). */
+  limitSeconds?: number;
+  plan?: Plan;
 }
 
 /** A compile the server runs while this page asks about it (202). */
@@ -655,6 +659,7 @@ interface CompileJobAnswer {
   job: string;
   state: "queued" | "running";
   ahead: number | null;
+  limitSeconds?: number;
 }
 
 /** Longest the server holds one question about a job (COMPILE_JOB_WAIT_SECONDS). */
@@ -732,9 +737,6 @@ function compileErrorFor(e: ServerError): CompileError {
   return compileError("failed", e.message);
 }
 
-/** Longest a compile runs on the server. */
-const SERVER_COMPILE_MINUTES = 4;
-
 /** Waits until the server has every edit, so what it reads has them;
  *  rejects with `timeout` when they don't get there. */
 export function edgesSynced(open: OpenProject, timeout: unknown): Promise<void> {
@@ -772,7 +774,11 @@ async function followJob(
   let offlineSince: number | null = null;
   try {
     for (;;) {
-      onProgress({ state: job.state, ahead: job.ahead });
+      onProgress({
+        state: job.state,
+        ahead: job.ahead,
+        limitSeconds: job.limitSeconds ?? null,
+      });
       let answer: CompileAnswer | CompileJobAnswer;
       try {
         answer = await request<CompileAnswer | CompileJobAnswer>(
@@ -879,16 +885,14 @@ async function compile(
     if (runFailure) issues.unshift(runFailure);
     addFontHints(issues);
     if (answer.status === "timeout") {
+      const { message, hint } = limitIssue(answer.limitSeconds, answer.plan);
       issues.unshift({
         severity: "error",
         file: null,
         line: null,
-        message: t(
-          "The compile was stopped after {SERVER_COMPILE_MINUTES} minutes on the Scholarkit server.",
-          { SERVER_COMPILE_MINUTES },
-        ),
+        message,
         detail: [],
-        hint: t("The document may loop forever; check recent macro changes."),
+        hint,
       });
     }
     return {
