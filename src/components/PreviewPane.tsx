@@ -13,6 +13,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { CompileErrorActions } from "@/components/CompileSettingsSection";
+import { CompileWaitCard } from "@/components/CompileWait";
 import { Button } from "@/components/ui/button";
 import { openPdf, synctexBackward } from "@/lib/tauri";
 import { features } from "@/lib/target";
@@ -50,6 +51,7 @@ function onCanvasClick(event: MouseEvent) {
 
 export function PreviewPane() {
   const status = usePreviewStore((s) => s.status);
+  const progress = usePreviewStore((s) => s.progress);
   const pdfBytes = usePreviewStore((s) => s.pdfBytes);
   const error = usePreviewStore((s) => s.error);
   const errorKind = usePreviewStore((s) => s.errorKind);
@@ -256,6 +258,7 @@ export function PreviewPane() {
         className="relative flex-1 overflow-auto bg-muted/40"
         onScroll={updateCurrentPage}
       >
+        <CompileWaitCard />
         {notice !== null && (
           <div className="sticky top-0 z-10 flex items-start gap-2 border-b bg-card px-3 py-2 text-xs">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
@@ -324,7 +327,7 @@ export function PreviewPane() {
               {t("The errors are listed in Issues, below the editor.")}
             </p>
           </div>
-        ) : (
+        ) : status === "compiling" && progress ? null : (
           <div className="flex h-full items-center justify-center">
             <div className="flex max-w-64 flex-col items-center gap-2 text-muted-foreground">
               <FileText className="size-8" />

@@ -7,6 +7,7 @@ import {
   setPreviewZoom,
   type CompileError,
   type CompileIssue,
+  type CompileProgress,
   type TexEngine,
 } from "@/lib/tauri";
 import { useProjectStore } from "@/store/project";
@@ -29,8 +30,15 @@ let compileGeneration = 0;
 let inFlight: Promise<void> | null = null;
 let queued: Promise<void> | null = null;
 
+/** Where a compile with Polemic is, with when it reached that state (Date.now()). */
+export interface CompileWait extends CompileProgress {
+  since: number;
+}
+
 interface PreviewState {
   status: PreviewStatus;
+  /** While compiling with Polemic: waiting in line or running. Null otherwise. */
+  progress: CompileWait | null;
   pdfBytes: Uint8Array | null;
   error: string | null;
   /** What kind of failure `error` is, for the actions shown with it. */
@@ -68,6 +76,7 @@ function adjustZoom(set: (partial: { zoom: number }) => void, zoom: number) {
 
 export const usePreviewStore = create<PreviewState>((set) => ({
   status: "idle",
+  progress: null,
   pdfBytes: null,
   error: null,
   errorKind: null,
@@ -93,6 +102,7 @@ export const usePreviewStore = create<PreviewState>((set) => ({
     void cancelCompile().catch(() => {});
     set({
       status: "idle",
+      progress: null,
       pdfBytes: null,
       error: null,
       errorKind: null,
@@ -134,11 +144,18 @@ async function runCompile(
     return;
   }
   const generation = compileGeneration;
-  set({ status: "compiling", notice: null });
-  try {
-    const outcome = await compileProject(project.path, mainFile);
+  const before = usePreviewStore.getState().status;
+  set({ status: "compiling", progress: null, notice: null });
+  const onProgress = (next: CompileProgress) => {
     if (generation !== compileGeneration) return;
-    set({ engine: outcome.engine });
+    const before = usePreviewStore.getState().progress;
+    const since = before?.state === next.state ? before.since : Date.now();
+    set({ progress: { ...next, since } });
+  };
+  try {
+    const outcome = await compileProject(project.path, mainFile, onProgress);
+    if (generation !== compileGeneration) return;
+    set({ engine: outcome.engine, progress: null });
     if (outcome.success) {
       try {
         const pdfBytes = await getPdf(project.path, mainFile);
@@ -175,9 +192,14 @@ async function runCompile(
   } catch (e) {
     // Infrastructure failure (e.g. latexmk missing, the server refused).
     if (generation !== compileGeneration) return;
+    set({ progress: null });
     const error = compileError(e);
-    // Stopped for the queued follow-up, which sets the state itself.
-    if (error.kind === "cancelled") return;
+    if (error.kind === "cancelled") {
+      // Stopped for the queued follow-up, which sets the state itself; stopped
+      // by hand, back to where it was.
+      if (queued === null) set({ status: before });
+      return;
+    }
     set({
       status: "error",
       error: error.message,

@@ -156,7 +156,11 @@ describe("CompileErrorActions", () => {
     await click("Compile with Polemic");
     expect(tauri.setCompileProvider).toHaveBeenCalledWith("polemic");
     expect(useSettingsStore.getState().compileProvider).toBe("polemic");
-    expect(tauri.compileProject).toHaveBeenCalledWith("/p", "main.tex");
+    expect(tauri.compileProject).toHaveBeenCalledWith(
+      "/p",
+      "main.tex",
+      expect.any(Function),
+    );
     await click("install TeX");
     expect(useSettingsStore.getState().settingsSection).toBe("tex");
   });

@@ -806,11 +806,25 @@ export function setOpenFiles(projectDir: string, files: string[]): Promise<void>
   return invoke<void>("set_open_files", { projectDir, files });
 }
 
+/** Where a compile with Polemic is while it waits for a server or runs. */
+export interface CompileProgress {
+  state: "queued" | "running";
+  /** Compiles ahead of this one in line; null once it runs or when unknown. */
+  ahead: number | null;
+}
+
 export function compileProject(
   projectDir: string,
   mainTex: string,
+  onProgress: (progress: CompileProgress) => void = () => {},
 ): Promise<CompileOutcome> {
-  return invoke<CompileOutcome>("compile_project", { projectDir, mainTex });
+  const channel = new Channel<CompileProgress>();
+  channel.onmessage = onProgress;
+  return invoke<CompileOutcome>("compile_project", {
+    projectDir,
+    mainTex,
+    onProgress: channel,
+  });
 }
 
 export async function getPdf(projectDir: string, mainTex: string): Promise<Uint8Array> {

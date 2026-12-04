@@ -5,8 +5,10 @@
 //! same files a linked project syncs, see `excludes`), uploads the ones
 //! the server has not cached, and writes the outputs into build/ where
 //! latexmk would, so the PDF viewer, export and the Problems list work
-//! as after a local compile. The request stays open while the job runs;
-//! dropping it (a newer compile, see `cancellable`) kills the job.
+//! as after a local compile. The server answers with a job at once
+//! (`Prefer: respond-async`), so no request outlasts a proxy's time
+//! limit; the editor asks about it until the compile is done. Dropping
+//! that (a newer compile, see `cancellable`) stops the job on the server.
 //!
 //! The request and response shapes mirror the server's
 //! `@polemic/contracts` ("Cloud compile").
@@ -17,7 +19,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 use tokio::sync::Notify;
 
 use crate::excludes::Excluder;
@@ -34,6 +36,11 @@ const MAX_ROUNDS: usize = 3;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 /// A job may run 4 minutes after waiting in the server's queue.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+/// Longest the server holds one question about a job (COMPILE_JOB_WAIT_SECONDS).
+const JOB_WAIT_SECONDS: u64 = 25;
+/// How long a lost connection may last before the compile counts as failed;
+/// the server keeps a job a minute after the last question.
+const JOB_OFFLINE: Duration = Duration::from_secs(30);
 /// When a 429 or 503 carries no usable Retry-After.
 const DEFAULT_RETRY_AFTER: u64 = 10;
 
@@ -268,6 +275,26 @@ struct CompileResponse {
     outputs: Vec<OutputLink>,
 }
 
+/// A compile the server runs while the editor asks about it (202 CompileJob).
+#[derive(Deserialize)]
+struct JobAnswer {
+    job: String,
+    state: String,
+    #[serde(default)]
+    ahead: Option<u64>,
+}
+
+/// Where a compile with Polemic is while it waits for a server or runs,
+/// for the status bar and the preview.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Progress {
+    /// "queued" or "running".
+    pub state: String,
+    /// Compiles ahead of this one; None once it runs.
+    pub ahead: Option<u64>,
+}
+
 #[derive(Deserialize)]
 struct OutputLink {
     kind: String,
@@ -343,6 +370,7 @@ fn error_for(status: u16, retry_after: Option<&str>, body: &ErrorBody) -> Compil
             "Compiling with Polemic needs a paid plan on this server.",
         ),
         (404, _) => CompileError::new(Disabled, "This Scholarkit server has no cloud compile."),
+        (409, "cancelled") => CompileError::new(Cancelled, "The compile was stopped."),
         (409, "superseded") => CompileError::new(
             Superseded,
             "A newer compile from your account (another window or computer) replaced this one.",
@@ -513,14 +541,105 @@ async fn fetch_outputs(
     write_outputs(dir, main, &fetched).map_err(CompileError::from)
 }
 
+/// Stops a job on the server when dropped before it was done: the
+/// compile was stopped or replaced in the editor.
+struct StopJob {
+    client: reqwest::Client,
+    url: String,
+    token: String,
+    done: bool,
+}
+
+impl Drop for StopJob {
+    fn drop(&mut self) {
+        if self.done {
+            return;
+        }
+        let request = self.client.delete(&self.url).bearer_auth(&self.token);
+        tauri::async_runtime::spawn(async move {
+            let _ = request.timeout(CONNECT_TIMEOUT).send().await;
+        });
+    }
+}
+
+/// Asks about `job` until it is done, and answers what the compile answered.
+async fn follow_job(
+    client: &reqwest::Client,
+    server: &str,
+    token: &str,
+    mut job: JobAnswer,
+    on_progress: &(dyn Fn(Progress) + Send + Sync),
+) -> Result<CompileResponse, CompileError> {
+    let url = format!("{server}/api/compile/jobs/{}", job.job);
+    let mut stop = StopJob {
+        client: client.clone(),
+        url: url.clone(),
+        token: token.to_string(),
+        done: false,
+    };
+    let mut offline_since: Option<Instant> = None;
+    loop {
+        on_progress(Progress {
+            state: job.state.clone(),
+            ahead: job.ahead,
+        });
+        let sent = client
+            .get(format!("{url}?wait={JOB_WAIT_SECONDS}"))
+            .bearer_auth(token)
+            .timeout(Duration::from_secs(JOB_WAIT_SECONDS) + CONNECT_TIMEOUT)
+            .send()
+            .await;
+        let response = match sent {
+            Ok(response) => {
+                offline_since = None;
+                response
+            }
+            // A moment without a connection: ask again.
+            Err(_) => {
+                let since = *offline_since.get_or_insert_with(Instant::now);
+                if since.elapsed() > JOB_OFFLINE {
+                    return Err(unreachable(server));
+                }
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                continue;
+            }
+        };
+        let status = response.status().as_u16();
+        if status == 202 {
+            job = response
+                .json()
+                .await
+                .map_err(|_| crate::share::UNREADABLE.to_string())?;
+            continue;
+        }
+        stop.done = true;
+        if response.status().is_success() {
+            return response
+                .json()
+                .await
+                .map_err(|_| crate::share::UNREADABLE.to_string().into());
+        }
+        let (status, retry, body) = error_answer(response).await;
+        if status == 404 && body.error == "not_found" {
+            return Err(CompileError::new(
+                CompileErrorKind::Unavailable,
+                "The server no longer has this compile. Compile again.",
+            ));
+        }
+        return Err(error_for(status, retry.as_deref(), &body));
+    }
+}
+
 /// Compiles `main` (project-relative, "/"-separated) of the project in
-/// `dir` on `server` and writes the outputs into build/.
+/// `dir` on `server` and writes the outputs into build/. `on_progress`
+/// hears where the compile is while it waits or runs.
 pub async fn compile_with(
     server: &str,
     token: &str,
     dir: &Path,
     main: &str,
     engine: Engine,
+    on_progress: &(dyn Fn(Progress) + Send + Sync),
 ) -> Result<Compiled, CompileError> {
     let client = client()?;
     for _ in 0..MAX_ROUNDS {
@@ -536,15 +655,25 @@ pub async fn compile_with(
         let response = client
             .post(format!("{server}/api/compile"))
             .bearer_auth(token)
+            .header("prefer", "respond-async")
             .json(&request)
             .send()
             .await
             .map_err(|_| unreachable(server))?;
         if response.status().is_success() {
-            let answer: CompileResponse = response
-                .json()
-                .await
-                .map_err(|_| crate::share::UNREADABLE.to_string())?;
+            // An older server answers the compile itself instead of a job.
+            let answer: CompileResponse = if response.status().as_u16() == 202 {
+                let job: JobAnswer = response
+                    .json()
+                    .await
+                    .map_err(|_| crate::share::UNREADABLE.to_string())?;
+                follow_job(&client, server, token, job, on_progress).await?
+            } else {
+                response
+                    .json()
+                    .await
+                    .map_err(|_| crate::share::UNREADABLE.to_string())?
+            };
             fetch_outputs(&client, server, token, dir, main, &answer.outputs).await?;
             return Ok(Compiled {
                 status: answer.status,
@@ -890,6 +1019,7 @@ mod tests {
             dir,
             "main.tex",
             Engine::Xelatex,
+            &|_| {},
         ))
     }
 
@@ -914,6 +1044,88 @@ mod tests {
                 outputs.join(",")
             ),
         )
+    }
+
+    #[test]
+    fn follows_a_compile_job_until_it_is_done() {
+        let dir = temp_project("job");
+        write(&dir, "main.tex", MAIN);
+        let job = |state: &str, ahead: &str| {
+            json(
+                "202 Accepted",
+                &format!(r#"{{"job":"j1","state":"{state}","ahead":{ahead},"startedAt":null}}"#),
+            )
+        };
+        let (port, server) = stub(vec![
+            job("queued", "1"),
+            job("queued", "0"),
+            job("running", "null"),
+            finished("success", &["pdf"]),
+            answer("200 OK", "", "%PDF"),
+        ]);
+        let heard = Mutex::new(Vec::new());
+        let compiled = tauri::async_runtime::block_on(compile_with(
+            &format!("http://127.0.0.1:{port}"),
+            "tok",
+            &dir,
+            "main.tex",
+            Engine::Pdflatex,
+            &|progress| heard.lock().unwrap().push(progress),
+        ))
+        .unwrap();
+        assert_eq!(compiled.status, "success");
+        let seen = server.join().unwrap();
+        let requests: Vec<(&str, &str)> = seen
+            .iter()
+            .map(|s| (s.method.as_str(), s.path.as_str()))
+            .collect();
+        let poll = "/api/compile/jobs/j1?wait=25";
+        let pdf = format!("/api/compile/outputs/{}/pdf", "c".repeat(32));
+        assert_eq!(
+            requests,
+            [
+                ("POST", "/api/compile"),
+                ("GET", poll),
+                ("GET", poll),
+                ("GET", poll),
+                ("GET", pdf.as_str()),
+            ]
+        );
+        let progress = |state: &str, ahead: Option<u64>| Progress {
+            state: state.into(),
+            ahead,
+        };
+        assert_eq!(
+            *heard.lock().unwrap(),
+            [
+                progress("queued", Some(1)),
+                progress("queued", Some(0)),
+                progress("running", None),
+            ]
+        );
+        assert_eq!(
+            fs::read_to_string(dir.join("build/main.pdf")).unwrap(),
+            "%PDF"
+        );
+    }
+
+    #[test]
+    fn a_stopped_job_says_so() {
+        let dir = temp_project("job-stopped");
+        write(&dir, "main.tex", MAIN);
+        let (port, server) = stub(vec![
+            json(
+                "202 Accepted",
+                r#"{"job":"j2","state":"running","ahead":null,"startedAt":null}"#,
+            ),
+            json(
+                "409 Conflict",
+                r#"{"error":"cancelled","message":"The compile was stopped"}"#,
+            ),
+        ]);
+        let error = compile(port, &dir).unwrap_err();
+        assert_eq!(error.kind, CompileErrorKind::Cancelled);
+        server.join().unwrap();
     }
 
     #[test]
@@ -1147,7 +1359,15 @@ mod tests {
         let first = std::thread::spawn(move || {
             tauri::async_runtime::block_on(cancellable(async {
                 let server = format!("http://127.0.0.1:{port}");
-                compile_with(&server, "tok", &first_dir, "main.tex", Engine::Pdflatex).await
+                compile_with(
+                    &server,
+                    "tok",
+                    &first_dir,
+                    "main.tex",
+                    Engine::Pdflatex,
+                    &|_| {},
+                )
+                .await
             }))
         });
         accepted_rx.recv_timeout(Duration::from_secs(10)).unwrap();
@@ -1230,6 +1450,7 @@ mod tests {
                 &dir,
                 "main.tex",
                 Engine::Pdflatex,
+                &|_| {},
             ))
             .unwrap()
         };

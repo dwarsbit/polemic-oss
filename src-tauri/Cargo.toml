@@ -37,7 +37,7 @@ getrandom = "0.3"
 sha2 = "0.10"
 url = "2"
 regex = "1"
-tokio = { version = "1", features = ["sync", "macros"] }
+tokio = { version = "1", features = ["sync", "macros", "time"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

@@ -1461,6 +1461,7 @@ async fn compile_project(
     app: tauri::AppHandle,
     project_dir: String,
     main_tex: String,
+    on_progress: tauri::ipc::Channel<cloud_compile::Progress>,
 ) -> Result<CompileOutcome, cloud_compile::CompileError> {
     let dir = canonical_project(&project_dir)?;
     validate_tex_arg(&project_dir, &main_tex)?;
@@ -1474,7 +1475,7 @@ async fn compile_project(
     };
     let engine = profile::resolve_in_project(&profile::load(&dir), &main_tex, &main_source, &read);
     if settings::snapshot(&app)?.compile_provider.as_deref() == Some("polemic") {
-        return compile_with_polemic(&app, &dir, &main_tex, engine).await;
+        return compile_with_polemic(&app, &dir, &main_tex, engine, on_progress).await;
     }
     tauri::async_runtime::spawn_blocking(move || {
         let started = std::time::SystemTime::now();
@@ -1507,14 +1508,18 @@ async fn compile_with_polemic(
     dir: &std::path::Path,
     main_tex: &str,
     engine: profile::Engine,
+    on_progress: tauri::ipc::Channel<cloud_compile::Progress>,
 ) -> Result<CompileOutcome, cloud_compile::CompileError> {
     let server = account::server_of(app)?;
     let token = account::token_with(&server, &account::STORE)
         .ok_or_else(cloud_compile::CompileError::signed_out)?;
     let main = main_tex.replace('\\', "/");
     let started = std::time::SystemTime::now();
+    let report = move |progress: cloud_compile::Progress| {
+        let _ = on_progress.send(progress);
+    };
     let result = cloud_compile::cancellable(cloud_compile::compile_with(
-        &server, &token, dir, &main, engine,
+        &server, &token, dir, &main, engine, &report,
     ))
     .await;
     if matches!(&result, Err(e) if e.kind == cloud_compile::CompileErrorKind::SignedOut) {

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, Loader2 } from "lucide-react";
 import { LiveStatus, onePerPerson } from "@scholarkit/collab";
 import { useMemo } from "react";
+import { compilingText, useSeconds } from "@/components/CompileWait";
 import { LinkNoticeDialog, LinkStatusIndicator } from "@/components/LinkStatus";
 import { SuggestToggle } from "@/components/SuggestToggle";
 import { useGrammarStatus } from "@/lib/grammar-check";
@@ -33,6 +34,8 @@ function CompileStatus() {
   const status = usePreviewStore((s) => s.status);
   const issues = usePreviewStore((s) => s.issues);
   const engine = usePreviewStore((s) => s.engine);
+  const progress = usePreviewStore((s) => s.progress);
+  const seconds = useSeconds(progress?.since ?? null);
   const via = engine !== null && engine !== "pdflatex" ? ` · ${engine}` : "";
   const errors = issues.filter((i) => i.severity === "error").length;
 
@@ -41,7 +44,7 @@ function CompileStatus() {
       return (
         <span className="flex items-center gap-1.5">
           <Loader2 className="size-3 animate-spin" />
-          {t("Compiling…")}
+          {compilingText(progress, seconds)}
         </span>
       );
     case "ok":

@@ -17,6 +17,7 @@ import type {
   CompileError,
   CompileIssue,
   CompileOutcome,
+  CompileProgress,
   FileEntry,
   ProjectConfig,
   ProjectInfo,
@@ -57,6 +58,7 @@ import {
 } from "@/web/server";
 import { loadSettings, updateSettings } from "@/web/settings";
 import { pickedFile } from "@/web/uploads";
+import type { Channel } from "@/web/core";
 import { t } from "@scholarkit/i18n";
 
 const PATH_PREFIX = "/projects/";
@@ -648,6 +650,18 @@ interface CompileAnswer {
   outputs: { kind: "pdf" | "synctex" | "log" | "blg"; url: string }[];
 }
 
+/** A compile the server runs while this page asks about it (202). */
+interface CompileJobAnswer {
+  job: string;
+  state: "queued" | "running";
+  ahead: number | null;
+}
+
+/** Longest the server holds one question about a job (COMPILE_JOB_WAIT_SECONDS). */
+const JOB_WAIT_SECONDS = 25;
+/** How long a lost connection may last before the compile counts as failed. */
+const JOB_OFFLINE_MS = 30_000;
+
 const DEFAULT_RETRY_AFTER = 10;
 
 function compileError(
@@ -681,6 +695,15 @@ function compileErrorFor(e: ServerError): CompileError {
       t(
         "A newer compile from your account (another tab or computer) replaced this one.",
       ),
+    );
+  }
+  if (e.status === 409 && e.code === "cancelled") {
+    return compileError("cancelled", t("The compile was stopped."));
+  }
+  if (e.status === 404 && e.code === "not_found") {
+    return compileError(
+      "unavailable",
+      t("The server no longer has this compile. Compile again."),
     );
   }
   if (e.status === 409 && e.code === "assets_missing") {
@@ -731,7 +754,54 @@ export function edgesSynced(open: OpenProject, timeout: unknown): Promise<void> 
   });
 }
 
-async function compile(open: OpenProject, main: string): Promise<CompileOutcome> {
+/** Asks about a compile job until it is done, and answers what the compile answered.
+ *  Stops the job on the server when `signal` aborts. */
+async function followJob(
+  job: CompileJobAnswer,
+  signal: AbortSignal,
+  onProgress: (progress: CompileProgress) => void,
+): Promise<CompileAnswer> {
+  const stop = () => {
+    void fetch(`/api/compile/jobs/${job.job}`, {
+      method: "DELETE",
+      credentials: "same-origin",
+      keepalive: true,
+    }).catch(() => {});
+  };
+  signal.addEventListener("abort", stop, { once: true });
+  let offlineSince: number | null = null;
+  try {
+    for (;;) {
+      onProgress({ state: job.state, ahead: job.ahead });
+      let answer: CompileAnswer | CompileJobAnswer;
+      try {
+        answer = await request<CompileAnswer | CompileJobAnswer>(
+          `/api/compile/jobs/${job.job}?wait=${JOB_WAIT_SECONDS}`,
+          { signal },
+        );
+        offlineSince = null;
+      } catch (e) {
+        // A moment without a connection: ask again, the server keeps the job a minute.
+        if (!(e instanceof ServerError) || e.status !== 0) throw e;
+        offlineSince ??= Date.now();
+        if (Date.now() - offlineSince > JOB_OFFLINE_MS) throw e;
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+        continue;
+      }
+      if (!("job" in answer)) return answer;
+      job = answer;
+    }
+  } finally {
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+async function compile(
+  open: OpenProject,
+  main: string,
+  onProgress: (progress: CompileProgress) => void = () => {},
+): Promise<CompileOutcome> {
   compileController?.abort();
   const controller = new AbortController();
   compileController = controller;
@@ -752,11 +822,20 @@ async function compile(open: OpenProject, main: string): Promise<CompileOutcome>
       ),
     );
     if (controller.signal.aborted) throw cancelled();
-    const answer = await request<CompileAnswer>(`/api/projects/${open.id}/compile`, {
-      method: "POST",
-      json: { main, engine },
-      signal: controller.signal,
-    });
+    // As a job, so no request outlasts the proxy's time limit on a long wait or compile.
+    const started = await request<CompileAnswer | CompileJobAnswer>(
+      `/api/projects/${open.id}/compile`,
+      {
+        method: "POST",
+        json: { main, engine },
+        headers: { prefer: "respond-async" },
+        signal: controller.signal,
+      },
+    );
+    const answer =
+      "job" in started
+        ? await followJob(started, controller.signal, onProgress)
+        : started;
     const fetched = new Map<string, Uint8Array>();
     await Promise.all(
       answer.outputs.map(async (output) => {
@@ -1074,7 +1153,12 @@ export const projectCommands: Record<string, (args: Args) => unknown> = {
     });
   },
 
-  compile_project: (args) => compile(project(args), cleanPath(args.mainTex)),
+  compile_project: (args) => {
+    const channel = args.onProgress as Channel<CompileProgress> | undefined;
+    return compile(project(args), cleanPath(args.mainTex), (progress) =>
+      channel?.onmessage(progress),
+    );
+  },
 
   cancel_compile: () => {
     compileController?.abort();
