@@ -2511,7 +2511,7 @@ const MENU_EVENTS: [(&str, &str); 44] = [
     ("settings", "menu://settings"),
     ("help", "menu://help"),
     ("shortcuts", "menu://shortcuts"),
-    ("report_issue", "menu://report-issue"),
+    ("contact_support", "menu://contact-support"),
     ("about", "menu://about"),
     ("check_updates", "menu://check-updates"),
     ("component_gallery", "menu://component-gallery"),
@@ -2699,7 +2699,7 @@ fn build_app_menu(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let settings = item("settings", "Settings…", Some("CmdOrCtrl+,"))?;
     let help = item("help", "Polemic help", None)?;
     let shortcuts = item("shortcuts", "Keyboard shortcuts", Some("CmdOrCtrl+Alt+/"))?;
-    let report_issue = item("report_issue", "Report an issue…", None)?;
+    let contact_support = item("contact_support", "Contact support…", None)?;
     let about = item("about", "About Polemic", None)?;
     let check_updates = item("check_updates", "Check for updates…", None)?;
 
@@ -2782,7 +2782,7 @@ fn build_app_menu(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .item(&help)
         .item(&shortcuts)
         .separator()
-        .item(&report_issue);
+        .item(&contact_support);
 
     #[cfg(target_os = "macos")]
     let menu = {
@@ -3075,6 +3075,7 @@ pub fn run() {
             account::account_set_server,
             account::account_sign_in,
             account::account_usage,
+            account::account_support,
             account::account_lookup,
             account::account_memory,
             account::account_cancel_sign_in,

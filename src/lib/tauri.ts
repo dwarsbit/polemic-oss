@@ -1226,6 +1226,11 @@ export interface LookupAnswer {
   body: unknown;
 }
 
+/** POST a message to /api/support through the account's server; answers the status and body. */
+export function accountSupport(json: string): Promise<LookupAnswer> {
+  return invoke<LookupAnswer>("account_support", { json });
+}
+
 /** GET an /api/lookup/ path through the account's server, signed in. */
 export function accountLookup(path: string): Promise<LookupAnswer> {
   return invoke<LookupAnswer>("account_lookup", { path });

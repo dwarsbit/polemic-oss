@@ -1,5 +1,6 @@
 import { errorText } from "@/lib/error-text";
 import {
+  BookOpen,
   Command,
   Download,
   FileArchive,
@@ -8,7 +9,6 @@ import {
   LayoutList,
   LifeBuoy,
   Menu,
-  MessageSquareWarning,
   MonitorDown,
   Settings,
   Share2,
@@ -23,7 +23,8 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { HELP_URL, ISSUES_URL } from "@/lib/links";
+import { HELP_URL } from "@/lib/links";
+import { useContactSupport } from "@scholarkit/account-menu";
 import { exportPdfAs } from "@/lib/pdf-export";
 import { formatShortcut } from "@/lib/platform";
 import { useDialogsStore } from "@/store/dialogs";
@@ -55,6 +56,7 @@ async function downloadProject() {
 export function WebAppMenu() {
   const dialogs = () => useDialogsStore.getState();
   const projectOpen = useProjectStore((s) => s.project !== null);
+  const contactSupport = useContactSupport();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -103,17 +105,19 @@ export function WebAppMenu() {
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void openUrl(HELP_URL)}>
-          <LifeBuoy />
+          <BookOpen />
           {t("Polemic help")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => dialogs().setShortcutsOpen(true)}>
           <Keyboard />
           {t("Keyboard shortcuts")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void openUrl(ISSUES_URL)}>
-          <MessageSquareWarning />
-          {t("Report an issue…")}
-        </DropdownMenuItem>
+        {contactSupport && (
+          <DropdownMenuItem onSelect={contactSupport}>
+            <LifeBuoy />
+            {t("Contact support…")}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => dialogs().setAboutOpen(true)}>
           <Info />

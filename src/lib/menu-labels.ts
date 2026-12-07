@@ -59,7 +59,7 @@ export const MENU_LABELS: Record<string, string> = {
   settings: msg("Settings…"),
   help: msg("Polemic help"),
   shortcuts: msg("Keyboard shortcuts"),
-  report_issue: msg("Report an issue…"),
+  contact_support: msg("Contact support…"),
   about: msg("About Polemic"),
   check_updates: msg("Check for updates…"),
   component_gallery: msg("Component gallery"),

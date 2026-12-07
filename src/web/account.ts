@@ -89,6 +89,28 @@ async function memory(args: Record<string, unknown>): Promise<LookupAnswer> {
   return { status: response.status, body };
 }
 
+/** A message to support, sent with the session; answers the status as the desktop command does. */
+async function support(args: Record<string, unknown>): Promise<LookupAnswer> {
+  let response: Response;
+  try {
+    response = await fetch("/api/support", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: String(args.json ?? "{}"),
+    });
+  } catch {
+    throw new ServerError(0, "unreachable", t("Could not reach Polemic."));
+  }
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    // Not JSON: a proxy's page.
+  }
+  return { status: response.status, body };
+}
+
 async function signOut(): Promise<void> {
   await request("/api/auth/sign-out", { method: "POST", json: {} });
   window.location.assign("/sign-in");
@@ -99,5 +121,6 @@ export const accountCommands = {
   account_usage: usage,
   account_lookup: lookup,
   account_memory: memory,
+  account_support: support,
   account_sign_out: signOut,
 };

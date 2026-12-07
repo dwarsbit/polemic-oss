@@ -676,6 +676,39 @@ pub async fn memory_with(
     Ok(serde_json::json!({ "status": status.as_u16(), "body": body }))
 }
 
+/// A message to support through the account's server. Signed in, it goes with the token, so
+/// the server knows the sender and emails them a copy; signed out, the message carries the
+/// email the user typed. Answers the status and the JSON body, as `lookup_with` does.
+pub async fn support_with(
+    server: &str,
+    store: &impl Store,
+    json: String,
+) -> Result<serde_json::Value, String> {
+    let mut request = client()?
+        .post(format!("{server}/api/support"))
+        .header("content-type", "application/json")
+        .body(json);
+    let token = token_with(server, store);
+    if let Some(token) = &token {
+        request = request.bearer_auth(token);
+    }
+    let response = request
+        .send()
+        .await
+        .map_err(|_| format!("Could not reach {server}."))?;
+    let status = response.status();
+    if status == reqwest::StatusCode::UNAUTHORIZED {
+        if let Some(token) = &token {
+            forget_rejected_with(server, token, store);
+        }
+    }
+    let body = response
+        .json::<serde_json::Value>()
+        .await
+        .unwrap_or(serde_json::Value::Null);
+    Ok(serde_json::json!({ "status": status.as_u16(), "body": body }))
+}
+
 // --- commands ----------------------------------------------------------------
 
 pub fn server_of(app: &tauri::AppHandle) -> Result<String, String> {
@@ -732,6 +765,16 @@ pub async fn account_memory(
 ) -> Result<serde_json::Value, String> {
     let server = server_of(&app)?;
     memory_with(&server, &STORE, &method, &path, json).await
+}
+
+/// A message to support through the account's server.
+#[tauri::command]
+pub async fn account_support(
+    app: tauri::AppHandle,
+    json: String,
+) -> Result<serde_json::Value, String> {
+    let server = server_of(&app)?;
+    support_with(&server, &STORE, json).await
 }
 
 /// Signs in through the browser; `create_account` opens the sign-up form.

@@ -19,6 +19,8 @@ import type { LeftTab } from "@/components/Sidebar";
 import { useDialogsStore } from "@/store/dialogs";
 import { useSettingsStore } from "@/store/settings";
 import { formatShortcut } from "@/lib/platform";
+import { HELP_URL } from "@/lib/links";
+import { HelpMenu } from "@scholarkit/account-menu";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
 
@@ -150,6 +152,10 @@ export function LeftRail({
         >
           <Settings className="size-4" />
         </RailButton>
+        <HelpMenu
+          align="side"
+          guide={{ label: t("Polemic documentation"), url: HELP_URL }}
+        />
       </div>
     </nav>
   );

@@ -1,6 +1,11 @@
 import { DEFAULT_ACCOUNT_SERVER } from "@/components/AccountSettingsSection";
 import { useAccountStore } from "@/store/account";
-import { UpgradeProvider } from "@scholarkit/account-menu";
+import {
+  SupportProvider,
+  systemDetails,
+  UpgradeProvider,
+  useContactSupport,
+} from "@scholarkit/account-menu";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { insertOrEditTable } from "@/lib/editor-table";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -41,7 +46,12 @@ import { insertAtCursor } from "@/lib/editor-insert";
 import { resyncMenuChecksSoon } from "@/lib/menu-checks";
 import { useUiStore, type EditorFace } from "@/store/ui";
 import { hasTrafficLights } from "@/lib/platform";
-import { HELP_URL, ISSUES_URL } from "@/lib/links";
+import { HELP_URL } from "@/lib/links";
+import {
+  openContactSupport,
+  sendSupportMessage,
+  setSupportOpener,
+} from "@/lib/support";
 import { features, isWeb } from "@/lib/target";
 import { newVersion, saveBeforeReload } from "@/web/new-version";
 import { DOWNLOAD_URL, updater } from "@/lib/updates";
@@ -89,8 +99,20 @@ function useUpgradeTarget(): ((path: string) => void) | null {
   return (path) => void openExternal(`${account.server}${path}`);
 }
 
+/** Lets the Help menu open Contact support, which lives inside the provider. */
+function SupportMenuBridge() {
+  const open = useContactSupport();
+  useEffect(() => {
+    setSupportOpener(open);
+    return () => setSupportOpener(null);
+  }, [open]);
+  return null;
+}
+
 function App() {
   const onUpgrade = useUpgradeTarget();
+  const account = useAccountStore((s) => s.status);
+  const supportAccount = account?.signedIn && account.user ? account.user : null;
   const hasProject = useProjectStore((s) => s.project !== null);
   const openProject = useProjectStore((s) => s.openProject);
   const [startupDone, setStartupDone] = useState(false);
@@ -442,7 +464,7 @@ function App() {
           ],
           ["menu://help", () => void openExternal(HELP_URL)],
           ["menu://shortcuts", () => dialogs().setShortcutsOpen(true)],
-          ["menu://report-issue", () => void openExternal(ISSUES_URL)],
+          ["menu://contact-support", () => openContactSupport()],
           ["menu://about", () => dialogs().setAboutOpen(true)],
           [
             "menu://check-updates",
@@ -499,68 +521,80 @@ function App() {
         onUpgrade={onUpgrade}
         openLink={isWeb ? undefined : (url) => void openExternal(url)}
       >
-        {!startupDone ? (
-          <LoadingScreen />
-        ) : (
-          <div
-            className={cn(
-              "flex h-screen flex-col text-foreground",
-              hasTrafficLights && fullscreen && "pt-7",
-            )}
-          >
-            <TopBar />
-            <div className="relative min-h-0 flex-1">
-              {hasProject ? <EditorView /> : <ProjectsView />}
-              {/* Dev builds only: the import.meta.env.DEV guard lets the
-                bundler drop the gallery from release builds entirely. */}
-              {import.meta.env.DEV && galleryOpen && (
-                <ComponentGallery
-                  onClose={() => useDialogsStore.getState().setGalleryOpen(false)}
-                />
+        <SupportProvider
+          app="polemic"
+          account={supportAccount && { email: supportAccount.email }}
+          plan={supportAccount?.plan}
+          details={systemDetails(__APP_VERSION__, isWeb ? "web" : "desktop")}
+          send={sendSupportMessage}
+          openLink={isWeb ? undefined : (url) => void openExternal(url)}
+        >
+          <SupportMenuBridge />
+          {!startupDone ? (
+            <LoadingScreen />
+          ) : (
+            <div
+              className={cn(
+                "flex h-screen flex-col text-foreground",
+                hasTrafficLights && fullscreen && "pt-7",
               )}
+            >
+              <TopBar />
+              <div className="relative min-h-0 flex-1">
+                {hasProject ? <EditorView /> : <ProjectsView />}
+                {/* Dev builds only: the import.meta.env.DEV guard lets the
+                bundler drop the gallery from release builds entirely. */}
+                {import.meta.env.DEV && galleryOpen && (
+                  <ComponentGallery
+                    onClose={() => useDialogsStore.getState().setGalleryOpen(false)}
+                  />
+                )}
+              </div>
             </div>
-          </div>
-        )}
-        <SettingsDialog
-          open={settingsDialogOpen}
-          onOpenChange={setSettingsDialogOpen}
-        />
-        <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-        <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
-        {updater && (
-          <UpdateCard
-            updater={updater}
-            app="Polemic"
-            downloadUrl={DOWNLOAD_URL}
-            openUrl={(url) => void openExternal(url)}
+          )}
+          <SettingsDialog
+            open={settingsDialogOpen}
+            onOpenChange={setSettingsDialogOpen}
           />
-        )}
-        {newVersion && <NewVersionCard watcher={newVersion} save={saveBeforeReload} />}
-        <TableDialog open={tableDialogOpen} onOpenChange={setTableDialogOpen} />
-        <TableGridDialog />
-        <CsvImportDialog />
-        <PackagesDialog
-          open={packagesDialogOpen}
-          onOpenChange={setPackagesDialogOpen}
-        />
-        <DocumentSettingsDialog
-          open={documentSettingsOpen}
-          onOpenChange={setDocumentSettingsOpen}
-        />
-        {hasProject && (
-          <ShareDialog
-            open={shareOpen}
-            onOpenChange={(open) => {
-              setShareOpen(open);
-              // Shared with someone just now: go live.
-              if (!open) void useLinkStore.getState().goLive();
-            }}
+          <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+          <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
+          {updater && (
+            <UpdateCard
+              updater={updater}
+              app="Polemic"
+              downloadUrl={DOWNLOAD_URL}
+              openUrl={(url) => void openExternal(url)}
+            />
+          )}
+          {newVersion && (
+            <NewVersionCard watcher={newVersion} save={saveBeforeReload} />
+          )}
+          <TableDialog open={tableDialogOpen} onOpenChange={setTableDialogOpen} />
+          <TableGridDialog />
+          <CsvImportDialog />
+          <PackagesDialog
+            open={packagesDialogOpen}
+            onOpenChange={setPackagesDialogOpen}
           />
-        )}
-        {features.localFiles && <AccountProjectsDialog />}
-        {isWeb && <OpenInDesktopDialog />}
-        {paletteOpen && <CommandPalette />}
-        {isWeb && <ConfirmDialog />}
+          <DocumentSettingsDialog
+            open={documentSettingsOpen}
+            onOpenChange={setDocumentSettingsOpen}
+          />
+          {hasProject && (
+            <ShareDialog
+              open={shareOpen}
+              onOpenChange={(open) => {
+                setShareOpen(open);
+                // Shared with someone just now: go live.
+                if (!open) void useLinkStore.getState().goLive();
+              }}
+            />
+          )}
+          {features.localFiles && <AccountProjectsDialog />}
+          {isWeb && <OpenInDesktopDialog />}
+          {paletteOpen && <CommandPalette />}
+          {isWeb && <ConfirmDialog />}
+        </SupportProvider>
       </UpgradeProvider>
     </QueryClientProvider>
   );

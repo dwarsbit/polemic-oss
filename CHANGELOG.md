@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Contact support**: ask a question, report a problem or share an idea from inside Polemic. Choose **Help**, **Contact support…**, click the question mark at the foot of the left rail, or use the account menu. The message says which version and system you use unless you turn that off, and we reply by email, usually within two working days. You don't need to be signed in.
 - **Assistant memory**: with Plus or Pro, the assistant can remember what helps next time: about you, about Polemic and about each project, with our model, your own key or a model on this computer. It's off until you turn it on in your account. **Settings**, **Assistant**, **Memory** sets Polemic and this project apart, or clears what the assistant remembers. When it keeps something, the answer says **Memory updated**. Only you have it, also in projects you share.
 - While a compile with Polemic waits for a server, the status bar and the preview show how many compiles are ahead of yours, and you can cancel it. A long compile shows how long it has run.
 - While a compile with Polemic runs, the preview shows how long it can run on your plan: 30 seconds on Free, 4 minutes on Plus and 10 minutes on Pro.
@@ -12,10 +13,12 @@
 
 ### Changed
 
+- **Contact support…** replaces **Report an issue…** in the Help menu, and in the browser's app menu.
 - Compiles with Polemic are faster after the first one: the server keeps the files LaTeX writes for itself (such as `.aux` and `.bbl`) for each project, so a small change usually needs one LaTeX run instead of several.
 
 ### Fixed
 
+- **Polemic help**, the download button in **Open in the desktop app**, the privacy policy link in **Settings**, **Account** and the LaTeX error guide in the issues panel now open scholarkit.app instead of old addresses.
 - Compiles with Polemic that wait or run longer than a minute no longer fail with a server error.
 - A compile with Polemic that runs longer than your plan allows now says how long it ran and what helps, instead of a general error.
 

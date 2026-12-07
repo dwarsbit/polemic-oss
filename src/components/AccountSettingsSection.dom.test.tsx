@@ -178,7 +178,7 @@ describe("AccountSettingsSection", () => {
     await click("Manage account");
     expect(openUrl).toHaveBeenCalledWith("https://app.scholarkit.app/account");
     await click("Privacy policy");
-    expect(openUrl).toHaveBeenCalledWith("https://polemicapp.com/privacy");
+    expect(openUrl).toHaveBeenCalledWith("https://scholarkit.app/privacy");
   });
 
   it("links a self-hosted server's account page, without Polemic's privacy policy", async () => {
