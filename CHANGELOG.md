@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.1 (unreleased)
+
+### Changed
+
+- An invite to a shared project now works only for the email address it was sent to. Signed in with another account, the invite page says whose invite it is and lets you switch accounts, so a link forwarded by mistake opens nothing.
+
 ## 0.33.0 (2026-12-07)
 
 ### Added
