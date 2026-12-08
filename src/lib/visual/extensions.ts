@@ -39,7 +39,8 @@ import { REF_CMDS, THEOREM_ENVS } from "./parse";
 import { assetKind } from "@/lib/assets";
 import { includeInSnippet } from "@/lib/doc-structure";
 import { openIncludeTarget } from "@/lib/include-nav";
-import { parseTable, tableAt, type TableGrid } from "@/lib/table-grid";
+import { tablePackages } from "@/lib/table-borders";
+import { layoutTable, parseTable, tableAt, type TableGrid } from "@/lib/table-grid";
 import { useDialogsStore } from "@/store/dialogs";
 import { showNativeContextMenu, type NativeMenuEntry } from "@/lib/native-menu";
 import { runPanelCommand } from "@/lib/panel-commands";
@@ -397,17 +398,22 @@ class FigureView extends EditableRawView {
     const el = document.createElement("table");
     el.className = "vis-table-preview";
     const shown = table.grid.rows.slice(0, MAX_PREVIEW_ROWS);
-    shown.forEach((cells, r) => {
+    const layout = layoutTable(table.grid);
+    shown.forEach((_, r) => {
       const tr = document.createElement("tr");
       if ((table.grid.rules[r] ?? []).length > 0) tr.classList.add("vis-table-ruled");
-      cells.forEach((cell, c) => {
+      for (const cell of layout.cells[r]) {
+        // A place under a \multirow: the cell above spans it.
+        if (cell.covered) continue;
         const td = document.createElement("td");
-        td.textContent = cell;
-        const align = table.grid.columns[c]?.align;
+        td.textContent = cell.content;
+        if (cell.cols > 1) td.colSpan = cell.cols;
+        if (cell.rows > 1) td.rowSpan = Math.min(cell.rows, shown.length - r);
+        const align = cell.cols > 1 ? "c" : table.grid.columns[cell.col]?.align;
         if (align === "c") td.style.textAlign = "center";
         else if (align === "r") td.style.textAlign = "right";
         tr.append(td);
-      });
+      }
       el.append(tr);
     });
     frame.append(el);
@@ -439,6 +445,8 @@ class FigureView extends EditableRawView {
               src: next,
             }),
           );
+          // booktabs or multirow, when the table now uses them.
+          for (const pkg of tablePackages(latex)) ensurePackage(this.editor, pkg);
         },
       });
     });

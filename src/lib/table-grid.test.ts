@@ -104,12 +104,15 @@ describe("parseTable / serializeTable", () => {
     );
   });
 
-  it("flags spanning cells", () => {
+  it("flags spanning cells and widens a merge a column lands in", () => {
     const source =
       "\\begin{tabular}{ll}\n\\multicolumn{2}{c}{Both} \\\\\na & b \\\\\n\\end{tabular}";
     const { grid } = parseAt(source, "a &");
     expect(grid.hasSpans).toBe(true);
-    expect(insertColumn(grid, 1)).toBe(grid);
+    expect(insertColumn(grid, 1).rows).toEqual([
+      ["\\multicolumn{3}{c}{Both}"],
+      ["a", "", "b"],
+    ]);
   });
 });
 

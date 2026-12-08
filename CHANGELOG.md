@@ -1,9 +1,14 @@
 # Changelog
 
-## 0.33.1 (unreleased)
+## 0.34.0 (unreleased)
+
+### Added
+
+- **Merged cells and borders in Edit table**: Shift+click a second cell to select a range, then **Merge** joins it into one cell across columns (`\multicolumn`), down rows (`\multirow`) or both. **Unmerge** splits it again. **Borders** gives the table no lines, booktabs lines (top, below the header and bottom, with a `\cmidrule` under a merged header), a line between every row, or lines around every row and column. Polemic adds `booktabs` or `multirow` to the preamble when the table needs it.
 
 ### Changed
 
+- Rows and columns can now be added and removed in tables with merged cells. The Visual face shows a merged cell across the columns it spans.
 - An invite to a shared project now works only for the email address it was sent to. Signed in with another account, the invite page says whose invite it is and lets you switch accounts, so a link forwarded by mistake opens nothing.
 
 ## 0.33.0 (2026-12-07)

@@ -84,4 +84,32 @@ describe("Visual face", () => {
     useDialogsStore.getState().setTableGrid(null);
     editor.destroy();
   });
+
+  it("previews merged cells as one cell across their columns", () => {
+    const merged = TABLE.replace("a & b", "\\multicolumn{2}{c}{Both}");
+    const editor = new Editor({
+      extensions: [
+        StarterKit.configure({
+          document: false,
+          heading: false,
+          listItem: false,
+          hardBreak: false,
+          blockquote: false,
+          codeBlock: false,
+          horizontalRule: false,
+          link: false,
+          strike: false,
+        }),
+        ...visualTexExtensions,
+      ],
+      content: parseTex(`\\begin{document}\n${merged}\n\\end{document}\n`) as never,
+    });
+    const cells = [
+      ...editor.view.dom.querySelectorAll<HTMLTableCellElement>(
+        ".vis-table-preview td",
+      ),
+    ];
+    expect(cells.map((td) => [td.textContent, td.colSpan])).toEqual([["Both", 2]]);
+    editor.destroy();
+  });
 });

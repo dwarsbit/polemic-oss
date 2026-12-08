@@ -1,4 +1,6 @@
 import type { EditorView } from "@codemirror/view";
+import { ensurePackages } from "@/lib/editor-figure";
+import { tablePackages } from "@/lib/table-borders";
 import { parseTable, tableAt } from "@/lib/table-grid";
 import { useDialogsStore } from "@/store/dialogs";
 
@@ -24,6 +26,9 @@ export function editTableAt(view: EditorView, pos: number): boolean {
         changes: { from: range.from, to: range.to, insert: latex },
         userEvent: "input.table",
       });
+      // booktabs or multirow, when the table now uses them.
+      const packages = tablePackages(latex);
+      if (packages.length > 0) ensurePackages(packages);
       view.focus();
     },
   });
