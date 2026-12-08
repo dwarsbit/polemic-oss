@@ -4,9 +4,14 @@ import { act } from "react";
 import { Editor } from "@tiptap/core";
 import { StarterKit } from "@tiptap/starter-kit";
 import { parseTex } from "@/lib/visual/parse";
-import { focusNextInsertedTable, visualTexExtensions } from "@/lib/visual/extensions";
+import {
+  focusNextInsertedTable,
+  noteNextPastedTable,
+  visualTexExtensions,
+} from "@/lib/visual/extensions";
 import { serializeTex } from "@/lib/visual/serialize";
 import { emptyTable } from "@/lib/table-generate";
+import { tableFromCells } from "@/lib/table-paste";
 import type { DocNode } from "@/lib/visual/doc-types";
 
 /** Tables in the Visual face, edited where they stand. */
@@ -169,6 +174,39 @@ describe("Visual table", () => {
     expect(input().getAttribute("aria-label")).toBe("Row 1, column 1");
     await type(input(), "Item");
     expect(tex()).toMatch(/Item\s*&\s*&\s*\\\\/);
+  });
+
+  it("says a pasted table was pasted and puts the plain text back", async () => {
+    noteNextPastedTable({ rows: 2, columns: 2, text: "Item\tMean\nTrust\t3.82\n" });
+    await mount(
+      tableFromCells([
+        ["Item", "Mean"],
+        ["Trust", "3.82"],
+      ]),
+    );
+    const notice = document.querySelector(".vis-table-notice");
+    expect(notice?.textContent).toContain("Pasted 2 rows and 2 columns as a table");
+    const plain = [...notice!.querySelectorAll("button")].find(
+      (b) => b.textContent === "Paste as plain text",
+    )!;
+    await act(async () => plain.click());
+    expect(document.querySelector(".vis-table-grid")).toBeNull();
+    expect(tex()).toContain("Item\tMean");
+    expect(tex()).toContain("Trust\t3.82");
+    expect(tex()).not.toContain("tabular");
+  });
+
+  it("drops the pasted notice at the next key", async () => {
+    noteNextPastedTable({ rows: 2, columns: 2, text: "a\tb\nc\td" });
+    await mount(
+      tableFromCells([
+        ["a", "b"],
+        ["c", "d"],
+      ]),
+    );
+    expect(document.querySelector(".vis-table-notice")).not.toBeNull();
+    await key(document.body, "Escape");
+    expect(document.querySelector(".vis-table-notice")).toBeNull();
   });
 
   it("stays a plain card when the table is not one the grid reads", async () => {

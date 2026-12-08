@@ -54,6 +54,7 @@ import {
   takeFaceAnchor,
 } from "@/lib/visual/face-anchor";
 import { mathHover, mathHoverEnabled } from "@/lib/math-hover";
+import { pasteTableOffer } from "@/lib/paste-table-offer";
 import { explainIssue } from "@/lib/explain-issue";
 import { envPairing } from "@/lib/env-pairing";
 import { conflictMarkers } from "@/lib/conflict-markers";
@@ -522,6 +523,7 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
             ),
           ),
           mathHover,
+          pasteTableOffer,
           EditorView.lineWrapping,
           lineWidthGutter,
           commentGutter,

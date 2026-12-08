@@ -6,6 +6,7 @@ import {
   BetweenHorizontalStart,
   BetweenVerticalStart,
   Captions,
+  Check,
   ChevronDown,
   Code2,
   Grid2x2,
@@ -61,7 +62,7 @@ import {
 import { parseCell } from "@/lib/table-cells";
 import { renderCellHtml } from "@/lib/table-render";
 import { cn } from "cn";
-import { t } from "@scholarkit/i18n";
+import { t, tn } from "@scholarkit/i18n";
 
 type Place = { row: number; col: number };
 
@@ -80,6 +81,9 @@ export interface VisualTableProps {
   onUndo: () => void;
   onRedo: () => void;
   onDelete: () => void;
+  /** A table just pasted from a spreadsheet: says so, with a way back
+   *  to the plain text. */
+  pasted?: { rows: number; columns: number; onPlain: () => void };
 }
 
 /** Lines between rows, as the Visual face draws them. */
@@ -240,6 +244,10 @@ export function VisualTable(props: VisualTableProps) {
   const written = useRef(src);
   const frame = useRef<HTMLDivElement>(null);
   const caretAtEnd = useRef(false);
+  // The pasted notice stays until the next click, key or change.
+  const [notice, setNotice] = useState(props.pasted !== undefined);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const pastedSrc = useRef(src);
 
   const active = anchor !== null && layout !== null ? ownerAt(layout, anchor) : null;
   const corner = focus ?? anchor;
@@ -266,6 +274,24 @@ export function VisualTable(props: VisualTableProps) {
     if (src === written.current) return;
     written.current = src;
     setDraft(null);
+  }, [src]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const dismiss = (event: Event) => {
+      const target = event.target as Element | null;
+      if (target !== null && noticeRef.current?.contains(target)) return;
+      setNotice(false);
+    };
+    document.addEventListener("mousedown", dismiss, true);
+    document.addEventListener("keydown", dismiss, true);
+    return () => {
+      document.removeEventListener("mousedown", dismiss, true);
+      document.removeEventListener("keydown", dismiss, true);
+    };
+  }, [notice]);
+  useEffect(() => {
+    if (src !== pastedSrc.current) setNotice(false);
   }, [src]);
 
   // A click outside the table (and outside its menus) closes it.
@@ -890,6 +916,27 @@ export function VisualTable(props: VisualTableProps) {
           </tbody>
         </table>
       </div>
+      {notice && props.pasted !== undefined && (
+        <div ref={noticeRef} className="vis-table-notice" role="status">
+          <Check className="size-4 text-success" aria-hidden />
+          <span>
+            {t("Pasted {rows} and {columns} as a table", {
+              rows: tn(props.pasted.rows, "{count} row", "{count} rows"),
+              columns: tn(props.pasted.columns, "{count} column", "{count} columns"),
+            })}
+          </span>
+          <button
+            type="button"
+            className="vis-table-notice-action"
+            onClick={() => {
+              setNotice(false);
+              props.pasted?.onPlain();
+            }}
+          >
+            {t("Paste as plain text")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

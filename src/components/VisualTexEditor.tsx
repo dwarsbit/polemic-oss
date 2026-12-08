@@ -63,6 +63,7 @@ import {
   addNewtheorem,
   ensurePackage,
   focusNextInsertedTable,
+  noteNextPastedTable,
   insertEnvBlock,
   insertMaketitle,
   insertTheoremEnvEntries,
@@ -77,6 +78,7 @@ import {
   type FaceAnchor,
 } from "@/lib/visual/face-anchor";
 import { fragmentToContent, looksLikeLatex } from "@/lib/visual/insert";
+import { pastedCells, tableFromCells } from "@/lib/table-paste";
 import {
   flushPendingSerialize,
   setPendingSerializeFlush,
@@ -516,8 +518,27 @@ export function VisualTexEditor() {
         );
       },
       // Pasted LaTeX becomes nodes, not literal text.
-      handlePaste: (_view, event) => {
+      handlePaste: (view, event) => {
         const text = event.clipboardData?.getData("text/plain") ?? "";
+        // Cells from a spreadsheet become a table.
+        const html = event.clipboardData?.getData("text/html") ?? "";
+        const cells = view.state.selection.$from.parent.type.spec.code
+          ? null
+          : pastedCells({ html, text });
+        if (cells !== null && editor !== null) {
+          ensurePackage(editor, "booktabs");
+          noteNextPastedTable({
+            rows: cells.length,
+            columns: cells[0].length,
+            text:
+              text.length > 0 ? text : cells.map((row) => row.join("\t")).join("\n"),
+          });
+          editor
+            .chain()
+            .insertContent(fragmentToContent(tableFromCells(cells)))
+            .run();
+          return true;
+        }
         if (text.length === 0 || !looksLikeLatex(text)) return false;
         const content = fragmentToContent(text);
         if (content.length === 0) return false;

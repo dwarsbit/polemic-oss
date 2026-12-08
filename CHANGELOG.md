@@ -6,6 +6,7 @@
 
 - **Merged cells and borders in Edit table**: Shift+click a second cell to select a range, then **Merge** joins it into one cell across columns (`\multicolumn`), down rows (`\multirow`) or both. **Unmerge** splits it again. **Borders** gives the table no lines, booktabs lines (top, below the header and bottom, with a `\cmidrule` under a merged header), a line between every row, or lines around every row and column. Polemic adds `booktabs` or `multirow` to the preamble when the table needs it.
 - **Edit tables in place**: in the Visual face, a table is a grid you type in. Click a cell to edit it, Tab and Enter move between cells and add rows at the end, and a toolbar above the table adds or removes the caption, sets borders and alignment, merges cells, inserts rows and columns, deletes them or the table, or opens the table's LaTeX. **Insert**, **Table** picks the size from a grid and starts you in the first cell. Copy cells to a spreadsheet, or paste cells from one to fill several at once.
+- **Paste tables from spreadsheets**: cells copied from Excel, Numbers, Google Sheets or a Word or web table become a table when you paste them in the Visual face, with **Paste as plain text** under it to keep the text instead. In the Code face they go in as text, with **Insert as a table** to make them a LaTeX table.
 
 ### Changed
 

@@ -411,6 +411,32 @@ export function focusNextInsertedTable() {
   focusNextTable = true;
 }
 
+/** Set by a spreadsheet paste so the next table view says so. */
+let pastedNextTable: PastedTable | null = null;
+
+/** What a table pasted from a spreadsheet was: its size and its text. */
+export interface PastedTable {
+  rows: number;
+  columns: number;
+  /** The clipboard's plain text, for Paste as plain text. */
+  text: string;
+}
+
+/** The next table float that appears was pasted from a spreadsheet. */
+export function noteNextPastedTable(pasted: PastedTable) {
+  pastedNextTable = pasted;
+}
+
+/** Plain text as paragraphs, one per line, as a plain paste makes them. */
+function plainParagraphs(text: string) {
+  const lines = text.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n");
+  return lines.map((line) =>
+    line.length > 0
+      ? { type: "paragraph", content: [{ type: "text", text: line }] }
+      : { type: "paragraph" },
+  );
+}
+
 /** Whether a float's source shows as an editable table. */
 export function isTableFloat(src: string): boolean {
   return graphicsPath(src) === null && tableIn(src) !== null;
@@ -429,6 +455,7 @@ class TableView implements NodeView {
   private getPos: () => number | undefined;
   private root: Root;
   private autoFocus: boolean;
+  private pasted: PastedTable | null;
   private destroyed = false;
 
   constructor(editor: Editor, node: PMNode, getPos: () => number | undefined) {
@@ -437,6 +464,8 @@ class TableView implements NodeView {
     this.getPos = getPos;
     this.autoFocus = focusNextTable;
     focusNextTable = false;
+    this.pasted = pastedNextTable;
+    pastedNextTable = null;
     this.dom = document.createElement("div");
     this.dom.className = "vis-figure vis-table-float";
     this.dom.setAttribute("spellcheck", "false");
@@ -478,9 +507,33 @@ class TableView implements NodeView {
           );
           editor.view.focus();
         },
+        pasted:
+          this.pasted === null
+            ? undefined
+            : {
+                rows: this.pasted.rows,
+                columns: this.pasted.columns,
+                onPlain: () => this.pasteAsPlainText(),
+              },
       }),
     );
     this.autoFocus = false;
+  }
+
+  /** Swap the pasted table for the clipboard's plain text. */
+  private pasteAsPlainText() {
+    const pos = this.getPos();
+    if (pos === undefined || this.pasted === null) return;
+    const text = this.pasted.text;
+    this.pasted = null;
+    this.editor
+      .chain()
+      .focus()
+      .insertContentAt(
+        { from: pos, to: pos + this.node.nodeSize },
+        plainParagraphs(text),
+      )
+      .run();
   }
 
   /** Put the cursor in the text before or after the table. */
