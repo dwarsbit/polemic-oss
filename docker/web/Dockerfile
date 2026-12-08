@@ -5,7 +5,7 @@
 # its own Caddy, on the account app's origin. Build from the repository root:
 #   docker build -f apps/polemic/docker/web/Dockerfile .
 
-FROM node:26-alpine AS build
+FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS build
 # Node 25 and later ship without Corepack: install the pnpm that package.json names.
 RUN --mount=type=bind,source=package.json,target=/tmp/package.json \
   npm install --global "$(node -p "require('/tmp/package.json').packageManager")" \
@@ -46,7 +46,7 @@ ARG SENTRY_PROJECT=""
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
     pnpm --filter @scholarkit/polemic build:web
 
-FROM caddy:2-alpine
+FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 COPY apps/polemic/docker/web/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /repo/apps/polemic/dist-web /srv/polemic
 EXPOSE 80
