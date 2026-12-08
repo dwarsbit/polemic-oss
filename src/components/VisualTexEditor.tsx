@@ -36,8 +36,15 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { TableSizePicker } from "@/components/TableSizePicker";
+import { setEnsurePackagesHandler } from "@/lib/editor-figure";
+import { emptyTable } from "@/lib/table-generate";
+import { useDialogsStore } from "@/store/dialogs";
 import { Separator } from "@/components/ui/separator";
 import { NewTheoremDialog } from "@/components/NewTheoremDialog";
 import { SuggestToggle } from "@/components/SuggestToggle";
@@ -49,17 +56,13 @@ import {
   setVisualSuggestAuthor,
   trackChangesExtensions,
 } from "@/lib/visual/track-changes";
-import {
-  FIGURE_SCAFFOLD,
-  TABLE_SCAFFOLD,
-  insertAtCursor,
-  setInsertHandler,
-} from "@/lib/editor-insert";
+import { FIGURE_SCAFFOLD, insertAtCursor, setInsertHandler } from "@/lib/editor-insert";
 import {
   HEADING_KINDS,
   INSERT_QUOTE_ENVS,
   addNewtheorem,
   ensurePackage,
+  focusNextInsertedTable,
   insertEnvBlock,
   insertMaketitle,
   insertTheoremEnvEntries,
@@ -174,6 +177,10 @@ function VisualToolbar({ editor }: { editor: Editor }) {
 
   // The New theorem environment dialog.
   const [theoremOpen, setTheoremOpen] = useState(false);
+  // The Insert menu stays open while the table size picker is used.
+  const [insertMenuOpen, setInsertMenuOpen] = useState(false);
+  // A table just inserted keeps the focus in its first cell when the menu closes.
+  const tableInserted = useRef(false);
 
   const toggle = (fn: () => void) => () => {
     fn();
@@ -216,7 +223,7 @@ function VisualToolbar({ editor }: { editor: Editor }) {
 
   return (
     <div className="flex h-9 shrink-0 items-center gap-2 overflow-x-auto border-b px-2 [scrollbar-width:none] *:shrink-0">
-      <DropdownMenu>
+      <DropdownMenu open={insertMenuOpen} onOpenChange={setInsertMenuOpen}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs">
             <Plus className="size-3.5" />
@@ -224,7 +231,15 @@ function VisualToolbar({ editor }: { editor: Editor }) {
             <ChevronDown className="size-3.5" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="max-h-[28rem] overflow-y-auto">
+        <DropdownMenuContent
+          align="start"
+          className="max-h-[28rem] overflow-y-auto"
+          onCloseAutoFocus={(event) => {
+            if (!tableInserted.current) return;
+            tableInserted.current = false;
+            event.preventDefault();
+          }}
+        >
           <DropdownMenuLabel>{t("Environments")}</DropdownMenuLabel>
           {INSERT_QUOTE_ENVS.map((entry) => (
             <DropdownMenuItem
@@ -258,8 +273,28 @@ function VisualToolbar({ editor }: { editor: Editor }) {
           <DropdownMenuItem onSelect={toggle(() => insertAtCursor(FIGURE_SCAFFOLD))}>
             {t("Figure")}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={toggle(() => insertAtCursor(TABLE_SCAFFOLD))}>
-            {t("Table")}
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>{t("Table")}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <TableSizePicker
+                onPick={(columns, rows) => {
+                  tableInserted.current = true;
+                  setInsertMenuOpen(false);
+                  ensurePackage(editor, "booktabs");
+                  focusNextInsertedTable();
+                  // No editor focus: the table's first cell takes it.
+                  editor
+                    .chain()
+                    .insertContent(fragmentToContent(emptyTable(columns, rows)))
+                    .run();
+                }}
+              />
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuItem
+            onSelect={() => useDialogsStore.getState().setCsvImport({ path: null })}
+          >
+            {t("Table from a CSV file…")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setTheoremOpen(true)}>
@@ -642,6 +677,17 @@ export function VisualTexEditor() {
     });
     return () => {
       setInsertHandler(previous);
+    };
+  }, [editor]);
+
+  // Serve package requests (the CSV table, a table's booktabs) here.
+  useEffect(() => {
+    if (editor === null) return;
+    const previous = setEnsurePackagesHandler((packages) => {
+      for (const pkg of packages) ensurePackage(editor, pkg);
+    });
+    return () => {
+      setEnsurePackagesHandler(previous);
     };
   }, [editor]);
 

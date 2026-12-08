@@ -5,10 +5,12 @@
 ### Added
 
 - **Merged cells and borders in Edit table**: Shift+click a second cell to select a range, then **Merge** joins it into one cell across columns (`\multicolumn`), down rows (`\multirow`) or both. **Unmerge** splits it again. **Borders** gives the table no lines, booktabs lines (top, below the header and bottom, with a `\cmidrule` under a merged header), a line between every row, or lines around every row and column. Polemic adds `booktabs` or `multirow` to the preamble when the table needs it.
+- **Edit tables in place**: in the Visual face, a table is a grid you type in. Click a cell to edit it, Tab and Enter move between cells and add rows at the end, and a toolbar above the table adds or removes the caption, sets borders and alignment, merges cells, inserts rows and columns, deletes them or the table, or opens the table's LaTeX. **Insert**, **Table** picks the size from a grid and starts you in the first cell. Copy cells to a spreadsheet, or paste cells from one to fill several at once.
 
 ### Changed
 
-- Rows and columns can now be added and removed in tables with merged cells. The Visual face shows a merged cell across the columns it spans.
+- Rows and columns can now be added and removed in tables with merged cells.
+- **Table from a CSV file…** is now in the Visual face's **Insert** menu.
 - An invite to a shared project now works only for the email address it was sent to. Signed in with another account, the invite page says whose invite it is and lets you switch accounts, so a link forwarded by mistake opens nothing.
 
 ## 0.33.0 (2026-12-07)

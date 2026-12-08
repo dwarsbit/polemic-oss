@@ -2,15 +2,11 @@
 import { describe, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { Editor } from "@tiptap/core";
-import { StarterKit } from "@tiptap/starter-kit";
 import { editTableAt, hasTableAt } from "@/lib/editor-table";
 import { serializeTable, setCell } from "@/lib/table-grid";
-import { parseTex } from "@/lib/visual/parse";
-import { visualTexExtensions } from "@/lib/visual/extensions";
 import { useDialogsStore } from "@/store/dialogs";
 
-/** The grid editor's two doors: the Code face and the Visual table block. */
+/** The Edit table window from the Code face. */
 
 const TABLE = [
   "\\begin{table}[h]",
@@ -43,73 +39,4 @@ describe("Code face", () => {
   });
 });
 
-describe("Visual face", () => {
-  it("previews the cells and saves edits into the block", () => {
-    const editor = new Editor({
-      extensions: [
-        StarterKit.configure({
-          document: false,
-          heading: false,
-          listItem: false,
-          hardBreak: false,
-          blockquote: false,
-          codeBlock: false,
-          horizontalRule: false,
-          link: false,
-          strike: false,
-        }),
-        ...visualTexExtensions,
-      ],
-      content: parseTex(`\\begin{document}\n${TABLE}\n\\end{document}\n`) as never,
-    });
-    const cells = [...editor.view.dom.querySelectorAll(".vis-table-preview td")];
-    expect(cells.map((td) => td.textContent)).toEqual(["a", "b"]);
-    const button = editor.view.dom.querySelector(
-      ".vis-table-edit",
-    ) as HTMLButtonElement;
-    button.click();
-    const request = useDialogsStore.getState().tableGrid!;
-    request.onSave(serializeTable(setCell(request.grid, 0, 0, "x")));
-    let src = "";
-    editor.state.doc.descendants((node) => {
-      if (node.type.name === "figureBlock") src = node.attrs.src;
-    });
-    expect(src).toContain("    x & b \\\\");
-    expect(src).toContain("\\caption{Results}");
-    expect(
-      [...editor.view.dom.querySelectorAll(".vis-table-preview td")].map(
-        (td) => td.textContent,
-      ),
-    ).toEqual(["x", "b"]);
-    useDialogsStore.getState().setTableGrid(null);
-    editor.destroy();
-  });
-
-  it("previews merged cells as one cell across their columns", () => {
-    const merged = TABLE.replace("a & b", "\\multicolumn{2}{c}{Both}");
-    const editor = new Editor({
-      extensions: [
-        StarterKit.configure({
-          document: false,
-          heading: false,
-          listItem: false,
-          hardBreak: false,
-          blockquote: false,
-          codeBlock: false,
-          horizontalRule: false,
-          link: false,
-          strike: false,
-        }),
-        ...visualTexExtensions,
-      ],
-      content: parseTex(`\\begin{document}\n${merged}\n\\end{document}\n`) as never,
-    });
-    const cells = [
-      ...editor.view.dom.querySelectorAll<HTMLTableCellElement>(
-        ".vis-table-preview td",
-      ),
-    ];
-    expect(cells.map((td) => [td.textContent, td.colSpan])).toEqual([["Both", 2]]);
-    editor.destroy();
-  });
-});
+// The Visual face edits tables in place: see VisualTable.dom.test.tsx.

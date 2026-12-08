@@ -23,6 +23,7 @@ import { Heading } from "@tiptap/extension-heading";
 import { ListItem } from "@tiptap/extension-list-item";
 import {
   NodeSelection,
+  Selection,
   TextSelection,
   Plugin,
   type Transaction,
@@ -39,9 +40,10 @@ import { REF_CMDS, THEOREM_ENVS } from "./parse";
 import { assetKind } from "@/lib/assets";
 import { includeInSnippet } from "@/lib/doc-structure";
 import { openIncludeTarget } from "@/lib/include-nav";
-import { tablePackages } from "@/lib/table-borders";
-import { layoutTable, parseTable, tableAt, type TableGrid } from "@/lib/table-grid";
-import { useDialogsStore } from "@/store/dialogs";
+import { createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { VisualTable } from "@/components/VisualTable";
+import { tableIn } from "@/lib/table-float";
 import { showNativeContextMenu, type NativeMenuEntry } from "@/lib/native-menu";
 import { runPanelCommand } from "@/lib/panel-commands";
 import { readAsset, readProjectFile, type FileEntry } from "@/lib/tauri";
@@ -326,19 +328,6 @@ export function captionText(src: string): string | null {
   return m === null || m[1].trim().length === 0 ? null : m[1].trim();
 }
 
-/** Rows a table block previews before "… n more rows". */
-const MAX_PREVIEW_ROWS = 12;
-
-/** The first table in a float's source the grid editor understands. */
-function tableIn(src: string): { from: number; to: number; grid: TableGrid } | null {
-  const at = src.search(/\\begin\{(tabular\*?|tabularx|array)\}/);
-  if (at === -1) return null;
-  const range = tableAt(src, at);
-  if (range === null) return null;
-  const grid = parseTable(src, range);
-  return grid === null ? null : { ...range, grid };
-}
-
 class FigureView extends EditableRawView {
   private objectUrl: string | null = null;
 
@@ -352,6 +341,12 @@ class FigureView extends EditableRawView {
 
   destroy() {
     if (this.objectUrl !== null) URL.revokeObjectURL(this.objectUrl);
+  }
+
+  update(node: PMNode): boolean {
+    // A float that became a table the grid reads: the table view takes it.
+    if (isTableFloat(node.attrs.src)) return false;
+    return super.update(node);
   }
 
   protected preview(src: string): HTMLElement {
@@ -369,12 +364,10 @@ class FigureView extends EditableRawView {
       card.append(frame);
       void this.loadThumb(path, img);
     }
-    const table = tableIn(src);
-    if (path === null && table !== null) card.append(this.tablePreview(src, table));
     const meta = document.createElement("figcaption");
     const badge = document.createElement("span");
     badge.className = "vis-figure-path";
-    badge.textContent = path ?? (table !== null ? "table" : "float");
+    badge.textContent = path ?? "float";
     meta.append(badge);
     if (caption !== null) {
       const cap = document.createElement("span");
@@ -384,74 +377,6 @@ class FigureView extends EditableRawView {
     }
     card.append(meta);
     return card;
-  }
-
-  /** The table's cells as a read-only grid, with an Edit button that
-   *  opens the grid editor; its save replaces the tabular in the
-   *  node's source (one transaction, one undo step). */
-  private tablePreview(
-    src: string,
-    table: { from: number; to: number; grid: TableGrid },
-  ) {
-    const frame = document.createElement("div");
-    frame.className = "vis-table-frame";
-    const el = document.createElement("table");
-    el.className = "vis-table-preview";
-    const shown = table.grid.rows.slice(0, MAX_PREVIEW_ROWS);
-    const layout = layoutTable(table.grid);
-    shown.forEach((_, r) => {
-      const tr = document.createElement("tr");
-      if ((table.grid.rules[r] ?? []).length > 0) tr.classList.add("vis-table-ruled");
-      for (const cell of layout.cells[r]) {
-        // A place under a \multirow: the cell above spans it.
-        if (cell.covered) continue;
-        const td = document.createElement("td");
-        td.textContent = cell.content;
-        if (cell.cols > 1) td.colSpan = cell.cols;
-        if (cell.rows > 1) td.rowSpan = Math.min(cell.rows, shown.length - r);
-        const align = cell.cols > 1 ? "c" : table.grid.columns[cell.col]?.align;
-        if (align === "c") td.style.textAlign = "center";
-        else if (align === "r") td.style.textAlign = "right";
-        tr.append(td);
-      }
-      el.append(tr);
-    });
-    frame.append(el);
-    if (table.grid.rows.length > shown.length) {
-      const more = document.createElement("p");
-      more.className = "vis-table-more";
-      more.textContent = `… ${table.grid.rows.length - shown.length} more rows`;
-      frame.append(more);
-    }
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.className = "vis-table-edit";
-    edit.textContent = t("Edit table");
-    edit.title = "Edit the cells in a grid (double-click the block for its LaTeX)";
-    edit.addEventListener("mousedown", (event) => event.preventDefault());
-    edit.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      useDialogsStore.getState().setTableGrid({
-        grid: table.grid,
-        onSave: (latex) => {
-          const pos = this.getPos();
-          // Only while the block still holds the table that was opened.
-          if (pos === undefined || this.node.attrs.src !== src) return;
-          const next = src.slice(0, table.from) + latex + src.slice(table.to);
-          this.editor.view.dispatch(
-            this.editor.view.state.tr.setNodeMarkup(pos, undefined, {
-              ...this.node.attrs,
-              src: next,
-            }),
-          );
-          // booktabs or multirow, when the table now uses them.
-          for (const pkg of tablePackages(latex)) ensurePackage(this.editor, pkg);
-        },
-      });
-    });
-    frame.append(edit);
-    return frame;
   }
 
   private async loadThumb(path: string, img: HTMLImageElement) {
@@ -472,6 +397,135 @@ class FigureView extends EditableRawView {
     } catch {
       // Missing file: the path badge already says everything.
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Table floats: edited in place
+
+/** Set by an insert so the next table view starts in its first cell. */
+let focusNextTable = false;
+
+/** The next table float that appears starts with its first cell in edit. */
+export function focusNextInsertedTable() {
+  focusNextTable = true;
+}
+
+/** Whether a float's source shows as an editable table. */
+export function isTableFloat(src: string): boolean {
+  return graphicsPath(src) === null && tableIn(src) !== null;
+}
+
+/**
+ * A table float drawn as a table you edit where it stands (the
+ * VisualTable component). Every change replaces the node's source in
+ * one transaction; a source that stops being a table the grid reads
+ * hands the node back to the figure view.
+ */
+class TableView implements NodeView {
+  dom: HTMLElement;
+  private editor: Editor;
+  private node: PMNode;
+  private getPos: () => number | undefined;
+  private root: Root;
+  private autoFocus: boolean;
+  private destroyed = false;
+
+  constructor(editor: Editor, node: PMNode, getPos: () => number | undefined) {
+    this.editor = editor;
+    this.node = node;
+    this.getPos = getPos;
+    this.autoFocus = focusNextTable;
+    focusNextTable = false;
+    this.dom = document.createElement("div");
+    this.dom.className = "vis-figure vis-table-float";
+    this.dom.setAttribute("spellcheck", "false");
+    this.root = createRoot(this.dom);
+    // After the editor's own render: a React root may not render
+    // from inside another component's render.
+    queueMicrotask(() => this.render());
+  }
+
+  private render() {
+    if (this.destroyed) return;
+    const editor = this.editor;
+    this.root.render(
+      createElement(VisualTable, {
+        src: this.node.attrs.src as string,
+        readOnly: !editor.isEditable,
+        autoFocus: this.autoFocus,
+        onChange: (src: string) => {
+          const pos = this.getPos();
+          if (pos === undefined || src === this.node.attrs.src) return;
+          editor.view.dispatch(
+            editor.view.state.tr.setNodeMarkup(pos, undefined, {
+              ...this.node.attrs,
+              src,
+            }),
+          );
+        },
+        onPackages: (packages: string[]) => {
+          for (const pkg of packages) ensurePackage(editor, pkg);
+        },
+        onExit: (side: "before" | "after") => this.exit(side),
+        onUndo: () => editor.commands.undo(),
+        onRedo: () => editor.commands.redo(),
+        onDelete: () => {
+          const pos = this.getPos();
+          if (pos === undefined) return;
+          editor.view.dispatch(
+            editor.view.state.tr.delete(pos, pos + this.node.nodeSize),
+          );
+          editor.view.focus();
+        },
+      }),
+    );
+    this.autoFocus = false;
+  }
+
+  /** Put the cursor in the text before or after the table. */
+  private exit(side: "before" | "after") {
+    const pos = this.getPos();
+    if (pos === undefined) return;
+    const { state } = this.editor.view;
+    const at = side === "before" ? pos : pos + this.node.nodeSize;
+    const selection = Selection.near(state.doc.resolve(at), side === "before" ? -1 : 1);
+    this.editor.view.dispatch(state.tr.setSelection(selection).scrollIntoView());
+    this.editor.view.focus();
+  }
+
+  update(node: PMNode): boolean {
+    if (node.type !== this.node.type || !isTableFloat(node.attrs.src)) return false;
+    this.node = node;
+    this.render();
+    return true;
+  }
+
+  selectNode() {
+    this.dom.classList.add("vis-selected");
+  }
+
+  deselectNode() {
+    this.dom.classList.remove("vis-selected");
+  }
+
+  /** The table handles its own typing, clicks and menus. */
+  stopEvent(event: Event): boolean {
+    const target = event.target as globalThis.Node | null;
+    if (target === null || !this.dom.contains(target)) return false;
+    // A drag of the whole block still goes to the editor.
+    return !(event.type === "dragstart" && target === this.dom);
+  }
+
+  ignoreMutation(): boolean {
+    return true;
+  }
+
+  destroy() {
+    this.destroyed = true;
+    const root = this.root;
+    // Not during the editor's own update: React may be rendering.
+    queueMicrotask(() => root.unmount());
   }
 }
 
@@ -1830,7 +1884,9 @@ const FigureBlock = Node.create({
   },
   addNodeView() {
     return ({ editor, node, getPos }: NodeViewRendererProps) =>
-      new FigureView(editor, node, getPos);
+      isTableFloat(node.attrs.src)
+        ? new TableView(editor, node, getPos)
+        : new FigureView(editor, node, getPos);
   },
 });
 

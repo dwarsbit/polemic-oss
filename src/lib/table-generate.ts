@@ -79,3 +79,28 @@ export function generateTable(spec: TableSpec): string {
   lines.push("\\end{table}");
   return lines.join("\n");
 }
+
+/**
+ * An empty table of `columns` × `rows` cells for the Visual face's size
+ * picker: an empty caption on top, booktabs lines with the first row
+ * as the header, left-aligned columns.
+ */
+export function emptyTable(columns: number, rows: number): string {
+  const cols = Math.max(1, Math.round(columns));
+  const count = Math.max(1, Math.round(rows));
+  const empty = Array.from({ length: cols }, () => "");
+  const line = (cells: string[]) =>
+    `    ${cells.join(" & ")} \\\\`.replace(/ +\\\\$/, " \\\\");
+  const lines = [
+    "\\begin{table}[htbp]",
+    "  \\centering",
+    "  \\caption{}",
+    `  \\begin{tabular}{${"l".repeat(cols)}}`,
+    "    \\toprule",
+    line(empty),
+  ];
+  if (count > 1) lines.push("    \\midrule");
+  for (let i = 1; i < count; i++) lines.push(line(empty));
+  lines.push("    \\bottomrule", "  \\end{tabular}", "\\end{table}");
+  return lines.join("\n");
+}

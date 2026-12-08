@@ -133,9 +133,15 @@ export function setWrapFigureHandler(h: WrapFigureHandler | null) {
   wrapHandler = h;
 }
 
-/** Called by the editor component to serve package requests. */
-export function setEnsurePackagesHandler(h: EnsurePackagesHandler | null) {
+/** Called by the editor component to serve package requests. Returns
+ *  the previous handler, for a face that steps in for a while (the
+ *  Visual face) to put back when it goes. */
+export function setEnsurePackagesHandler(
+  h: EnsurePackagesHandler | null,
+): EnsurePackagesHandler | null {
+  const previous = ensureHandler;
   ensureHandler = h;
+  return previous;
 }
 
 /**
