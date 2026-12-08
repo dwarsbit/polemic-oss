@@ -2378,6 +2378,13 @@ async fn tex_package_info(names: Vec<String>) -> Result<Vec<TexPackageInfo>, Str
         names
             .iter()
             .map(|name| {
+                // Anything else could be read as an option by the tools.
+                if !is_package_name(name) {
+                    return TexPackageInfo {
+                        installed: false,
+                        description: None,
+                    };
+                }
                 let installed = ["sty", "tex", "cls"].iter().any(|ext| {
                     Command::new("kpsewhich")
                         .arg(format!("{name}.{ext}"))
@@ -2390,7 +2397,7 @@ async fn tex_package_info(names: Vec<String>) -> Result<Vec<TexPackageInfo>, Str
                 });
                 let description = if installed {
                     Command::new("tlmgr")
-                        .args(["info", "--data", "shortdesc", name])
+                        .args(["info", "--data", "shortdesc", "--", name])
                         .output()
                         .ok()
                         .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
@@ -2407,6 +2414,19 @@ async fn tex_package_info(names: Vec<String>) -> Result<Vec<TexPackageInfo>, Str
     })
     .await
     .map_err(|e| e.to_string())
+}
+
+/// A TeX package name as CTAN and TeX Live write them: letters, digits,
+/// dots, dashes and underscores, never starting with a dash or a dot.
+fn is_package_name(name: &str) -> bool {
+    name.len() <= 100
+        && name
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
 // --- misc ------------------------------------------------------------------
@@ -3186,6 +3206,25 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn package_names_never_read_as_options() {
+        for name in [
+            "amsmath",
+            "biblatex-apa",
+            "l3kernel",
+            "pgf_x",
+            "tikz.lib",
+            "a",
+        ] {
+            assert!(is_package_name(name), "{name}");
+        }
+        for name in [
+            "", "-v", "--help", ".hidden", "a b", "a/b", "../x", "a;b", "é",
+        ] {
+            assert!(!is_package_name(name), "{name}");
+        }
+    }
 
     #[test]
     fn rejects_tex_args_that_read_as_options() {
