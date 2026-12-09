@@ -11,7 +11,6 @@ import {
   Menu,
   MonitorDown,
   Settings,
-  Share2,
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Button } from "@/components/ui/button";
@@ -76,19 +75,18 @@ export function WebAppMenu() {
           {t("Command palette")}
           <DropdownMenuShortcut>{formatShortcut("Mod+P")}</DropdownMenuShortcut>
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() => useSettingsStore.getState().setSettingsDialogOpen(true)}
-        >
-          <Settings />
-          {t("Settings…")}
-        </DropdownMenuItem>
+        {/* With a project open, Settings, Share and help are one click away in the rail and the top bar. */}
+        {!projectOpen && (
+          <DropdownMenuItem
+            onSelect={() => useSettingsStore.getState().setSettingsDialogOpen(true)}
+          >
+            <Settings />
+            {t("Settings…")}
+          </DropdownMenuItem>
+        )}
         {projectOpen && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => dialogs().setShareOpen(true)}>
-              <Share2 />
-              {t("Share…")}
-            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => dialogs().setOpenInDesktopOpen(true)}>
               <MonitorDown />
               {t("Open in the desktop app…")}
@@ -103,20 +101,24 @@ export function WebAppMenu() {
             </DropdownMenuItem>
           </>
         )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void openUrl(HELP_URL)}>
-          <BookOpen />
-          {t("Polemic help")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => dialogs().setShortcutsOpen(true)}>
-          <Keyboard />
-          {t("Keyboard shortcuts")}
-        </DropdownMenuItem>
-        {contactSupport && (
-          <DropdownMenuItem onSelect={contactSupport}>
-            <LifeBuoy />
-            {t("Contact support…")}
-          </DropdownMenuItem>
+        {!projectOpen && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void openUrl(HELP_URL)}>
+              <BookOpen />
+              {t("Polemic documentation")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => dialogs().setShortcutsOpen(true)}>
+              <Keyboard />
+              {t("Keyboard shortcuts")}
+            </DropdownMenuItem>
+            {contactSupport && (
+              <DropdownMenuItem onSelect={contactSupport}>
+                <LifeBuoy />
+                {t("Contact support…")}
+              </DropdownMenuItem>
+            )}
+          </>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => dialogs().setAboutOpen(true)}>
