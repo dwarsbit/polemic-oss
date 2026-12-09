@@ -340,10 +340,3 @@ export function LeaveConfirm({
     </Confirm>
   );
 }
-
-/** What someone invited can do, in a sentence. */
-export function invitedLine(share: Share): string {
-  return share.info?.writable
-    ? t("You can edit this project, and your changes reach everyone working on it.")
-    : t("You can read this project and comment on it.");
-}

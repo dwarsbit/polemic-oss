@@ -43,9 +43,9 @@ const day = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
 
 /**
- * Share, in full: the people, the review links and what reviewers see,
- * and stopping or leaving. The toolbar's Share button covers the quick
- * steps (SharePopover.tsx); both work through useShare.
+ * Share: the people, the review links and what reviewers see, and
+ * stopping or leaving. The toolbar's Share button opens it
+ * (ShareButton.tsx).
  */
 export function ShareDialog({
   open,
@@ -56,7 +56,8 @@ export function ShareDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-5">
+      {/* Only someone invited gets a line under the title. */}
+      <DialogContent className="gap-5" aria-describedby={undefined}>
         {/* Mounted while open, so each opening starts fresh. */}
         <ShareBody />
       </DialogContent>
@@ -73,13 +74,13 @@ function ShareBody() {
     <>
       <DialogHeader>
         <DialogTitle>{t("Share")}</DialogTitle>
-        <DialogDescription className="text-xs">
-          {invited
-            ? info?.owner?.name
+        {invited && (
+          <DialogDescription className="text-xs">
+            {info?.owner?.name
               ? t("{name} shared this project with you.", { name: info.owner.name })
-              : t("Someone shared this project with you.")
-            : t("Invite people to work on this project, or send reviewers a link.")}
-        </DialogDescription>
+              : t("Someone shared this project with you.")}
+          </DialogDescription>
+        )}
       </DialogHeader>
 
       {share.loading && (

@@ -50,13 +50,7 @@ export function SharePeople({ share }: { share: Share }) {
     <section className="space-y-2.5">
       <h3 className="text-sm font-medium">{t("People")}</h3>
       <InviteForm share={share} />
-      {empty ? (
-        people.canInvite !== false && (
-          <p className="text-xs text-muted-foreground">
-            {t("Invite co-authors to edit, or a supervisor to comment.")}
-          </p>
-        )
-      ) : (
+      {!empty && (
         <ul className="space-y-2.5 pt-1">
           {me && (
             <li className="flex items-center gap-2.5">

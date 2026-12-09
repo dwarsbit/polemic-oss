@@ -147,7 +147,7 @@ vi.mock("@/lib/tauri", () => ({
 }));
 
 import { ShareDialog } from "@/components/ShareDialog";
-import { SharePopover } from "@/components/SharePopover";
+import { ShareButton } from "@/components/ShareButton";
 import * as tauri from "@/lib/tauri";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useDialogsStore } from "@/store/dialogs";
@@ -509,91 +509,11 @@ describe("ShareDialog", () => {
   });
 });
 
-describe("SharePopover", () => {
-  const openPopover = async () => {
-    await mount(<SharePopover />);
+describe("ShareButton", () => {
+  it("opens the Share dialog", async () => {
+    linked();
+    await mount(<ShareButton />);
     await click("Share");
-  };
-
-  it("starts with one step for a project that isn't shared", async () => {
-    await openPopover();
-    expect(text()).toContain("Share this project");
-    expect(button("Create review link")).toBeUndefined();
-    await click("Share project");
-    expect(tauri.shareCreate).toHaveBeenCalledWith("/home/ada/thesis", "Thesis");
-    expect(text()).toContain("Invite people");
-    expect(button("Create review link")).toBeDefined();
-  });
-
-  it("invites someone and says who the project is shared with", async () => {
-    linked();
-    server.people.members = [
-      {
-        userId: "grace",
-        name: "Grace",
-        email: "grace@example.com",
-        role: "editor",
-        addedAt: "2026-11-06T12:00:00.000Z",
-      },
-    ];
-    await openPopover();
-    expect(text()).toContain("Shared with Grace");
-    const email = document.body.querySelector(
-      'input[aria-label="Email address to invite"]',
-    ) as HTMLInputElement;
-    await type(email, "alan@example.com");
-    await click("Invite");
-    expect(tauri.shareInvite).toHaveBeenCalledWith(
-      "/home/ada/thesis",
-      "alan@example.com",
-      "editor",
-    );
-    expect(text()).toContain("Shared with Grace · 1 invite pending");
-  });
-
-  it("makes a review link once, then copies the same one", async () => {
-    await synced();
-    await openPopover();
-    await click("Create review link");
-    expect(tauri.sharePublish).toHaveBeenCalledWith("/home/ada/thesis", "main.tex");
-    expect(tauri.shareCreateLink).toHaveBeenCalledWith(
-      "/home/ada/thesis",
-      "commenter",
-      null,
-    );
-    expect(copied).toEqual(["https://polemic.example.org/r/secret-token"]);
-    expect(button("Copied")).toBeDefined();
-
-    // Opened again: the link is copied, not made anew.
-    act(() => root?.unmount());
-    await openPopover();
-    await click("Copy review link");
-    expect(tauri.shareCreateLink).toHaveBeenCalledTimes(1);
-    expect(copied).toHaveLength(2);
-  });
-
-  it("opens the Share dialog for the rest", async () => {
-    linked();
-    await openPopover();
-    await click("Manage sharing…");
     expect(useDialogsStore.getState().shareOpen).toBe(true);
-    expect(text()).not.toContain("Invite people");
-  });
-
-  it("shows someone invited whose project it is, and lets them leave", async () => {
-    linked();
-    server.info = {
-      ...ownerInfo(),
-      role: "editor",
-      owner: { id: "leon", name: "Leon" },
-    };
-    await openPopover();
-    expect(text()).toContain("Shared by Leon");
-    expect(text()).not.toContain("Invite people");
-    expect(button("Manage sharing…")).toBeUndefined();
-    await click("Leave project…");
-    expect(tauri.shareLeave).not.toHaveBeenCalled();
-    await click("Leave project");
-    expect(tauri.shareLeave).toHaveBeenCalledWith("/home/ada/thesis");
   });
 });

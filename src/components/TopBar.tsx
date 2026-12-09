@@ -16,7 +16,7 @@ import { AccountMenu } from "@/components/AccountMenu";
 import { AskAssistantButton } from "@/components/Assistant";
 import { EditorFaceToggle } from "@/components/EditorFaceToggle";
 import { PresenceAvatars } from "@/components/PresenceAvatars";
-import { SharePopover } from "@/components/SharePopover";
+import { ShareButton } from "@/components/ShareButton";
 import { HomeIcon } from "@/components/HomeIcon";
 import { WebAppMenu } from "@/components/WebAppMenu";
 import {
@@ -251,7 +251,7 @@ export function TopBar() {
             </Button>
           </ButtonGroup>
         )}
-        {showProjectControls && <SharePopover />}
+        {showProjectControls && <ShareButton />}
         {showProjectControls && <AskAssistantButton />}
         <AccountMenu />
       </div>
