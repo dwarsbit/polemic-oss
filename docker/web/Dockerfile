@@ -23,6 +23,7 @@ COPY packages/settings/package.json packages/settings/
 COPY packages/monitoring/package.json packages/monitoring/
 COPY packages/collab/package.json packages/collab/
 COPY packages/assistant/package.json packages/assistant/
+COPY packages/search/package.json packages/search/
 COPY apps/polemic/package.json apps/polemic/
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @scholarkit/polemic...
 COPY packages/i18n packages/i18n
@@ -33,9 +34,10 @@ COPY packages/settings packages/settings
 COPY packages/monitoring packages/monitoring
 COPY packages/collab packages/collab
 COPY packages/assistant packages/assistant
+COPY packages/search packages/search
 COPY apps/polemic apps/polemic
-# The editor imports @scholarkit/words from its build output (dist/).
-RUN pnpm --filter @scholarkit/words build
+# The editor imports @scholarkit/words and @scholarkit/search from their build output (dist/).
+RUN pnpm --filter @scholarkit/words --filter @scholarkit/search build
 # Error reports (src/lib/monitoring.ts); without it the build sends none.
 ARG VITE_SENTRY_DSN=""
 ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN

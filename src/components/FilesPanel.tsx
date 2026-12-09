@@ -20,9 +20,19 @@ import { showNativeContextMenu } from "@/lib/native-menu";
 import { resolveVersionControl, useSettingsStore } from "@/store/settings";
 import { useProjectStore } from "@/store/project";
 import { t } from "@scholarkit/i18n";
+import { isExtractPath } from "@scholarkit/search/extract";
 import { rich } from "@scholarkit/i18n/react";
 
 type DialogKind = null | "newFile" | "newFolder" | "rename" | "delete";
+
+/** A file tree without the text Scholarkit apps read from pictures (`.scholarkit-text.md`). */
+function withoutExtracts(entries: FileEntry[]): FileEntry[] {
+  return entries
+    .filter((entry) => entry.isDir || !isExtractPath(entry.path))
+    .map((entry) =>
+      entry.isDir ? { ...entry, children: withoutExtracts(entry.children) } : entry,
+    );
+}
 
 /** Append .tex to extensionless names (new files, or renames of .tex files). */
 function ensureTexExtension(path: string, wasTex = true): string {
@@ -63,10 +73,11 @@ export function FilesPanel() {
 
   // Display order: .tex files (and directories containing them) sorted
   // by their position in the document; everything else keeps its order.
+  // The text a Scholarkit app read from a picture stays out of sight.
   const sortedFiles = useMemo(() => {
     const positionOf = new Map<string, number>();
     (order ?? []).forEach((path, index) => positionOf.set(path, index));
-    return sortTreeByDocumentOrder(files, positionOf);
+    return sortTreeByDocumentOrder(withoutExtracts(files), positionOf);
   }, [files, order]);
 
   const [dialogKind, setDialogKind] = useState<DialogKind>(null);
