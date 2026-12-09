@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.1 (unreleased)
+
+### Fixed
+
+- The desktop app comes with newer versions of the libraries that read JSON, web addresses and cookies, and of the one that unpacks updates, which fix known security issues in them.
+
 ## 0.34.0 (2026-12-08)
 
 ### Added

@@ -1,0 +1,21 @@
+# Advisories `cargo audit` leaves out for Polemic (see `pnpm advisories` in the README).
+#
+# All of these are in zip before 9.0. Two copies of it stay behind: 8.x in harper-core (the
+# grammar checker) and 7.x in candle-core (the model code under harper's tagger). Their newest
+# releases still ask for them, so `cargo update` can't lift them. The advisories are about
+# unpacking archives someone else made: harper-core opens zip files only for rule packs, which
+# Polemic doesn't load, and candle-core only for model files, which come built into harper.
+# The updater, which does unpack downloads, uses zip 9.
+#
+# Take this list out when harper-core moves to zip 9.
+[advisories]
+ignore = [
+  "RUSTSEC-2026-0367",
+  "RUSTSEC-2026-0368",
+  "RUSTSEC-2026-0369",
+  "RUSTSEC-2026-0429",
+  "RUSTSEC-2026-0545",
+  "RUSTSEC-2026-0546",
+  "RUSTSEC-2026-0547",
+  "RUSTSEC-2026-0548",
+]
