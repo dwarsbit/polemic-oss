@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.0 (unreleased)
+
+- **Profile photos**: the people you share a project with show with their photo, next to **Share** and in the Share dialog, once they add one on their account page. **Settings**, **Account** has a link to add or change yours.
+
 ## 0.35.0 (2026-12-09)
 
 ### Changed

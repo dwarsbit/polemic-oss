@@ -18,7 +18,7 @@
         "script-src": "'self' 'wasm-unsafe-eval'",
         "worker-src": "'self' blob:",
         "style-src": "'self' 'unsafe-inline'",
-        "img-src": "'self' data: blob:",
+        "img-src": "'self' data: blob: https://app.scholarkit.app",
         "font-src": "'self' data:",
         "connect-src": "'self' ipc: http://ipc.localhost https://ctan.org https://api.zotero.org https://raw.githubusercontent.com https://app.scholarkit.app wss://app.scholarkit.app ws://localhost:* ws://127.0.0.1:*",
         "object-src": "'none'",

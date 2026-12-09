@@ -523,6 +523,9 @@ pub struct ProjectMember {
     pub user_id: String,
     pub name: String,
     pub email: String,
+    /// The address of their profile photo; missing from older servers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo: Option<String>,
     /// "editor" or "commenter"; "viewer" for members from before invites.
     pub role: String,
     pub added_at: String,

@@ -55,7 +55,8 @@ export function peersOf(
   const peers: Peer[] = [];
   for (const [clientId, state] of awareness.getStates()) {
     if (clientId === awareness.clientID) continue;
-    const user = state.user as { id?: unknown; name?: unknown } | undefined;
+    const user = state.user as
+      { id?: unknown; name?: unknown; photo?: unknown } | undefined;
     const userId = typeof user?.id === "string" ? user.id : `client-${clientId}`;
     if (userId === selfId) continue;
     const name =
@@ -77,6 +78,7 @@ export function peersOf(
       clientId,
       userId,
       name,
+      photo: typeof user?.photo === "string" ? user.photo : null,
       color: colorFor(userId),
       file,
       selection,

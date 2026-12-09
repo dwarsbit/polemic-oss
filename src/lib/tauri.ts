@@ -1392,6 +1392,8 @@ export interface ProjectMember {
   userId: string;
   name: string;
   email: string;
+  /** Their profile photo; missing from older servers. */
+  photo?: string | null;
   /** "viewer" only for members from before invites. */
   role: InviteRole | "viewer";
   addedAt: string;

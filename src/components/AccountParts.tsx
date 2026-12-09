@@ -1,4 +1,5 @@
 import { UserRound } from "lucide-react";
+import { useState } from "react";
 import { formatCompileUsed, formatStorage } from "@/components/UsageSummary";
 import type { AccountUsage } from "@/lib/tauri";
 import { initialsOf } from "@/store/settings";
@@ -26,7 +27,7 @@ const SIZES = {
   lg: "size-12 text-base",
 } as const;
 
-/** The sign-in photo, else the initials on a primary circle, else a person icon. */
+/** The profile photo, else the initials on a primary circle, else a person icon. */
 export function Avatar({
   name,
   photo,
@@ -38,12 +39,16 @@ export function Avatar({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
-  if (photo) {
+  // The photo that failed to load, so a new one is tried again.
+  const [broken, setBroken] = useState<string | null>(null);
+  if (photo && photo !== broken) {
     return (
       <img
         src={photo}
         alt=""
+        referrerPolicy="no-referrer"
         className={cn("shrink-0 rounded-full object-cover", SIZES[size], className)}
+        onError={() => setBroken(photo)}
       />
     );
   }

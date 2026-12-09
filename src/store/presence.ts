@@ -8,6 +8,8 @@ export interface Peer {
   /** Their account, as the server vouches for it. */
   userId: string;
   name: string;
+  /** Their profile photo, as the server vouches for it; null when none. */
+  photo?: string | null;
   color: string;
   /** The file they have open, or null. */
   file: string | null;

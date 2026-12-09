@@ -71,7 +71,7 @@ export function SharePeople({ share }: { share: Share }) {
           )}
           {people.members.map((m) => (
             <li key={m.userId} className="flex items-center gap-2.5">
-              <Avatar name={m.name} size="sm" />
+              <Avatar name={m.name} photo={m.photo} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium">{m.name}</span>
                 <span className="block truncate text-xs text-muted-foreground">

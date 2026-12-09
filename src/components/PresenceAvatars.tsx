@@ -17,7 +17,12 @@ export function PresenceAvatars() {
   const people = useMemo(
     () =>
       onePerPerson(
-        peers.map((peer) => ({ id: peer.userId, name: peer.name, where: peer.file })),
+        peers.map((peer) => ({
+          id: peer.userId,
+          name: peer.name,
+          where: peer.file,
+          photo: peer.photo,
+        })),
         null,
       ),
     [peers],
