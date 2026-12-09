@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.34.1 (unreleased)
+## 0.35.0 (unreleased)
+
+### Changed
+
+- **Settings** show less text. Each setting's explanation is behind the info icon next to its name: point at it or click it to read it. The lines under the section titles are gone. What you need to see stays in view, such as where your text goes.
 
 ### Fixed
 

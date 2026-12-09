@@ -211,9 +211,6 @@ export function SettingsDialog({
       id: "general",
       label: t("General"),
       icon: <SlidersHorizontal />,
-      intro: features.localFiles
-        ? t("Language, startup, where projects live and your name on suggestions.")
-        : t("Language, startup and your name on suggestions."),
       cards: [
         {
           title: t("Language"),
@@ -364,7 +361,6 @@ export function SettingsDialog({
       id: "appearance",
       label: t("Appearance"),
       icon: <Palette />,
-      intro: t("Theme, editor font and the text cursor."),
       cards: [
         {
           title: t("Theme"),
@@ -518,13 +514,6 @@ export function SettingsDialog({
       id: "assistant",
       label: t("Assistant"),
       icon: <Sparkles />,
-      intro: features.ownAiProvider
-        ? t(
-            "Help with LaTeX errors, packages, tables and your writing. It answers on our model with Plus and Pro, or on your own provider or a model on this computer.",
-          )
-        : t(
-            "Help with LaTeX errors, packages, tables and your writing, on our model with Plus and Pro.",
-          ),
       cards: [
         {
           title: t("Answers"),
@@ -619,7 +608,6 @@ export function SettingsDialog({
       id: "sources",
       label: t("Sources"),
       icon: <BookOpen />,
-      intro: t("Where citations come from: your binders, Zotero and BibTeX files."),
       cards: [
         {
           title: t("Your binders"),
@@ -627,11 +615,12 @@ export function SettingsDialog({
             {
               id: "binders",
               label: t("Binders in your account"),
-              description:
+              description: t(
+                "“Add from Sources…” also searches the binders in your Scholarkit account, and those shared with you.",
+              ),
+              note:
                 isWeb || account?.signedIn
-                  ? t(
-                      "“Add from Sources…” also searches the binders in your Scholarkit account, and those shared with you.",
-                    )
+                  ? undefined
                   : t("Sign in to your Scholarkit account to cite from your binders."),
               keywords: t("binder binders account shared items cite"),
               control: (
@@ -646,6 +635,9 @@ export function SettingsDialog({
         },
         {
           title: t("Zotero and BibTeX files"),
+          description: t(
+            'Where "Add from Sources…" searches. Entries are copied into each project\'s bibliography as you cite them.',
+          ),
           rows: [
             {
               id: "sources",
@@ -667,11 +659,6 @@ export function SettingsDialog({
       id: "account",
       label: t("Account"),
       icon: <UserRound />,
-      intro: features.desktopAccount
-        ? t(
-            "Your Scholarkit account: your plan and how much of it you've used. Local features never need an account.",
-          )
-        : t("Your Scholarkit account: your plan and how much of it you've used."),
       cards: [
         {
           title: t("Scholarkit account"),
@@ -695,7 +682,6 @@ export function SettingsDialog({
       hidden: !updater,
       label: t("Updates"),
       icon: <RefreshCw />,
-      intro: t("New versions of Polemic, and when it looks for them."),
       cards: [
         {
           title: t("Updates"),
@@ -725,7 +711,6 @@ export function SettingsDialog({
       own: true,
       label: t("Editor"),
       icon: <PencilLine />,
-      intro: t("How the code editor behaves while you type and save."),
       cards: [
         {
           title: t("Typing"),
@@ -798,7 +783,6 @@ export function SettingsDialog({
       own: true,
       label: t("Writing"),
       icon: <SpellCheck />,
-      intro: t("Spelling and grammar checks, in both the code and the visual editor."),
       cards: [
         {
           title: t("Spelling"),
@@ -934,9 +918,6 @@ export function SettingsDialog({
       hidden: !features.localTex,
       label: t("Compile"),
       icon: <Package />,
-      intro: t(
-        "Where documents compile, and the TeX tools Polemic found on this computer.",
-      ),
       cards: [
         {
           title: t("Where to compile"),
@@ -976,9 +957,6 @@ export function SettingsDialog({
       hidden: !features.versionControl,
       label: t("Git"),
       icon: <GitBranch />,
-      intro: t(
-        "How Polemic keeps your history, and accounts for private remotes over HTTPS. SSH remotes use your keys and agent and need nothing here.",
-      ),
       cards: [
         {
           title: t("Version control"),
@@ -986,8 +964,9 @@ export function SettingsDialog({
             {
               id: "version-control",
               label: t("Track changes with"),
-              description: gitAvailable
-                ? t("Git when it is installed, snapshots otherwise.")
+              description: t("Git when it is installed, snapshots otherwise."),
+              note: gitAvailable
+                ? undefined
                 : t("Git is not installed, so snapshots are used."),
               keywords: t("git snapshots backup history version control"),
               control: (

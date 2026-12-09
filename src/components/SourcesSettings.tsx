@@ -212,11 +212,6 @@ export function SourcesSettingsCard() {
 
   return (
     <div>
-      <p className="mt-1 mb-2 text-xs text-muted-foreground">
-        {t(
-          'Where "Add from Sources…" searches. Entries are copied into each project\'s bibliography as you cite them.',
-        )}
-      </p>
       {error !== null ? (
         <p className="py-2 text-xs text-destructive" title={error}>
           {error}

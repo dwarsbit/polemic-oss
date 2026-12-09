@@ -150,7 +150,7 @@ export function AiSettingsSection() {
     <div className="divide-y divide-border">
       <SettingsRow
         label={t("Provider")}
-        description={<ProviderNote provider={provider} />}
+        note={<ProviderNote provider={provider} />}
         control={
           <Select
             value={provider?.id ?? ""}
@@ -194,7 +194,7 @@ export function AiSettingsSection() {
         (provider.needsKey || provider.id === CUSTOM_PROVIDER.id) && (
           <SettingsRow
             label={t("API key")}
-            description={<KeyNote provider={provider} baseUrl={ai.baseUrl} />}
+            note={<KeyNote provider={provider} baseUrl={ai.baseUrl} />}
             control={
               <Input
                 key={`key:${provider.id}`}
@@ -216,7 +216,7 @@ export function AiSettingsSection() {
       {provider !== null && (
         <SettingsRow
           label={t("Model")}
-          description={
+          note={
             <ModelNote
               provider={provider}
               loaded={loaded}

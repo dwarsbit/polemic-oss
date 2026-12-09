@@ -33,7 +33,7 @@ export function UpdatesSettingsSection({ updater }: { updater: Updater }) {
         // The name and version, the same in every language.
         // eslint-disable-next-line scholarkit/no-literal-text
         label={`Polemic ${state.current ?? ""}`}
-        description={<span role="status">{statusText(state, "Polemic")}</span>}
+        note={<span role="status">{statusText(state, "Polemic")}</span>}
         control={
           state.phase === "ready" ? (
             <Button variant="outline" size="sm" onClick={() => void updater.restart()}>
