@@ -51,7 +51,7 @@ export function SnapshotsPanel() {
       />
       <div className="flex-1 overflow-y-auto p-1.5">
         {snapshots.length === 0 ? (
-          <p className="px-2 text-xs text-muted-foreground">{t("No snapshots yet.")}</p>
+          <p className="px-2 text-xs text-muted-foreground">{t("No snapshots yet")}</p>
         ) : (
           <ul>
             {snapshots.map((snap) => (

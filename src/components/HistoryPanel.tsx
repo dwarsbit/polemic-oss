@@ -73,7 +73,7 @@ export function HistoryPanel() {
       <div className="flex-1 overflow-y-auto p-1.5">
         {error && <p className="px-2 text-xs text-destructive">{errorText(error)}</p>}
         {!error && (log ?? []).length === 0 && (
-          <p className="px-2 text-xs text-muted-foreground">{t("No commits yet.")}</p>
+          <p className="px-2 text-xs text-muted-foreground">{t("No commits yet")}</p>
         )}
         <ul className="space-y-0.5">
           {(log ?? []).map((commit) => (

@@ -155,6 +155,7 @@ export function LeftRail({
         <HelpMenu
           align="side"
           guide={{ label: t("Polemic documentation"), url: HELP_URL }}
+          onShortcuts={() => useDialogsStore.getState().setShortcutsOpen(true)}
         />
       </div>
     </nav>

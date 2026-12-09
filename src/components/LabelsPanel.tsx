@@ -400,9 +400,7 @@ export function LabelsPanel() {
       <div className="flex-1 overflow-y-auto p-1.5">
         {scanned === null ? null : rows.length === 0 ? (
           <p className="px-2 text-xs text-muted-foreground">
-            {query.trim().length > 0
-              ? t("No labels match your search.")
-              : t("No labels yet. Add one with \\label.")}
+            {query.trim().length > 0 ? t("No labels match") : t("No labels yet")}
           </p>
         ) : (
           groups.map(([group, groupRows]) => {

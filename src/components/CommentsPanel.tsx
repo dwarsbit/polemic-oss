@@ -22,7 +22,6 @@ import { useCommentsStore } from "@/store/comments";
 import { useProjectStore } from "@/store/project";
 import type { Comment, CommentAuthor } from "@/lib/tauri";
 import { cn } from "cn";
-import { formatShortcut } from "@/lib/platform";
 import { t } from "@scholarkit/i18n";
 
 /** A reviewer's name; a typed one is marked as unchecked. */
@@ -299,12 +298,7 @@ export function CommentsPanel() {
         <SectionHeader label={t("Comments")} />
         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center">
           <MessageSquareOff className="size-5 text-muted-foreground" />
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "No comments yet. Select text and press {formatShortcut}, or right-click in the editor.",
-              { formatShortcut: formatShortcut("Mod+Alt+C") },
-            )}
-          </p>
+          <p className="text-xs text-muted-foreground">{t("No comments yet")}</p>
         </div>
       </div>
     );

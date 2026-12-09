@@ -103,7 +103,7 @@ const ROLES: Role[] = [
   },
   {
     name: "Group label",
-    classes: "text-2xs font-medium uppercase tracking-wide text-muted-foreground",
+    classes: "text-2xs font-medium text-muted-foreground",
     where: "Command palette groups, dropdown section labels. Nowhere else.",
     sample: "Recent files",
   },

@@ -168,14 +168,10 @@ export function FloatsPanel() {
         {floats === null && order !== null ? null : floats === null ||
           floats.length === 0 ? (
           <p className="px-2 text-xs text-muted-foreground">
-            {activeFile
-              ? t("No figures or tables in this document yet.")
-              : t("No file open.")}
+            {activeFile ? t("No figures or tables yet") : t("No file open")}
           </p>
         ) : visible.length === 0 ? (
-          <p className="px-2 text-xs text-muted-foreground">
-            {t("No floats match your filters.")}
-          </p>
+          <p className="px-2 text-xs text-muted-foreground">{t("No floats match")}</p>
         ) : (
           GROUPS.map(({ kind, label }) => {
             const rows = visible.filter((float) => float.kind === kind);

@@ -179,7 +179,7 @@ afterEach(async () => {
 describe("GitPanel remotes", () => {
   it("adds a remote, then shows pull and push instead", async () => {
     await render();
-    expect(host.textContent).toContain("No remote yet.");
+    expect(host.textContent).toContain("No remote yet");
     expect(button("Pull")).toBeUndefined();
 
     await click("Add remote…");

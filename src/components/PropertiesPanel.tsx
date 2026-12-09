@@ -211,7 +211,7 @@ export function PropertiesPanel() {
       <SectionHeader label={t("Properties")} />
       <div className="flex-1 overflow-y-auto p-1.5">
         {activeFile === null ? (
-          <p className="px-2 text-xs text-muted-foreground">{t("No file open.")}</p>
+          <p className="px-2 text-xs text-muted-foreground">{t("No file open")}</p>
         ) : (
           <>
             <p className="mt-2 px-2 pb-1 truncate text-xs text-muted-foreground">

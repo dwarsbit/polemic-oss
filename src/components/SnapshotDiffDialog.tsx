@@ -151,7 +151,7 @@ export function SnapshotDiffDialog({
           <ScrollArea className="min-h-0 border-r pr-2">
             {(changes ?? []).length === 0 && (
               <p className="py-2 text-xs text-muted-foreground">
-                {changes === undefined ? t("Loading…") : t("No differences.")}
+                {changes === undefined ? t("Loading…") : t("No differences")}
               </p>
             )}
             <ul>

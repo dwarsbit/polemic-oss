@@ -403,7 +403,7 @@ export function CopyPage() {
       >
         <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
           <table className="w-full text-xs">
-            <thead className="bg-muted/50 text-2xs uppercase tracking-wide text-muted-foreground">
+            <thead className="bg-muted/50 text-2xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 text-left font-medium">Where</th>
                 <th className="px-3 py-2 text-left font-medium">Today</th>

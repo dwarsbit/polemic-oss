@@ -410,7 +410,7 @@ export function BibFileEditor() {
             {parsed.entries.length === 0 ? (
               <div className="px-2 py-8 text-center">
                 <p className="text-sm text-muted-foreground">
-                  {t("No references yet.")}
+                  {t("No references yet")}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {t("Add the first one with the New entry button.")}
@@ -418,7 +418,7 @@ export function BibFileEditor() {
               </div>
             ) : rows.length === 0 ? (
               <p className="px-2 py-2 text-xs text-muted-foreground">
-                {t("No entries match your search.")}
+                {t("No entries match")}
               </p>
             ) : sortMode === "type" ? (
               groups.map(([type, typeEntries]) => {

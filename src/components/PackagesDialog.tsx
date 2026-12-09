@@ -161,7 +161,7 @@ export function PackagesDialog({
             <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2 text-sm">
               {docPackages.length > 0 && (
                 <>
-                  <p className="px-1 pb-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
+                  <p className="px-1 pb-1 text-2xs font-medium text-muted-foreground">
                     {t("In this document")}
                   </p>
                   <ul className="mb-3">
@@ -205,7 +205,7 @@ export function PackagesDialog({
                   </ul>
                 </>
               )}
-              <p className="px-1 pb-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
+              <p className="px-1 pb-1 text-2xs font-medium text-muted-foreground">
                 {shownResults === null
                   ? "CTAN catalog"
                   : `CTAN results (${shownResults.length})`}

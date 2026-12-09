@@ -417,7 +417,7 @@ export function IssuesPanel({
             <p className="px-1.5 py-1 text-xs text-muted-foreground">
               {status === "error"
                 ? t("The compile failed without a readable error. See the compile log.")
-                : t("No issues.")}
+                : t("No issues")}
             </p>
           ) : (
             <ul className="space-y-0.5">
@@ -455,7 +455,7 @@ export function IssuesPanel({
           )
         ) : log === null ? (
           <p className="px-1.5 py-1 text-xs text-muted-foreground">
-            {t("Nothing compiled yet.")}
+            {t("Nothing compiled yet")}
           </p>
         ) : (
           <pre className="px-1.5 py-1 font-mono text-2xs leading-5 whitespace-pre-wrap text-muted-foreground">

@@ -137,7 +137,7 @@ export function OnlineSnapshotDialog({
                   ? errorText(loadError)
                   : changes.data === undefined
                     ? t("Loading…")
-                    : t("No differences.")}
+                    : t("No differences")}
               </p>
             )}
             <ul>

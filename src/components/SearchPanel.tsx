@@ -351,7 +351,7 @@ export function SearchPanel({ onToggle }: { onToggle: () => void }) {
             {t("Type to search across all .tex files in the project.")}
           </p>
         ) : shownHits.length === 0 ? (
-          <p className="px-1 py-1 text-xs text-muted-foreground">{t("No matches.")}</p>
+          <p className="px-1 py-1 text-xs text-muted-foreground">{t("No matches")}</p>
         ) : (
           <ul className="space-y-0.5">
             {shownHits.map((hit, index) => (

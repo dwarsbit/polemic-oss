@@ -293,7 +293,7 @@ export function GitPanel() {
 
             {conflicts.length > 0 && (
               <>
-                <p className="mt-2 px-2 text-2xs font-medium tracking-wide text-warning uppercase">
+                <p className="mt-2 px-2 text-2xs font-medium text-warning">
                   {t("Conflicts")}
                 </p>
                 {conflicts.map((path) => (
@@ -333,7 +333,7 @@ export function GitPanel() {
 
             {staged.length > 0 && (
               <>
-                <p className="mt-2 px-2 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
+                <p className="mt-2 px-2 text-2xs font-medium text-muted-foreground">
                   {t("Staged")}
                 </p>
                 {staged.map((entry) => (
@@ -352,7 +352,7 @@ export function GitPanel() {
 
             {unstaged.length > 0 && (
               <>
-                <p className="mt-2 px-2 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
+                <p className="mt-2 px-2 text-2xs font-medium text-muted-foreground">
                   {t("Changes")}
                 </p>
                 {unstaged.map((entry) => (
@@ -571,7 +571,7 @@ function RemoteRow({
   if (!status.remote) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-1 px-2 pt-1 text-xs text-muted-foreground">
-        <span>{t("No remote yet.")}</span>
+        <span>{t("No remote yet")}</span>
         <div className="flex gap-1">
           <Button
             variant="outline"

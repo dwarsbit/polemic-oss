@@ -357,15 +357,9 @@ export function AssetsPanel() {
       )}
       <div className="flex-1 overflow-y-auto p-1.5">
         {paths.length === 0 ? (
-          <p className="px-2 text-xs text-muted-foreground">
-            {t(
-              "No assets yet. Import images, PDFs or data with the + button; they are copied into assets/.",
-            )}
-          </p>
+          <p className="px-2 text-xs text-muted-foreground">{t("No assets yet")}</p>
         ) : filtered.length === 0 ? (
-          <p className="px-2 text-xs text-muted-foreground">
-            {t("No assets match your filters.")}
-          </p>
+          <p className="px-2 text-xs text-muted-foreground">{t("No assets match")}</p>
         ) : (
           <div className="grid grid-cols-2 gap-2">
             {filtered.map((path) => {

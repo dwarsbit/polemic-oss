@@ -6,6 +6,7 @@
 
 - **Settings** show less text. Each setting's explanation is behind the info icon next to its name: point at it or click it to read it. The lines under the section titles are gone. What you need to see stays in view, such as where your text goes.
 - **Share** opens the Share dialog right away, as in Cursive and Binder, instead of a small panel with **Manage sharing…** behind it. Inviting people and review links are in one place.
+- **Empty panels** say less: one short line, such as "No comments yet". Small headings are no longer in capitals, and the help menu in the rail lists **Keyboard shortcuts**.
 
 ### Fixed
 

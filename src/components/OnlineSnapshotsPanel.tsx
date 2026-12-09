@@ -83,7 +83,7 @@ export function OnlineSnapshotsPanel({ label }: { label: string }) {
         ) : history.isPending ? (
           <p className="px-2 text-xs text-muted-foreground">{t("Loading…")}</p>
         ) : snapshots.length === 0 ? (
-          <p className="px-2 text-xs text-muted-foreground">{t("No snapshots yet.")}</p>
+          <p className="px-2 text-xs text-muted-foreground">{t("No snapshots yet")}</p>
         ) : (
           <ul>
             {snapshots.map((snap) => {

@@ -645,9 +645,7 @@ export function OutlinePanel() {
         {docOutline === null && order !== null ? null : docOutline === null ||
           docOutline.length === 0 ? (
           <p className="px-2 text-xs text-muted-foreground">
-            {activeFile
-              ? t("No sections yet. Add one with \\section.")
-              : t("No file open.")}
+            {activeFile ? t("No sections yet") : t("No file open")}
           </p>
         ) : (
           docOutline.map((group) => {

@@ -680,7 +680,7 @@ function GitCard() {
         </span>
       </PanelHeader>
       <div className="flex-1 overflow-y-auto p-1.5">
-        <p className="px-1.5 pt-1 pb-1 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+        <p className="px-1.5 pt-1 pb-1 text-2xs font-medium text-muted-foreground">
           Changes
           <span className="ml-1 normal-case tracking-normal">{changes.length}</span>
         </p>

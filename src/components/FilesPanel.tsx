@@ -185,9 +185,7 @@ export function FilesPanel() {
         }}
       >
         {files.length === 0 ? (
-          <p className="px-2 py-1 text-xs text-muted-foreground">
-            {t("No files yet. Create one with the buttons above.")}
-          </p>
+          <p className="px-2 py-1 text-xs text-muted-foreground">{t("No files yet")}</p>
         ) : (
           <FileTree
             entries={sortedFiles}

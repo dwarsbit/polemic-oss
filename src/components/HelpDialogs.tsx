@@ -117,9 +117,7 @@ export function ShortcutsDialog({
         <div className="-mx-2 min-h-0 space-y-4 overflow-y-auto px-2">
           {SHORTCUTS.map(({ group, items }) => (
             <section key={group}>
-              <p className="mb-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
-                {group}
-              </p>
+              <p className="mb-1 text-2xs font-medium text-muted-foreground">{group}</p>
               <ul className="divide-y divide-border rounded-lg border">
                 {items.map(([keys, description]) => (
                   <li

@@ -293,7 +293,7 @@ export function SuggestionsPanel() {
         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center">
           <FileDiff className="size-5 text-muted-foreground" />
           <p className="text-xs text-muted-foreground">
-            {texts === null ? t("Looking for suggestions…") : t("No suggestions.")}
+            {texts === null ? t("Looking for suggestions…") : t("No suggestions")}
           </p>
           {setupEdits !== null && (
             <Button

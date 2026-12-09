@@ -392,7 +392,7 @@ export function SourcesSearchDialog({
                 !shownPapers.length && (
                   <p className="p-2 text-xs text-muted-foreground">
                     {trim.length > 0
-                      ? t("No references match your search.")
+                      ? t("No references match")
                       : t("Type in the search field to search your sources.")}
                   </p>
                 )}
