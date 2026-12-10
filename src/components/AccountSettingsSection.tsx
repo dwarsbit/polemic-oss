@@ -22,7 +22,7 @@ import { t } from "@scholarkit/i18n";
 import { features, isWeb } from "@/lib/target";
 import { pageAddress } from "@scholarkit/account-menu/addresses";
 
-export const DEFAULT_ACCOUNT_SERVER = "https://app.scholarkit.app";
+export const DEFAULT_ACCOUNT_SERVER = "https://api.scholarkit.app";
 export const PRIVACY_POLICY_URL = "https://scholarkit.app/privacy";
 
 const link = "underline underline-offset-2 hover:text-foreground";

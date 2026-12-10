@@ -18,9 +18,9 @@
         "script-src": "'self' 'wasm-unsafe-eval'",
         "worker-src": "'self' blob:",
         "style-src": "'self' 'unsafe-inline'",
-        "img-src": "'self' data: blob: https://app.scholarkit.app",
+        "img-src": "'self' data: blob: https://api.scholarkit.app",
         "font-src": "'self' data:",
-        "connect-src": "'self' ipc: http://ipc.localhost https://ctan.org https://api.zotero.org https://raw.githubusercontent.com https://app.scholarkit.app wss://app.scholarkit.app ws://localhost:* ws://127.0.0.1:*",
+        "connect-src": "'self' ipc: http://ipc.localhost https://ctan.org https://api.zotero.org https://raw.githubusercontent.com https://api.scholarkit.app wss://api.scholarkit.app ws://localhost:* ws://127.0.0.1:*",
         "object-src": "'none'",
         "frame-src": "'none'",
         "base-uri": "'none'",
@@ -38,7 +38,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDkyNkJFMTkyMTUxMkE5OUYKUldTZnFSSVZrdUZya21Yc3NadVpYNUtUSFNKYTFwY3dQZytCTng5eFJETGwxZWhYbXFzc2tadVQK",
       "endpoints": [
-        "https://app.scholarkit.app/api/updates/polemic/{{target}}/{{arch}}/{{bundle_type}}/{{current_version}}",
+        "https://api.scholarkit.app/api/updates/polemic/{{target}}/{{arch}}/{{bundle_type}}/{{current_version}}",
         "https://github.com/dwarsbit/polemic-oss/releases/latest/download/latest.json"
       ],
       "windows": {

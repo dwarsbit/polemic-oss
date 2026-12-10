@@ -67,7 +67,7 @@ describe("AccountMenu", () => {
     vi.clearAllMocks();
     useAccountStore.setState({ status: null });
     server.status = {
-      server: "https://app.scholarkit.app",
+      server: "https://api.scholarkit.app",
       signedIn: true,
       user: ada,
       problem: null,

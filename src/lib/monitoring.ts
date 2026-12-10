@@ -13,7 +13,7 @@ export const reportsBuiltIn = Boolean(dsn);
 /** The browser build reports to its own server; the desktop app to the hosted one. */
 const tunnel =
   import.meta.env.VITE_SENTRY_TUNNEL ||
-  (isWeb ? "/api/monitoring" : "https://app.scholarkit.app/api/monitoring");
+  (isWeb ? "/api/monitoring" : "https://api.scholarkit.app/api/monitoring");
 
 /** The SDK, loaded only when reports are on. */
 let monitoring: Promise<typeof import("@scholarkit/monitoring/browser")> | undefined;

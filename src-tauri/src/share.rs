@@ -486,6 +486,24 @@ pub struct ReviewLink {
     pub short_url: Option<String>,
 }
 
+/// The origin of the server's review links: on Scholarkit's own hosts the account host
+/// (api.scholarkit.app hands out account.scholarkit.app/r/…), on any other server its own.
+fn review_origin(server: &url::Url) -> url::Origin {
+    const HOSTS: [&str; 9] = [
+        "app", "account", "api", "mcp", "polemic", "cursive", "binder", "outline", "mumble",
+    ];
+    let account = server
+        .host_str()
+        .and_then(|host| host.split_once('.'))
+        .filter(|(first, rest)| HOSTS.contains(first) && !rest.is_empty())
+        .and_then(|(_, rest)| {
+            let mut account = server.clone();
+            account.set_host(Some(&format!("account.{rest}"))).ok()?;
+            Some(account)
+        });
+    account.as_ref().unwrap_or(server).origin()
+}
+
 /// The short address for a review link when it is the server's short form of that very link:
 /// http(s), its path the link's 10-character code and nothing else.
 fn short_link(long: &url::Url, short: &str) -> Option<String> {
@@ -974,9 +992,8 @@ impl<'a> Session<'a> {
                 .to_string()
                 .into());
         };
-        let server_origin = url::Url::parse(self.server)
-            .map_err(|e| e.to_string())?
-            .origin();
+        let server_origin =
+            review_origin(&url::Url::parse(self.server).map_err(|e| e.to_string())?);
         let link_url = url::Url::parse(url).map_err(|_| format!("unexpected link: {url}"))?;
         if link_url.origin() != server_origin || !link_url.path().starts_with("/r/") {
             return Err(format!("unexpected link: {url}").into());
@@ -1624,8 +1641,32 @@ mod tests {
     }
 
     #[test]
+    fn expects_review_links_on_the_account_host() {
+        let origin = |server: &str| review_origin(&url::Url::parse(server).unwrap());
+        let account = url::Url::parse("https://account.scholarkit.app/r/x")
+            .unwrap()
+            .origin();
+        assert_eq!(origin("https://api.scholarkit.app"), account);
+        assert_eq!(origin("https://app.scholarkit.app/"), account);
+        assert_eq!(
+            origin("http://api.scholarkit.localhost:8000"),
+            url::Url::parse("http://account.scholarkit.localhost:8000")
+                .unwrap()
+                .origin()
+        );
+        // A server of one's own, and the tests' local stub, keep their own origin.
+        for own in [
+            "https://scholarkit.example.com",
+            "http://127.0.0.1:5000",
+            "http://api",
+        ] {
+            assert_eq!(origin(own), url::Url::parse(own).unwrap().origin(), "{own}");
+        }
+    }
+
+    #[test]
     fn hands_out_the_short_address_of_the_same_link_only() {
-        let long = url::Url::parse("https://app.scholarkit.app/r/Xk7f3q2Pzm").unwrap();
+        let long = url::Url::parse("https://account.scholarkit.app/r/Xk7f3q2Pzm").unwrap();
         assert_eq!(
             short_link(&long, "https://scholark.it/Xk7f3q2Pzm").as_deref(),
             Some("https://scholark.it/Xk7f3q2Pzm")

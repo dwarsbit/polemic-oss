@@ -3,6 +3,7 @@
 ## 0.37.0 (unreleased)
 
 - **In your browser**, Polemic has its own address: [polemic.scholarkit.app](https://polemic.scholarkit.app), with each project at polemic.scholarkit.app/projects/… instead of app.scholarkit.app/polemic/projects/…. Signing in and your account page are at account.scholarkit.app, and app.scholarkit.app lists everything you have in every app. Sign in once more after the move. After that, one sign-in covers every app.
+- **The desktop app** signs in and syncs through api.scholarkit.app, and opens your account page at account.scholarkit.app.
 
 ## 0.36.0 (2026-12-09)
 

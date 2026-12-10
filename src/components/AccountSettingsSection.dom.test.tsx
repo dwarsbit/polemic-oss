@@ -80,7 +80,7 @@ describe("AccountSettingsSection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     server.status = {
-      server: "https://app.scholarkit.app",
+      server: "https://api.scholarkit.app",
       signedIn: false,
       user: null,
       problem: null,
@@ -229,7 +229,7 @@ describe("AccountSettingsSection", () => {
     server.status = {
       ...server.status,
       signedIn: true,
-      problem: "Could not reach https://app.scholarkit.app.",
+      problem: "Could not reach https://api.scholarkit.app.",
     };
     await render();
     expect(host.textContent).toContain("Signed in");

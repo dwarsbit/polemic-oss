@@ -27,7 +27,7 @@ export interface DesktopLive {
 }
 
 export interface LiveOptions {
-  /** The account's server, e.g. https://app.scholarkit.app. */
+  /** The account's server, e.g. https://api.scholarkit.app. */
   server: string;
   projectId: string;
   /** The ticket to connect with first. */

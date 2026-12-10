@@ -146,7 +146,7 @@ pub struct Settings {
     pub grammar: GrammarSettings,
     pub user_words: Vec<String>,
     /// The Scholarkit server of the account; None means
-    /// app.scholarkit.app. The token itself is in the credential store.
+    /// api.scholarkit.app. The token itself is in the credential store.
     pub account_server: Option<String>,
     /// The name on suggestions (track changes); later comments too.
     pub author_name: Option<String>,

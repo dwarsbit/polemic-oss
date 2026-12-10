@@ -147,7 +147,7 @@ export interface Settings {
   /** "floating" or "docked"; null means "floating". */
   assistantLayout?: string | null;
   grammar: GrammarSettings;
-  /** The Scholarkit server for the account; null means app.scholarkit.app. */
+  /** The Scholarkit server for the account; null means api.scholarkit.app. */
   accountServer: string | null;
   /** The name on suggestions (track changes); null until set. */
   authorName: string | null;
@@ -1253,7 +1253,7 @@ export function accountStatus(): Promise<AccountStatus> {
   return invoke<AccountStatus>("account_status");
 }
 
-/** Changes the server (empty: app.scholarkit.app); signs out of the old one. */
+/** Changes the server (empty: api.scholarkit.app); signs out of the old one. */
 export function accountSetServer(server: string): Promise<AccountStatus> {
   return invoke<AccountStatus>("account_set_server", { server });
 }
