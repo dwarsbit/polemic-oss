@@ -176,7 +176,7 @@ describe("AccountSettingsSection", () => {
     await render();
     expect(host.textContent).toContain("download your data or delete your account");
     await click("Manage account");
-    expect(openUrl).toHaveBeenCalledWith("https://app.scholarkit.app/account");
+    expect(openUrl).toHaveBeenCalledWith("https://account.scholarkit.app/account");
     await click("Privacy policy");
     expect(openUrl).toHaveBeenCalledWith("https://scholarkit.app/privacy");
   });
@@ -191,7 +191,7 @@ describe("AccountSettingsSection", () => {
     await render();
     expect(host.textContent).toContain("Server: https://polemic.example.org");
     await click("Manage account");
-    expect(openUrl).toHaveBeenCalledWith("https://polemic.example.org/account");
+    expect(openUrl).toHaveBeenCalledWith("https://account.example.org/account");
     expect(button("Privacy policy")).toBeUndefined();
   });
 

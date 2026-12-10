@@ -48,6 +48,7 @@ import { useProjectStore } from "@/store/project";
 import { features } from "@/lib/target";
 import { t } from "@scholarkit/i18n";
 import { rich } from "@scholarkit/i18n/react";
+import { dashboardPage } from "@scholarkit/account-menu/addresses";
 
 /** Journal and conference templates share one segment with a menu, so
  *  the picker keeps the general-purpose templates up front. */
@@ -475,7 +476,7 @@ export function ProjectsView() {
           {rich("Your projects are on <0>the Scholarkit home</0>.", [
             (text) => (
               <a
-                href="/"
+                href={dashboardPage()}
                 className="text-foreground underline underline-offset-2 hover:no-underline"
               >
                 {text}

@@ -25,6 +25,7 @@ import { features } from "@/lib/target";
 import { useLinkStore, type LinkStatus } from "@/store/link";
 import { useProjectStore } from "@/store/project";
 import { t } from "@scholarkit/i18n";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 export type ShareStep = "sharing" | "syncing" | "publishing";
 
@@ -326,11 +327,11 @@ export function useShare() {
     /** Before sharing, the folder is this account's to share. */
     owner: !shared || info?.role === "owner",
     invited,
-    accountPage: status ? `${status.server}/account` : null,
+    accountPage: status ? pageAddress("/account", status.server) : null,
     /** The project in the browser; null on the web, where it is open there. */
     projectPage:
       features.localFiles && status?.link
-        ? `${status.server}/polemic/projects/${status.link.projectId}`
+        ? pageAddress(`/polemic/projects/${status.link.projectId}`, status.server)
         : null,
     attempt,
     share,

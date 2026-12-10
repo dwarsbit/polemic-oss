@@ -106,7 +106,7 @@ describe("GrammarSettingsSection", () => {
     await render();
     expect(host.textContent).toContain("needs Polemic Professional");
     await click("See plans");
-    expect(openUrl).toHaveBeenCalledWith("https://polemic.example.org/account");
+    expect(openUrl).toHaveBeenCalledWith("https://account.example.org/account");
   });
 
   it("keeps settings from before the choice on their LanguageTool server", async () => {

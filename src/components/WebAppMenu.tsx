@@ -31,6 +31,7 @@ import { usePreviewStore } from "@/store/preview";
 import { useProjectStore } from "@/store/project";
 import { useSettingsStore } from "@/store/settings";
 import { t } from "@scholarkit/i18n";
+import { dashboardPage } from "@scholarkit/account-menu/addresses";
 
 /** Saves the open project as a zip, with every file. */
 async function downloadProject() {
@@ -65,7 +66,7 @@ export function WebAppMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-60">
         {/* The Scholarkit home page: every app's projects in one list. */}
-        <DropdownMenuItem onSelect={() => window.location.assign("/")}>
+        <DropdownMenuItem onSelect={() => window.location.assign(dashboardPage())}>
           <LayoutList />
           {t("Scholarkit home")}
         </DropdownMenuItem>

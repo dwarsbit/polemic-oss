@@ -1,6 +1,6 @@
 /**
  * What the browser build adds around the editor: the address follows
- * the open project (`/polemic/projects/<id>`), edits save as you type,
+ * the open project (`/projects/<id>`), edits save as you type,
  * and changes from others reach the open file. Started once by App.
  */
 
@@ -16,7 +16,7 @@ import {
   projectIdOf,
 } from "@/web/projects";
 
-/** Where the browser build is served: "/polemic". */
+/** Where the browser build is served: "" (the root of polemic.<domain>). */
 const BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
 /** The list of projects, as a path next to the projects' own (`/projects/<id>`). */
@@ -24,7 +24,7 @@ const LIST = "/projects";
 
 /**
  * The address of a project's path, or of the list of projects: the path under where the app is
- * served, so `/projects/<id>` is at `/polemic/projects/<id>`.
+ * served, the root of its host, so `/projects/<id>` is at `/projects/<id>`.
  */
 export const addressOf = (path: string | null, base = BASE): string =>
   base + (path ?? LIST);
@@ -51,7 +51,7 @@ const SAVE_DELAY_MS = 100;
 export function startWebSession(): () => void {
   const stops: (() => void)[] = [];
 
-  // The list of projects has one address, whichever way the page was reached (/polemic/).
+  // The list of projects has one address, whichever way the page was reached (/).
   if (projectFromAddress() === null && window.location.pathname !== addressOf(null))
     window.history.replaceState(null, "", addressOf(null) + window.location.search);
 

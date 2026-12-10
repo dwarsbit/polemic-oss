@@ -14,6 +14,7 @@ import type {
 } from "@/lib/tauri";
 import { t } from "@scholarkit/i18n";
 import { request, ServerError } from "@/web/server";
+import { signInPage } from "@scholarkit/account-menu/addresses";
 
 async function status(): Promise<AccountStatus> {
   const server = window.location.origin;
@@ -113,7 +114,7 @@ async function support(args: Record<string, unknown>): Promise<LookupAnswer> {
 
 async function signOut(): Promise<void> {
   await request("/api/auth/sign-out", { method: "POST", json: {} });
-  window.location.assign("/sign-in");
+  window.location.assign(signInPage());
 }
 
 export const accountCommands = {

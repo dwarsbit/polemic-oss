@@ -58,8 +58,8 @@ export default defineConfig(({ mode }) => ({
     ...(mode === "web" ? [buildVersion()] : []),
   ],
 
-  // The browser build is served at /polemic on the services app.
-  base: mode === "web" ? "/polemic/" : "/",
+  // The web build is served at the root of its own host (binder.scholarkit.app and the like).
+  base: "/",
 
   define: {
     __APP_VERSION__: JSON.stringify(version),

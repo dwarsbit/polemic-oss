@@ -112,7 +112,7 @@ describe("AccountMenu", () => {
     await render();
     await openMenu();
     await choose("Manage account");
-    expect(openUrl).toHaveBeenCalledWith("https://app.scholarkit.app/account");
+    expect(openUrl).toHaveBeenCalledWith("https://account.scholarkit.app/account");
   });
 
   it("offers Plus on Free, then opens the account page's plan with the choice", async () => {
@@ -124,7 +124,7 @@ describe("AccountMenu", () => {
     ) as HTMLButtonElement;
     await act(async () => get.click());
     expect(openUrl).toHaveBeenCalledWith(
-      "https://app.scholarkit.app/account?plan=plus&interval=month#plan",
+      "https://account.scholarkit.app/account?plan=plus&interval=month#plan",
     );
   });
 

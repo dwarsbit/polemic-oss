@@ -1,4 +1,5 @@
 import { t } from "@scholarkit/i18n";
+import { signInPage } from "@scholarkit/account-menu/addresses";
 /**
  * The browser build's way to the Scholarkit server: the same origin, signed in
  * with the services app's session cookie. Request and answer shapes
@@ -31,10 +32,9 @@ export class ServerError extends Error {
   }
 }
 
-/** Where the services app signs people in, and brings them back here. */
+/** Where the account signs people in, and brings them back here. */
 export function signInUrl(): string {
-  const back = window.location.pathname + window.location.search;
-  return `/sign-in?next=${encodeURIComponent(back)}`;
+  return signInPage(window.location.href);
 }
 
 /** Off to the sign-in page; the promise never settles, the page goes. */

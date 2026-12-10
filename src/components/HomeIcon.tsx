@@ -2,6 +2,7 @@ import { PolemicMark } from "@/components/PolemicLogo";
 import { isWeb } from "@/lib/target";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
+import { dashboardPage } from "@scholarkit/account-menu/addresses";
 
 const BOX =
   "grid size-7 flex-none place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
@@ -17,7 +18,7 @@ export function HomeIcon({ onClose }: { onClose?: () => void }) {
   if (isWeb) {
     return (
       <a
-        href="/"
+        href={dashboardPage()}
         title={t("Scholarkit home")}
         aria-label={t("Scholarkit home")}
         className={cn(BOX, "hover:bg-accent")}

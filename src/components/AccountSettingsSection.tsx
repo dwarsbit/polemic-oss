@@ -20,6 +20,7 @@ import { useAccountStore } from "@/store/account";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
 import { features, isWeb } from "@/lib/target";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 export const DEFAULT_ACCOUNT_SERVER = "https://app.scholarkit.app";
 export const PRIVACY_POLICY_URL = "https://scholarkit.app/privacy";
@@ -93,10 +94,10 @@ export function AccountSettingsSection() {
     show(await accountStatus());
   };
 
-  /** In the browser the account page is on this site; the desktop app opens it in the browser. */
+  /** A page of the account, on its own host; the desktop app opens it in the browser. */
   const openAccountPage = (path: string) => {
-    if (isWeb) window.location.assign(path);
-    else if (status) void openUrl(`${status.server}${path}`);
+    if (isWeb) window.location.assign(pageAddress(path));
+    else if (status) void openUrl(pageAddress(path, status.server));
   };
 
   // An empty field means Polemic's online services.

@@ -7,6 +7,7 @@ import { isWeb } from "@/lib/target";
 import { accountSignOut, accountUsage } from "@/lib/tauri";
 import { useAccountStore } from "@/store/account";
 import { usePreviewStore } from "@/store/preview";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 /**
  * The signed-in account at the toolbar's right end, the same menu as in Cursive, Binder and on
@@ -23,10 +24,10 @@ export function AccountMenu() {
   if (!status?.signedIn) return null;
   const user = status.user;
 
-  /** In the browser the account page is on this site; the desktop app opens it in the browser. */
+  /** A page of the account, on its own host; the desktop app opens it in the browser. */
   const openAccountPage = (path: string) => {
-    if (isWeb) window.location.assign(path);
-    else void openUrl(`${status.server}${path}`);
+    if (isWeb) window.location.assign(pageAddress(path));
+    else void openUrl(pageAddress(path, status.server));
   };
 
   async function signOut() {

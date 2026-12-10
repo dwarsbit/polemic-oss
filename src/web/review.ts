@@ -26,6 +26,7 @@ import {
 } from "@/web/projects";
 import { request, ServerError } from "@/web/server";
 import { t } from "@scholarkit/i18n";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 type Args = Record<string, unknown>;
 
@@ -137,10 +138,11 @@ async function publish(open: OpenProject, main: string | null) {
   });
 }
 
-/** The server's review page for a link; it must be this site's. */
+/** The server's review page for a link; it must be on the account's host (or this site, off our hosts). */
 function checkedUrl(url: unknown): string {
   const parsed = new URL(String(url), window.location.origin);
-  if (parsed.origin !== window.location.origin || !parsed.pathname.startsWith("/r/")) {
+  const reviewOrigin = new URL(pageAddress("/r/"), window.location.origin).origin;
+  if (parsed.origin !== reviewOrigin || !parsed.pathname.startsWith("/r/")) {
     throw shareError("failed", t("The server sent an unexpected review link."));
   }
   return parsed.href;

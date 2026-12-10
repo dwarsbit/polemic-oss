@@ -269,7 +269,7 @@ describe("ShareDialog", () => {
     expect(text()).toContain("Review links");
     await click("Open in browser");
     expect(openUrl).toHaveBeenCalledWith(
-      `https://polemic.example.org/polemic/projects/${"p".repeat(22)}`,
+      `https://polemic.example.org/projects/${"p".repeat(22)}`,
     );
     expect(tauri.sharePublish).not.toHaveBeenCalled();
   });
@@ -375,7 +375,7 @@ describe("ShareDialog", () => {
     expect(text()).toContain("Sharing needs a paid plan on this server.");
     expect(tauri.shareCreateLink).not.toHaveBeenCalled();
     await click("See plans");
-    expect(openUrl).toHaveBeenCalledWith("https://polemic.example.org/account");
+    expect(openUrl).toHaveBeenCalledWith("https://account.example.org/account");
   });
 
   it("stops sharing only after a confirmation", async () => {

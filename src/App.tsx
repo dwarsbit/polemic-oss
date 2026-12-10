@@ -68,6 +68,7 @@ import { applySettingsSideEffects, useSettingsStore } from "@/store/settings";
 import { useDialogsStore } from "@/store/dialogs";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 /**
  * How long edits gather before a live project saves them on desktop:
@@ -94,9 +95,9 @@ function setActiveFace(face: EditorFace) {
 /** Get Plus or Get Pro: the plan on the account page. Scholarkit's own plans only: another server has its own. */
 function useUpgradeTarget(): ((path: string) => void) | null {
   const account = useAccountStore((s) => s.status);
-  if (isWeb) return (path) => window.location.assign(path);
+  if (isWeb) return (path) => window.location.assign(pageAddress(path));
   if (!account?.signedIn || account.server !== DEFAULT_ACCOUNT_SERVER) return null;
-  return (path) => void openExternal(`${account.server}${path}`);
+  return (path) => void openExternal(pageAddress(path, account.server));
 }
 
 /** Lets the Help menu open Contact support, which lives inside the provider. */

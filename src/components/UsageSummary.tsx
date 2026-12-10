@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { t } from "@scholarkit/i18n";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 /** GET /api/usage, the parts shown here. */
 interface Usage {
@@ -69,7 +70,7 @@ export function UsageSummary() {
             })}
       </span>{" "}
       <a
-        href="/account"
+        href={pageAddress("/account")}
         target="_blank"
         rel="noreferrer"
         className="underline underline-offset-2 hover:text-foreground"

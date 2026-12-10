@@ -19,6 +19,7 @@ import {
 import { useSettingsStore } from "@/store/settings";
 import { t } from "@scholarkit/i18n";
 import { rich } from "@scholarkit/i18n/react";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 /** The public LanguageTool service (opt-in: the text leaves the machine). */
 const PUBLIC_LANGUAGETOOL = "https://api.languagetool.org/v2";
@@ -84,7 +85,7 @@ export function GrammarSettingsSection() {
 
   const signedIn = account?.signedIn === true;
   const upgrade = useUpgrade();
-  const accountPage = account ? `${account.server}/account` : null;
+  const accountPage = account ? pageAddress("/account", account.server) : null;
 
   // Online, Polemic's checker is the only one.
   if (!features.grammarChoice) {

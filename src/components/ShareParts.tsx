@@ -20,6 +20,7 @@ import { useLinkStore } from "@/store/link";
 import { useSettingsStore } from "@/store/settings";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 export const ROLE_LABELS: Record<InviteRole | "viewer", string> = {
   editor: t("Can edit"),
@@ -60,8 +61,8 @@ function InviteLocked({ share }: { share: Share }) {
   const upgrade = useUpgrade();
   const openPlans = () => {
     if (upgrade) upgrade(sharingOffer());
-    else if (isWeb) window.location.assign("/account#plan");
-    else if (account) void openUrl(`${account.server}/account#plan`);
+    else if (isWeb) window.location.assign(pageAddress("/account#plan"));
+    else if (account) void openUrl(pageAddress("/account#plan", account.server));
   };
   return (
     <button

@@ -19,6 +19,7 @@ import { usePreviewStore } from "@/store/preview";
 import { useSettingsStore } from "@/store/settings";
 import { t } from "@scholarkit/i18n";
 import { rich } from "@scholarkit/i18n/react";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 const link = "underline underline-offset-2 hover:text-foreground";
 
@@ -63,7 +64,7 @@ export function CompileSettingsSection() {
 
   const signedIn = account?.signedIn === true && cloud !== "signedOut";
   const server = account?.server ?? t("your Scholarkit server");
-  const accountPage = account ? `${account.server}/account` : null;
+  const accountPage = account ? pageAddress("/account", account.server) : null;
   // Servers from before the Free plan answered 402 without a subscription.
   const planRequired = cloud === "planRequired";
   const usable = signedIn && !planRequired && cloud !== "disabled";
@@ -194,7 +195,7 @@ export function CompileErrorActions({ kind }: { kind: CompileError["kind"] | nul
     return (
       more ??
       (kind === "limitReached" || kind === "planRequired"
-        ? action(t("See your plan"), () => void openUrl("/account"))
+        ? action(t("See your plan"), () => void openUrl(pageAddress("/account")))
         : null)
     );
   }

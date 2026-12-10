@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.0 (unreleased)
+
+- **In your browser**, Polemic has its own address: [polemic.scholarkit.app](https://polemic.scholarkit.app), with each project at polemic.scholarkit.app/projects/… instead of app.scholarkit.app/polemic/projects/…. Signing in and your account page are at account.scholarkit.app, and app.scholarkit.app lists everything you have in every app. Sign in once more after the move. After that, one sign-in covers every app.
+
 ## 0.36.0 (2026-12-09)
 
 - **Profile photos**: the people you share a project with show with their photo, next to **Share** and in the Share dialog, once they add one on their account page. **Settings**, **Account** has a link to add or change yours.

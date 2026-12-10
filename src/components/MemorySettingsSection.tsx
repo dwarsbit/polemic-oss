@@ -11,6 +11,7 @@ import { isWeb } from "@/lib/target";
 import { useAccountStore } from "@/store/account";
 import { useAssistantStore } from "@/store/assistant";
 import { useProjectStore } from "@/store/project";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 /** The assistant's memory in Polemic and in the open project: Settings, Assistant, Memory. */
 export function MemorySettingsSection() {
@@ -19,8 +20,8 @@ export function MemorySettingsSection() {
   const account = useAccountStore((s) => s.status);
   if (!memory) return null;
   const openPlans = () => {
-    if (isWeb) window.location.assign("/account#plan");
-    else if (account) void openUrl(`${account.server}/account#plan`);
+    if (isWeb) window.location.assign(pageAddress("/account#plan"));
+    else if (account) void openUrl(pageAddress("/account#plan", account.server));
   };
   return (
     <MemorySettings

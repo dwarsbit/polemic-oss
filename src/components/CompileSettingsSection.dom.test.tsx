@@ -120,7 +120,7 @@ describe("CompileSettingsSection", () => {
     expect(button("With Polemic").disabled).toBe(true);
     expect(host.textContent).toContain("needs a paid plan");
     await click("See plans");
-    expect(openUrl).toHaveBeenCalledWith("https://polemic.example.org/account");
+    expect(openUrl).toHaveBeenCalledWith("https://account.example.org/account");
   });
 
   it("says when the server has no cloud compile, and keeps an earlier choice changeable", async () => {

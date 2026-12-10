@@ -47,6 +47,7 @@ import { sourceName, useSourcesStore, type SourceDef } from "@/store/sources";
 import { useSettingsStore } from "@/store/settings";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 interface BibHit {
   source: SourceDef;
@@ -108,8 +109,8 @@ export function SourcesSearchDialog({
   const upgrade = useUpgrade();
   const openPlans = (pro = false) => {
     if (upgrade) upgrade(pro ? betterPaperSearchOffer() : paperSearchOffer());
-    else if (isWeb) window.location.assign("/account#plan");
-    else if (account) void openUrl(`${account.server}/account#plan`);
+    else if (isWeb) window.location.assign(pageAddress("/account#plan"));
+    else if (account) void openUrl(pageAddress("/account#plan", account.server));
   };
 
   // Papers from OpenAlex, through the Scholarkit server, once typing pauses.
