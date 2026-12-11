@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.38.0 (unreleased)
+## 0.38.0 (2026-12-11)
 
 - **Poster template**: a new project can start as a conference poster in three columns (tikzposter), with a header in one of our colors and a QR code that opens your paper, a preprint or your site. Set the link with `\posterqr{…}`.
 - **Draft talk or poster**: the assistant drafts a talk (Beamer, 10, 15 or 20 minutes, with speaker notes) or a poster from your main file, as `talk.tex` or `poster.tex` next to it, from the paper's own text, figures, tables and citations. The draft becomes the main file and compiles right away. Each frame and block says which section it comes from, and the draft names any number the paper doesn't have. **Undo** takes it away, **Keep** keeps it. With Plus and Pro, or your own model on any plan.
