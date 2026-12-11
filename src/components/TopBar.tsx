@@ -1,12 +1,13 @@
 import { errorText } from "@/lib/error-text";
 import { cn } from "cn";
 import { useState } from "react";
-import { Eye, FolderOpen, Loader2, Play, Zap } from "lucide-react";
+import { Eye, FolderOpen, Loader2, Play, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
 import { AccountMenu } from "@/components/AccountMenu";
 import { AskAssistantButton } from "@/components/Assistant";
+import { DraftDialog } from "@/components/DraftDialog";
 import { EditorFaceToggle } from "@/components/EditorFaceToggle";
 import { PresenceAvatars } from "@/components/PresenceAvatars";
 import { ShareButton } from "@/components/ShareButton";
@@ -35,6 +36,7 @@ export function TopBar() {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState("");
   const [renameError, setRenameError] = useState<string | null>(null);
+  const [drafting, setDrafting] = useState(false);
 
   const showProjectControls = project !== null;
   const panelLayout = useSettingsStore((s) => s.panelLayout);
@@ -200,10 +202,24 @@ export function TopBar() {
             </Button>
           </ButtonGroup>
         )}
+        {showProjectControls && (
+          <Button
+            variant="outline"
+            size="sm"
+            title={t("Draft a talk or a poster from this paper")}
+            onClick={() => setDrafting(true)}
+          >
+            <Sparkles />
+            <span className="hidden xl:inline">{t("Draft talk or poster")}</span>
+          </Button>
+        )}
         {showProjectControls && <ShareButton />}
         {showProjectControls && <AskAssistantButton />}
         <AccountMenu />
       </div>
+      {showProjectControls && (
+        <DraftDialog open={drafting} onOpenChange={setDrafting} />
+      )}
     </header>
   );
 }

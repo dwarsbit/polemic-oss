@@ -83,14 +83,17 @@ function placeholder(mode: AssistantMode) {
     : t("How do I make this table fit the page?");
 }
 
-/** Where the answers come from, as the bar and the usage line say it. */
-function useSource(): {
+/** Where the answers come from, and whether one can be asked for now. */
+export interface SourceInfo {
   label: string;
   usage: UsageSource | null;
   blocked: string | null;
   /** Blocked because the assistant on our model needs Plus. */
   plus?: boolean;
-} {
+}
+
+/** Where the answers come from, as the bar and the usage line say it. */
+export function useSource(): SourceInfo {
   const assistantSource = useSettingsStore((s) => s.assistantSource);
   const ai = useSettingsStore((s) => s.ai);
   const usage = useAssistantStore((s) => s.usage);

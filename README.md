@@ -50,6 +50,14 @@ project and every feature below.
   binders in your Scholarkit account.
 - **Grammar checking**: spelling and grammar underlined as you write, in
   English. With a free Polemic account, almost every language.
+- **Templates**: start a project as an article, a report, a thesis, a
+  Beamer presentation, a conference poster with a QR code, or a paper for
+  ACM, IEEE, Springer LNCS or Elsevier.
+- **Draft talk or poster**: the assistant drafts a Beamer talk or a poster
+  from your paper, next to it, using only the paper's text, figures,
+  tables and citations. Each frame and block says which section it comes
+  from, and the draft names any number the paper doesn't have. Undo the
+  draft, or keep it.
 
 ### Compile
 

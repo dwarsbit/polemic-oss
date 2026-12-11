@@ -42,10 +42,136 @@ const SAMPLE_BIB: &str = r"@article{knuth84,
 }
 ";
 
+/// Our poster style for tikzposter. The poster template ships it, and
+/// Draft talk or poster writes it into a project that lacks it.
+const POSTER_STYLE: &str = r"% Scholarkit's poster style for tikzposter: a header band in one color,
+% white blocks with a rule under each title, and a QR code in the header.
+%
+%   \usepackage{scholarkit-poster}
+%   \postercolor{petrol}            % rust, plum, petrol, slate, ochre or ink
+%   \posterevent{EARLI 2026, Utrecht}
+%   \posterqr{https://doi.org/10.1234/abcd}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{scholarkit-poster}[2026/12/11 Scholarkit poster style]
+\RequirePackage{xcolor}
+\RequirePackage{qrcode}
+% Scalable math fonts, for math at poster sizes.
+\RequirePackage{lmodern}
+\RequirePackage[scaled]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\tikzposterlatexaffectionproofoff
+
+\definecolor{sk-rust}{HTML}{9A4A1C}
+\definecolor{sk-plum}{HTML}{623E64}
+\definecolor{sk-petrol}{HTML}{0F5B62}
+\definecolor{sk-slate}{HTML}{34508A}
+\definecolor{sk-ochre}{HTML}{8A6414}
+\definecolor{sk-ink}{HTML}{26232A}
+\colorlet{sk-accent}{sk-rust}
+\newcommand{\postercolor}[1]{\colorlet{sk-accent}{sk-#1}\usecolorstyle{Scholarkit}}
+
+\definecolorstyle{Scholarkit}{}{%
+  \colorlet{backgroundcolor}{white}
+  \colorlet{framecolor}{white}
+  \colorlet{titlefgcolor}{white}
+  \colorlet{titlebgcolor}{sk-accent}
+  \colorlet{blocktitlebgcolor}{white}
+  \colorlet{blocktitlefgcolor}{sk-accent}
+  \colorlet{blockbodybgcolor}{white}
+  \colorlet{blockbodyfgcolor}{black!85}
+  \colorlet{innerblocktitlebgcolor}{sk-accent!10}
+  \colorlet{innerblocktitlefgcolor}{black}
+  \colorlet{innerblockbodybgcolor}{sk-accent!10}
+  \colorlet{innerblockbodyfgcolor}{black}
+  \colorlet{notefgcolor}{black}
+  \colorlet{notebgcolor}{sk-accent!10}
+  \colorlet{notefrcolor}{sk-accent!10}
+}
+\usecolorstyle{Scholarkit}
+\usebackgroundstyle{Empty}
+
+% The header: a full-width band, the title and authors on the left, the QR code on the right.
+\definetitlestyle{Scholarkit}{
+  width=\paperwidth, roundedcorners=0, linewidth=0pt, innersep=2.5cm,
+  titletotopverticalspace=0mm, titletoblockverticalspace=2cm,
+  titlegraphictotitledistance=0pt
+}{
+  \fill[titlebgcolor] (\titleposleft,\titleposbottom) rectangle (\titleposright,\titlepostop);
+}
+\usetitlestyle{Scholarkit}
+
+% The title wraps: tikzposter puts it in a box that doesn't.
+\renewcommand{\title}[1]{\gdef\@title{#1}}
+% Sizes in the header follow the paper's shorter side: 80pt on A0.
+\newlength{\sk@side}
+\AtBeginDocument{%
+  \ifdim\paperwidth<\paperheight
+    \setlength{\sk@side}{\paperwidth}%
+  \else
+    \setlength{\sk@side}{\paperheight}%
+  \fi
+}
+\newcommand{\sk@size}[2]{%
+  \fontsize{\strip@pt\dimexpr#1\sk@side\relax}{\strip@pt\dimexpr#2\sk@side\relax}\selectfont
+}
+
+\def\sk@event{}
+\def\sk@qr{}
+\newcommand{\posterevent}[1]{\def\sk@event{#1}}
+\newcommand{\posterqr}[1]{\def\sk@qr{#1}}
+
+\newlength{\sk@titlewidth}
+\settitle{%
+  \setlength{\sk@titlewidth}{\linewidth}%
+  \ifx\sk@qr\@empty\else\setlength{\sk@titlewidth}{0.78\linewidth}\fi
+  \begin{minipage}[t]{\sk@titlewidth}
+    \raggedright
+    {\sk@size{0.0335}{0.039}\bfseries\color{titlefgcolor}\@title\par}
+    \vspace{0.6em}
+    {\sk@size{0.015}{0.0185}\bfseries\color{titlefgcolor}\@author\par}
+    \vspace{0.3em}
+    {\sk@size{0.0117}{0.015}\color{titlefgcolor}\@institute\par}
+    \ifx\sk@event\@empty\else
+      {\sk@size{0.0117}{0.015}\color{titlefgcolor!80}\sk@event\par}
+    \fi
+  \end{minipage}%
+  \ifx\sk@qr\@empty\else
+    \hfill
+    \colorbox{white}{%
+      \begin{minipage}[t]{0.107\sk@side}
+        \centering
+        \qrcode[height=0.095\sk@side,level=M]{\sk@qr}\par
+        \vspace{0.3em}
+        {\sk@size{0.0084}{0.01}\color{black}Scan to read it online\par}
+      \end{minipage}%
+    }%
+  \fi
+}
+
+% Blocks: the title in the poster's color with a rule under it, no frame.
+\defineblockstyle{Scholarkit}{
+  titlewidthscale=1, bodywidthscale=1, titleleft,
+  titleoffsetx=0pt, titleoffsety=0pt, bodyoffsetx=0mm, bodyoffsety=0mm,
+  bodyverticalshift=0mm, roundedcorners=0, linewidth=0pt,
+  titleinnersep=8mm, bodyinnersep=8mm
+}{
+  \ifBlockHasTitle
+    \draw[draw=blocktitlefgcolor, line width=4pt]
+      ([yshift=2mm]blockbody.north west) -- ([yshift=2mm]blockbody.north east);
+  \fi
+}
+\useblockstyle{Scholarkit}
+
+% tikzposter reads its layout options (margin=, colspace=…) itself: LaTeX
+% would warn that nothing used them.
+\let\@unusedoptionlist\@empty
+\endinput
+";
+
 /// The browser build reads this table from this file's source
 /// (src/lib/templates.ts, tested in templates.test.ts): keep to the
 /// shapes used here, raw strings for file contents.
-pub const TEMPLATES: [Template; 9] = [
+pub const TEMPLATES: [Template; 10] = [
     Template {
         id: "blank",
         name: "No template",
@@ -169,6 +295,98 @@ Write here.
             ),
         ],
         requires: &[],
+    },
+    Template {
+        id: "poster",
+        name: "Poster",
+        description: "A conference poster in three columns, with a QR code to your paper.",
+        files: &[
+            (
+                "main.tex",
+                r"\documentclass[25pt, a0paper, portrait, margin=0mm, innermargin=25mm, blockverticalspace=15mm, colspace=20mm]{tikzposter}
+
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{scholarkit-poster}
+
+\postercolor{plum}
+\title{Title of the poster, in one or two lines}
+\author{Your name, co-authors}
+\institute{Your institution}
+\posterevent{Conference name, place, date}
+% A QR code that opens your paper, a preprint or your site:
+\posterqr{https://doi.org/10.1234/abcd}
+
+\begin{document}
+
+\maketitle
+
+\begin{columns}
+  \column{0.33}
+  \block{Background}{
+    What the room already knows, and what is still unknown. Two or three
+    sentences: people read a poster standing up~\cite{knuth84}.
+
+    \vspace{1em}
+    \innerblock{}{Your question, in one line.}
+  }
+  \block{Method}{
+    \begin{enumerate}
+      \item Who or what you studied
+      \item What you did
+      \item How you analyzed it
+    \end{enumerate}
+  }
+
+  \column{0.34}
+  \block{Results}{
+    The one result people should remember, as a figure or a short table.
+
+    \vspace{1em}
+    \begin{center}
+      \begin{tabular}{lr}
+        \toprule
+        Condition & Outcome \\
+        \midrule
+        Baseline & \\
+        \textbf{Ours} & \\
+        \bottomrule
+      \end{tabular}
+    \end{center}
+  }
+
+  \column{0.33}
+  \block{Conclusions}{
+    \begin{enumerate}
+      \item The main finding, in one sentence
+      \item What it means
+      \item What comes next
+    \end{enumerate}
+  }
+  \block{References}{
+    \renewcommand{\section}[2]{}
+    \bibliographystyle{plain}
+    \bibliography{references}
+  }
+\end{columns}
+
+\end{document}
+",
+            ),
+            ("scholarkit-poster.sty", POSTER_STYLE),
+            ("references.bib", SAMPLE_BIB),
+        ],
+        requires: &[
+            Requirement {
+                file: "tikzposter",
+                package: "tikzposter",
+            },
+            Requirement {
+                file: "qrcode",
+                package: "qrcode",
+            },
+        ],
     },
     Template {
         id: "thesis",

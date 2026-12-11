@@ -15,6 +15,7 @@ import {
   AssistantFloatingLayer,
   AssistantMenuLayer,
 } from "@/components/Assistant";
+import { DraftBanner } from "@/components/DraftBanner";
 import { CommentDialog } from "@/components/CommentDialog";
 import { CommentsPanel } from "@/components/CommentsPanel";
 import { IncludeBreadcrumbs } from "@/components/IncludeBreadcrumbs";
@@ -416,6 +417,7 @@ export function EditorView() {
                         </div>
                       )}
                     </div>
+                    <DraftBanner />
                     <AssistantFloatingLayer />
                   </div>
                 </Panel>

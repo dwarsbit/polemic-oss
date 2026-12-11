@@ -1,7 +1,9 @@
 # Changelog
 
-## 0.37.1 (unreleased)
+## 0.38.0 (unreleased)
 
+- **Poster template**: a new project can start as a conference poster in three columns (tikzposter), with a header in one of our colors and a QR code that opens your paper, a preprint or your site. Set the link with `\posterqr{…}`.
+- **Draft talk or poster**: the assistant drafts a talk (Beamer, 10, 15 or 20 minutes, with speaker notes) or a poster from your main file, as `talk.tex` or `poster.tex` next to it, from the paper's own text, figures, tables and citations. The draft becomes the main file and compiles right away. Each frame and block says which section it comes from, and the draft names any number the paper doesn't have. **Undo** takes it away, **Keep** keeps it. With Plus and Pro, or your own model on any plan.
 - **The project's name** in the header renames the project with one click, as in Cursive and Binder. On the desktop, the folder button next to it goes back to all projects, and **Show in Finder** is in the command palette.
 - **In the browser**, the ☰ menu is gone. **About Polemic** is in the **?** menu, and **Download project** and **Open in the desktop app…** are in the command palette. Download the PDF from the preview.
 - **Settings**, **Sources**: more room under **Add source**.

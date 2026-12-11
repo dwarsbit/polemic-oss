@@ -11,6 +11,7 @@ describe("TEMPLATES", () => {
       "article",
       "report",
       "beamer",
+      "poster",
       "thesis",
       "acm",
       "ieee",
@@ -32,18 +33,31 @@ describe("TEMPLATES", () => {
     expect(article.files[0].text).toMatch(/\\end\{document\}\n$/);
     const thesis = TEMPLATES.find((t) => t.id === "thesis")!;
     expect(thesis.files.length).toBeGreaterThan(1);
+    const poster = TEMPLATES.find((t) => t.id === "poster")!;
+    expect(poster.files.map((f) => f.path)).toEqual([
+      "main.tex",
+      "scholarkit-poster.sty",
+      "references.bib",
+    ]);
+    expect(poster.files[1].text).toMatch(/\\ProvidesPackage\{scholarkit-poster\}/);
   });
 
   it("gives paper templates their class and bibliography", () => {
     const papers = TEMPLATES.filter((t) => t.requires.length > 0);
-    expect(papers.map((t) => t.id)).toEqual(["acm", "ieee", "lncs", "elsevier"]);
+    expect(papers.map((t) => t.id)).toEqual([
+      "poster",
+      "acm",
+      "ieee",
+      "lncs",
+      "elsevier",
+    ]);
     for (const t of papers) {
       const main = t.files.find((f) => f.path === "main.tex")!.text;
       expect(main.split("\n")[0].endsWith(`{${t.requires[0].file}}`)).toBe(true);
       const bib = t.files.find((f) => f.path === "references.bib")!.text;
       expect(bib).toMatch(/^@article\{knuth84,/);
     }
-    expect(papers[0].requires[2]).toEqual({ file: "zi4", package: "inconsolata" });
+    expect(papers[1].requires[2]).toEqual({ file: "zi4", package: "inconsolata" });
   });
 
   it("reads a Windows checkout's CRLF line ends as LF", () => {

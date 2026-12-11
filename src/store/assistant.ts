@@ -179,8 +179,8 @@ export function contextChips(context: PendingContext): ContextChipData[] {
   return chips;
 }
 
-/** One turn on whichever model answers now. */
-const send: SendTurn = async (messages, tools, onText, signal) => {
+/** One turn on whichever model answers now; Draft talk or poster asks with it too. */
+export const send: SendTurn = async (messages, tools, onText, signal) => {
   const { assistantSource, ai } = useSettingsStore.getState();
   const source = readAssistantSource(assistantSource, ai);
   const requestId = nextRequest++;
