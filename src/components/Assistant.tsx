@@ -132,7 +132,12 @@ export function useSource(): SourceInfo {
     label: "Scholarkit AI",
     usage:
       (plan === "plus" || plan === "pro") && usage?.assistant
-        ? { kind: "ours", plan, usedPercent: usage.assistant.usedPercent }
+        ? {
+            kind: "ours",
+            plan,
+            usedPercent: usage.assistant.usedPercent,
+            extra: usage.assistant.credits?.extra,
+          }
         : null,
     blocked: null,
   };

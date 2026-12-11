@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.0 (unreleased)
+
+- **AI credits**: the assistant and every other AI feature on our model now use one monthly budget, shown as credits: Plus has 1 a month and Pro 3. The account menu and the assistant show what is left. When they are used, **Buy credits** opens your account page: extra credits are €9 each and kept for 12 months.
+- **The assistant** answers on Mistral Large, and repeats of the same document cost less.
+- **Share** works on Plus too: a project can have up to 2 people besides you, open invites included. Pro has no limit, and the invite form says how many there are.
+
 ## 0.38.0 (2026-12-11)
 
 - **Poster template**: a new project can start as a conference poster in three columns (tikzposter), with a header in one of our colors and a QR code that opens your paper, a preprint or your site. Set the link with `\posterqr{…}`.

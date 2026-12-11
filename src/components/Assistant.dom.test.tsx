@@ -256,11 +256,11 @@ describe("the docked assistant", () => {
     useSettingsStore.setState({ assistantSource: "scholarkit" });
     const host = await render();
     await settle();
-    expect(host.textContent).toContain("12% used this month");
+    expect(host.textContent).toContain("0.8 of 1 credit left");
     await act(async () => {
       await useAssistantStore.getState().ask("Why?");
     });
-    expect(host.textContent).toContain("You've used all of this month's assistant");
+    expect(host.textContent).toContain("You've used this month's AI credits");
   });
 });
 

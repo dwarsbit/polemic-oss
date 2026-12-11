@@ -1212,7 +1212,12 @@ export interface AccountUsage {
   plan?: "free" | "plus" | "pro";
   /** The assistant on our model this month; null on Free. Left out by
    *  servers from before the assistant. */
-  assistant?: { usedPercent: number; resetsAt: string } | null;
+  assistant?: {
+    usedPercent: number;
+    resetsAt: string;
+    credits?: { perMonth: number; monthLeft: number; extra: number };
+  } | null;
+  creditsForSale?: boolean;
 }
 
 /** null when signed out, or from a server without plans. */
@@ -1410,8 +1415,10 @@ export interface ProjectInvite {
 export interface ProjectMembers {
   members: ProjectMember[];
   invites: ProjectInvite[];
-  /** For the owner: whether their plan lets them invite people (Pro). Missing: yes. */
+  /** For the owner: whether their plan lets them invite someone else. Missing: yes. */
   canInvite?: boolean;
+  /** For the owner: members and open invites, and how many the plan allows (null: no limit). */
+  people?: { count: number; limit: number | null };
 }
 
 /** The shared project as the account sees it: its role and owner. */

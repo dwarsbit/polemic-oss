@@ -59,8 +59,11 @@ export function useCopied<T = true>(): [T | null, (what: T) => void] {
 function InviteLocked({ share }: { share: Share }) {
   const account = useAccountStore((s) => s.status);
   const upgrade = useUpgrade();
+  // A plan that allows some people is Plus: the next step is Pro.
+  const counted = share.people?.people;
+  const onPlus = (counted?.limit ?? 0) > 0;
   const openPlans = () => {
-    if (upgrade) upgrade(sharingOffer());
+    if (upgrade) upgrade(sharingOffer({ plan: onPlus ? "plus" : null }));
     else if (isWeb) window.location.assign(pageAddress("/account#plan"));
     else if (account) void openUrl(pageAddress("/account#plan", account.server));
   };
@@ -72,11 +75,29 @@ function InviteLocked({ share }: { share: Share }) {
     >
       <Sparkles className="mt-px size-3 shrink-0" aria-hidden />
       <span>
-        {share.people && share.people.members.length > 0
-          ? t(
-              "The people in this project keep their access. To invite someone new, move to Pro.",
-            )
-          : t("Sharing comes with Pro. The people you invite can be on any plan.")}{" "}
+        {onPlus && counted ? (
+          <>
+            <span className="font-medium">
+              {t("{count} of {limit} people", {
+                count: counted.count,
+                limit: counted.limit ?? 0,
+              })}
+            </span>
+            {". "}
+            {t(
+              "Plus shares a project with up to {limit} people, invites included. Pro has no limit.",
+              { limit: counted.limit ?? 0 },
+            )}
+          </>
+        ) : share.people && share.people.members.length > 0 ? (
+          t(
+            "The people in this project keep their access. To invite someone new, move to Plus or Pro.",
+          )
+        ) : (
+          t(
+            "Sharing comes with Plus and Pro. The people you invite can be on any plan.",
+          )
+        )}{" "}
         <span className="font-medium">{t("See plans")}</span>
       </span>
     </button>
@@ -94,6 +115,7 @@ function InviteFields({ share }: { share: Share }) {
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const { dir } = share;
+  const counted = share.people?.people;
 
   const invite = () =>
     share.attempt(async () => {
@@ -152,6 +174,14 @@ function InviteFields({ share }: { share: Share }) {
         >
           <Check className="size-3 text-success" />
           {t("Invite sent to {sentTo}", { sentTo })}
+        </p>
+      )}
+      {counted && counted.limit !== null && counted.limit > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {t("{count} of {limit} people, invites included", {
+            count: counted.count,
+            limit: counted.limit,
+          })}
         </p>
       )}
     </div>

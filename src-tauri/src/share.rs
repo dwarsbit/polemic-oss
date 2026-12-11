@@ -565,9 +565,19 @@ pub struct ProjectInvite {
 pub struct Members {
     pub members: Vec<ProjectMember>,
     pub invites: Vec<ProjectInvite>,
-    /// For the owner: whether their plan lets them invite people (Pro). Missing from older servers.
+    /// For the owner: whether their plan lets them invite someone else. Missing from older servers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub can_invite: Option<bool>,
+    /// For the owner: members and open invites, and how many the plan allows. Missing from older servers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub people: Option<SharePeople>,
+}
+
+/// The people a project is shared with and the plan's limit; a limit of None is no limit.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct SharePeople {
+    pub count: u32,
+    pub limit: Option<u32>,
 }
 
 /// A snapshot of the project's history (contracts' `historySnapshot`):
