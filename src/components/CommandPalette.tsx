@@ -3,10 +3,12 @@ import {
   AlertTriangle,
   BookOpen,
   Camera,
+  FileArchive,
   FileCog,
   FileText,
   GitBranch,
   Link,
+  MonitorDown,
   Quote,
   Sigma,
   Superscript,
@@ -40,13 +42,19 @@ import { runPanelCommand } from "@/lib/panel-commands";
 import { fuzzyRank, type FuzzyItem } from "@/lib/fuzzy";
 import { insertWithCompletion, runEditorCommand } from "@/lib/editor-commands";
 import { insertAtCursor } from "@/lib/editor-insert";
-import { formatShortcut } from "@/lib/platform";
-import { openProjectDialog, revealBuildFolder, type FileEntry } from "@/lib/tauri";
+import { formatShortcut, isMac, isWindows } from "@/lib/platform";
+import {
+  isTauri,
+  openProjectDialog,
+  revealBuildFolder,
+  type FileEntry,
+} from "@/lib/tauri";
 import { useDialogsStore } from "@/store/dialogs";
 import { usePreviewStore } from "@/store/preview";
 import { useProjectStore } from "@/store/project";
 import { resolveVersionControl, useSettingsStore } from "@/store/settings";
-import { features } from "@/lib/target";
+import { features, isWeb } from "@/lib/target";
+import { downloadProject } from "@/lib/download-project";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
 
@@ -182,6 +190,42 @@ export function CommandPalette() {
         icon: FolderOpen,
         run: () => void revealBuildFolder(project.path),
       },
+      ...(isTauri()
+        ? [
+            {
+              id: "reveal-project",
+              title: isMac
+                ? t("Show in Finder")
+                : isWindows
+                  ? t("Show in Explorer")
+                  : t("Show in file manager"),
+              icon: FolderOpen,
+              keywords: t("reveal folder project"),
+              run: () =>
+                void import("@tauri-apps/plugin-opener")
+                  .then(({ revealItemInDir }) => revealItemInDir(project.path))
+                  .catch(() => undefined),
+            },
+          ]
+        : []),
+      ...(isWeb
+        ? [
+            {
+              id: "download-project",
+              title: t("Download project"),
+              icon: FileArchive,
+              keywords: t("zip export save"),
+              run: () => void downloadProject(),
+            },
+            {
+              id: "open-in-desktop",
+              title: t("Open in the desktop app…"),
+              icon: MonitorDown,
+              keywords: t("desktop download install"),
+              run: () => useDialogsStore.getState().setOpenInDesktopOpen(true),
+            },
+          ]
+        : []),
       {
         id: "toggle-line-comment",
         title: t("Toggle line comment"),

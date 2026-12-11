@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.1 (unreleased)
+
+- **The project's name** in the header renames the project with one click, as in Cursive and Binder. On the desktop, the folder button next to it goes back to all projects, and **Show in Finder** is in the command palette.
+- **In the browser**, the ☰ menu is gone. **About Polemic** is in the **?** menu, and **Download project** and **Open in the desktop app…** are in the command palette. Download the PDF from the preview.
+- **Settings**, **Sources**: more room under **Add source**.
+
 ## 0.37.0 (2026-12-10)
 
 - **In your browser**, Polemic has its own address: [polemic.scholarkit.app](https://polemic.scholarkit.app), with each project at polemic.scholarkit.app/projects/… instead of app.scholarkit.app/polemic/projects/…. Signing in and your account page are at account.scholarkit.app, and app.scholarkit.app lists everything you have in every app. Sign in once more after the move. After that, one sign-in covers every app.

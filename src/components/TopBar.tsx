@@ -1,16 +1,9 @@
 import { errorText } from "@/lib/error-text";
 import { cn } from "cn";
 import { useState } from "react";
-import { ChevronDown, Eye, FolderOpen, Loader2, Pencil, Play, Zap } from "lucide-react";
+import { Eye, FolderOpen, Loader2, Play, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { AccountMenu } from "@/components/AccountMenu";
 import { AskAssistantButton } from "@/components/Assistant";
@@ -18,30 +11,16 @@ import { EditorFaceToggle } from "@/components/EditorFaceToggle";
 import { PresenceAvatars } from "@/components/PresenceAvatars";
 import { ShareButton } from "@/components/ShareButton";
 import { HomeIcon } from "@/components/HomeIcon";
-import { WebAppMenu } from "@/components/WebAppMenu";
-import {
-  STOPLIGHT_WIDTH,
-  hasTrafficLights,
-  isMac,
-  isWindows,
-  modKey,
-} from "@/lib/platform";
+import { STOPLIGHT_WIDTH, hasTrafficLights, modKey } from "@/lib/platform";
 import { isTauri } from "@/lib/tauri";
 import { isWeb } from "@/lib/target";
 import { usePreviewStore } from "@/store/preview";
 import { useProjectStore } from "@/store/project";
 import { useSettingsStore } from "@/store/settings";
 import { t } from "@scholarkit/i18n";
-/** "Show in Finder" and its counterparts on the other platforms. */
-const REVEAL_LABEL = isMac
-  ? t("Show in Finder")
-  : isWindows
-    ? t("Show in Explorer")
-    : t("Show in file manager");
-
 /**
  * The persistent window header: Polemic's icon (back to the projects
- * overview) and the project menu (rename, reveal, switch) on the left, the Visual/Code switch in the center, and the
+ * overview), the project's name (a click renames it) and, on the desktop, All projects on the left, the Visual/Code switch in the center, and the
  * preview, auto-compile and Compile controls on the right, then Share
  * and the account's avatar when signed in.
  */
@@ -80,13 +59,6 @@ export function TopBar() {
     }
   }
 
-  function revealProject() {
-    if (!project) return;
-    void import("@tauri-apps/plugin-opener")
-      .then(({ revealItemInDir }) => revealItemInDir(project.path))
-      .catch(() => undefined);
-  }
-
   function switchProject() {
     void useProjectStore
       .getState()
@@ -108,82 +80,59 @@ export function TopBar() {
           .catch(() => undefined);
       }}
     >
-      <div className="flex min-w-0 items-center gap-3 pl-3">
-        <div className="flex flex-none items-center gap-1">
-          <HomeIcon onClose={project ? switchProject : undefined} />
-          {isWeb && <WebAppMenu />}
-        </div>
-        {showProjectControls && (
-          <div className="flex min-w-0 items-center gap-1.5">
-            {renaming ? (
-              <Input
-                autoFocus
-                className="h-7 w-56 text-sm"
-                value={name}
-                title={renameError ?? undefined}
-                aria-invalid={renameError !== null}
-                onChange={(e) => setName(e.target.value)}
-                onBlur={() => void commitRename()}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") void commitRename();
-                  if (e.key === "Escape") {
-                    setRenameError(null);
-                    setRenaming(false);
-                  }
-                }}
-              />
-            ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="max-w-80 gap-1.5 px-2"
-                    title={t("Project")}
-                  >
-                    <FolderOpen className="size-3.5 text-muted-foreground" />
-                    <span className="truncate">{project?.name ?? ""}</span>
-                    <ChevronDown className="size-3 text-muted-foreground" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  className="w-56"
-                  // Keep focus in the rename field instead of the trigger.
-                  onCloseAutoFocus={(e) => {
-                    if (renaming) e.preventDefault();
-                  }}
-                >
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      if (!project) return;
-                      setName(project.name);
-                      setRenameError(null);
-                      setRenaming(true);
-                    }}
-                  >
-                    <Pencil />
-                    {t("Rename project…")}
-                  </DropdownMenuItem>
-                  {isTauri() && (
-                    <DropdownMenuItem onSelect={revealProject}>
-                      <FolderOpen />
-                      {REVEAL_LABEL}
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={switchProject}>
-                    {t("Close project")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-            {renameError && (
-              <span className="truncate text-xs text-destructive" title={renameError}>
-                {renameError}
-              </span>
-            )}
-          </div>
+      <div className="flex min-w-0 items-center gap-1 pl-3">
+        <HomeIcon onClose={project ? switchProject : undefined} />
+        {project &&
+          (renaming ? (
+            <Input
+              autoFocus
+              className="h-7 w-80 max-w-[40vw] px-1.5 text-sm font-semibold"
+              value={name}
+              title={renameError ?? undefined}
+              aria-label={t("Project name")}
+              aria-invalid={renameError !== null}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={() => void commitRename()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void commitRename();
+                if (e.key === "Escape") {
+                  setRenameError(null);
+                  setRenaming(false);
+                }
+              }}
+            />
+          ) : (
+            // As in Cursive and Binder: a click on the name renames the project.
+            <button
+              type="button"
+              title={t("Rename project")}
+              onClick={() => {
+                setName(project.name);
+                setRenameError(null);
+                setRenaming(true);
+              }}
+              className="h-7 max-w-80 min-w-0 truncate rounded-md px-1.5 text-left text-sm font-semibold hover:bg-accent"
+            >
+              {project.name}
+            </button>
+          ))}
+        {project && !isWeb && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            title={t("All projects")}
+            aria-label={t("All projects")}
+            onClick={switchProject}
+          >
+            <FolderOpen />
+          </Button>
+        )}
+        {renameError && (
+          <span className="truncate text-xs text-destructive" title={renameError}>
+            {renameError}
+          </span>
         )}
       </div>
       {/* The Visual/Code switch sits in the window's center; the

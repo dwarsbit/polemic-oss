@@ -156,6 +156,10 @@ export function LeftRail({
           align="side"
           guide={{ label: t("Polemic documentation"), url: HELP_URL }}
           onShortcuts={() => useDialogsStore.getState().setShortcutsOpen(true)}
+          about={{
+            label: t("About Polemic"),
+            onSelect: () => useDialogsStore.getState().setAboutOpen(true),
+          }}
         />
       </div>
     </nav>
