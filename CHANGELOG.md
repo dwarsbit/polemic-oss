@@ -7,6 +7,7 @@
 - **The project's name** in the header renames the project with one click, as in Cursive and Binder. On the desktop, the folder button next to it goes back to all projects, and **Show in Finder** is in the command palette.
 - **In the browser**, the ☰ menu is gone. **About Polemic** is in the **?** menu, and **Download project** and **Open in the desktop app…** are in the command palette. Download the PDF from the preview.
 - **Settings**, **Sources**: more room under **Add source**.
+- **The upgrade dialog** lists Practice in Primer, our new app for practice and cards, among what Plus adds, in place of Quiz me.
 
 ## 0.37.0 (2026-12-10)
 
