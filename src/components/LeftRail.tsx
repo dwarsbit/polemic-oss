@@ -19,7 +19,7 @@ import type { LeftTab } from "@/components/Sidebar";
 import { useDialogsStore } from "@/store/dialogs";
 import { useSettingsStore } from "@/store/settings";
 import { formatShortcut } from "@/lib/platform";
-import { HELP_URL } from "@/lib/links";
+import { HELP_URL, START_URL } from "@/lib/links";
 import { HelpMenu } from "@scholarkit/account-menu";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
@@ -154,6 +154,7 @@ export function LeftRail({
         </RailButton>
         <HelpMenu
           align="side"
+          start={START_URL}
           guide={{ label: t("Polemic documentation"), url: HELP_URL }}
           onShortcuts={() => useDialogsStore.getState().setShortcutsOpen(true)}
           about={{

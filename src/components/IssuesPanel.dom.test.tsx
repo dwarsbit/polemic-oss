@@ -218,7 +218,7 @@ describe("IssuesPanel", () => {
     const host = await mount([error("Missing $ inserted.")]);
     await click(buttonNamed(host, "More about this kind of error →"));
     expect(saved.opened).toHaveBeenCalledWith(
-      "https://scholarkit.app/docs/guides/latex-errors#math",
+      "https://scholarkit.app/docs/polemic/guides/latex-errors#math",
     );
     // Nothing to link to for an error the catalog doesn't know.
     const other = await mount([

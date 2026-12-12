@@ -49,6 +49,8 @@ import { features } from "@/lib/target";
 import { t } from "@scholarkit/i18n";
 import { rich } from "@scholarkit/i18n/react";
 import { dashboardPage } from "@scholarkit/account-menu/addresses";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { START_URL } from "@/lib/links";
 
 /** Journal and conference templates share one segment with a menu, so
  *  the picker keeps the general-purpose templates up front. */
@@ -483,6 +485,26 @@ export function ProjectsView() {
               </a>
             ),
           ])}
+        </p>
+      )}
+      {/* The tutorial, for whoever has nothing here yet; the web always shows it. */}
+      {(!features.localFiles || (settings !== null && projects.length === 0)) && (
+        <p
+          className={cn(
+            "shrink-0 text-center text-xs text-muted-foreground",
+            features.localFiles ? "mt-3.5" : "mt-1.5",
+          )}
+        >
+          <a
+            href={START_URL}
+            className="underline underline-offset-2 hover:no-underline"
+            onClick={(event) => {
+              event.preventDefault();
+              void openUrl(START_URL);
+            }}
+          >
+            {t("New here? Start with the ten-minute tutorial")}
+          </a>
         </p>
       )}
 
