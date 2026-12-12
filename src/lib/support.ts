@@ -1,5 +1,5 @@
-import type { SupportMessage } from "@scholarkit/account-menu";
-import { accountSupport } from "@/lib/tauri";
+import type { FeedbackSubmission, SupportMessage } from "@scholarkit/account-menu";
+import { accountFeedback, accountSupport } from "@/lib/tauri";
 
 let opener: (() => void) | null = null;
 
@@ -23,4 +23,21 @@ export async function sendSupportMessage(message: SupportMessage): Promise<void>
   // The server's own words when it has them (too many messages); else the dialog's.
   const said = (body as { message?: unknown } | null)?.message;
   throw new Error(status !== 500 && typeof said === "string" ? said : "");
+}
+
+/** Rate your experience (POST /api/feedback) through the account's server, signed in. */
+export async function sendRating(feedback: FeedbackSubmission): Promise<void> {
+  const { status, body } = await accountFeedback("POST", "/api/feedback", feedback);
+  if (status >= 200 && status < 300) return;
+  const said = (body as { message?: unknown } | null)?.message;
+  throw new Error(status !== 500 && typeof said === "string" ? said : "");
+}
+
+/** Whether Polemic shows its "How is Polemic going so far?" card now. */
+export async function shouldAskRating(): Promise<boolean> {
+  const { status, body } = await accountFeedback(
+    "GET",
+    "/api/feedback/prompt?app=polemic",
+  );
+  return status === 200 && (body as { ask?: unknown } | null)?.ask === true;
 }

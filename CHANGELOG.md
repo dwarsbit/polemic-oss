@@ -7,6 +7,7 @@
 - **The assistant** answers on Mistral Large, and repeats of the same document cost less.
 - **Share** works on Plus too: a project can have up to 2 people besides you, open invites included. Pro has no limit, and the invite form says how many there are.
 - **Getting started**: a ten-minute tutorial for Polemic is now in our docs. Open it from the **Help** menu or from the start page. The Polemic guides moved to scholarkit.app/docs/polemic, and old links still work.
+- **Rate your experience**: tell us how Polemic is working for you, as Bad, Good or Great, with a message if you like. Pick **Rate your experience…** in the **Help** menu on the left rail any time. After a week of use, Polemic also asks now and then in a small card in the corner, at most every three months. Signed in to Scholarkit only.
 
 ## 0.38.0 (2026-12-11)
 

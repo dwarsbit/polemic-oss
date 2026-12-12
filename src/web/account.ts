@@ -91,6 +91,36 @@ async function memory(args: Record<string, unknown>): Promise<LookupAnswer> {
 }
 
 /** A message to support, sent with the session; answers the status as the desktop command does. */
+async function feedback(args: Record<string, unknown>): Promise<LookupAnswer> {
+  const method = String(args.method ?? "GET");
+  const path = String(args.path ?? "");
+  const route = path.split("?")[0];
+  if (
+    !(method === "POST" && path === "/api/feedback") &&
+    !(method === "GET" && route === "/api/feedback/prompt")
+  )
+    throw new Error("Only ratings go through here.");
+  const json = typeof args.json === "string" ? args.json : null;
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: "same-origin",
+      headers: json === null ? undefined : { "content-type": "application/json" },
+      body: json ?? undefined,
+    });
+  } catch {
+    throw new ServerError(0, "unreachable", t("Could not reach Polemic."));
+  }
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    // Not JSON: a proxy's page.
+  }
+  return { status: response.status, body };
+}
+
 async function support(args: Record<string, unknown>): Promise<LookupAnswer> {
   let response: Response;
   try {
@@ -122,6 +152,7 @@ export const accountCommands = {
   account_usage: usage,
   account_lookup: lookup,
   account_memory: memory,
+  account_feedback: feedback,
   account_support: support,
   account_sign_out: signOut,
 };

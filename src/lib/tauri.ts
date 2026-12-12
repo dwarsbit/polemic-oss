@@ -1236,6 +1236,19 @@ export function accountSupport(json: string): Promise<LookupAnswer> {
   return invoke<LookupAnswer>("account_support", { json });
 }
 
+/** Rate your experience through the account's server, signed in: a rating, or whether to ask. */
+export function accountFeedback(
+  method: "GET" | "POST",
+  path: string,
+  json?: unknown,
+): Promise<LookupAnswer> {
+  return invoke<LookupAnswer>("account_feedback", {
+    method,
+    path,
+    json: json === undefined ? null : JSON.stringify(json),
+  });
+}
+
 /** GET an /api/lookup/ path through the account's server, signed in. */
 export function accountLookup(path: string): Promise<LookupAnswer> {
   return invoke<LookupAnswer>("account_lookup", { path });

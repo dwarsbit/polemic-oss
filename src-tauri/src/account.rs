@@ -636,6 +636,17 @@ pub fn memory_request(method: &str, path: &str) -> Result<reqwest::Method, Strin
     }
 }
 
+/// Whether `method` and `path` are a rating of the app or the question whether to ask for
+/// one: the only requests `account_feedback` sends.
+pub fn feedback_request(method: &str, path: &str) -> Result<reqwest::Method, String> {
+    let route = path.split('?').next().unwrap_or("");
+    match (method, route) {
+        ("POST", "/api/feedback") if !path.contains('?') => Ok(reqwest::Method::POST),
+        ("GET", "/api/feedback/prompt") if !path.contains('#') => Ok(reqwest::Method::GET),
+        _ => Err("Only ratings go through here.".into()),
+    }
+}
+
 /// One request of the assistant's memory for the signed-in user: its settings, its notes,
 /// a note the assistant keeps, clearing it. Answers the status and the JSON body, as
 /// `lookup_with` does. Signed out, a 401.
@@ -647,6 +658,30 @@ pub async fn memory_with(
     json: Option<String>,
 ) -> Result<serde_json::Value, String> {
     let method = memory_request(method, path)?;
+    signed_in_with(server, store, method, path, json).await
+}
+
+/// Rate your experience for the signed-in user: a rating, or whether the app asks for one.
+/// Answers the status and the JSON body, as `lookup_with` does. Signed out, a 401.
+pub async fn feedback_with(
+    server: &str,
+    store: &impl Store,
+    method: &str,
+    path: &str,
+    json: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let method = feedback_request(method, path)?;
+    signed_in_with(server, store, method, path, json).await
+}
+
+/// A request with the account's token, its path already checked.
+async fn signed_in_with(
+    server: &str,
+    store: &impl Store,
+    method: reqwest::Method,
+    path: &str,
+    json: Option<String>,
+) -> Result<serde_json::Value, String> {
     let Some(token) = token_with(server, store) else {
         return Ok(serde_json::json!({
             "status": 401,
@@ -767,6 +802,18 @@ pub async fn account_memory(
     memory_with(&server, &STORE, &method, &path, json).await
 }
 
+/// Rate your experience through the account's server.
+#[tauri::command]
+pub async fn account_feedback(
+    app: tauri::AppHandle,
+    method: String,
+    path: String,
+    json: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let server = server_of(&app)?;
+    feedback_with(&server, &STORE, &method, &path, json).await
+}
+
 /// A message to support through the account's server.
 #[tauri::command]
 pub async fn account_support(
@@ -851,6 +898,17 @@ mod tests {
         assert!(memory_request("GET", "/api/assistant/memory/../../me").is_err());
         assert!(memory_request("GET", "/api/usage").is_err());
         assert!(memory_request("PATCH", "/api/assistant/memory").is_err());
+    }
+
+    #[test]
+    fn feedback_requests_reach_only_feedback() {
+        assert!(feedback_request("POST", "/api/feedback").is_ok());
+        assert!(feedback_request("GET", "/api/feedback/prompt?app=polemic").is_ok());
+        assert!(feedback_request("GET", "/api/feedback").is_err());
+        assert!(feedback_request("POST", "/api/feedback?x=1").is_err());
+        assert!(feedback_request("POST", "/api/feedback/prompt").is_err());
+        assert!(feedback_request("GET", "/api/feedback/../me").is_err());
+        assert!(feedback_request("DELETE", "/api/feedback").is_err());
     }
 
     #[test]

@@ -87,6 +87,8 @@
    primary-tint (93.5%) is the text selection. The comments name the
    Tailwind step or brand color each value is. */
 :root {
+  /* "How is Polemic going so far?" sits above the status bar. */
+  --feedback-card-bottom: 36px;
   --background: oklch(1 0 0);
   --foreground: oklch(14.5% 0.008 326); /* mauve-950 */
   --card: oklch(1 0 0);
