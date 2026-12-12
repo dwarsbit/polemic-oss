@@ -490,7 +490,7 @@ pub struct ReviewLink {
 /// (api.scholarkit.app hands out account.scholarkit.app/r/…), on any other server its own.
 fn review_origin(server: &url::Url) -> url::Origin {
     const HOSTS: [&str; 9] = [
-        "app", "account", "api", "mcp", "polemic", "cursive", "binder", "outline", "mumble",
+        "app", "account", "api", "mcp", "polemic", "cursive", "binder", "waypoint", "rapport",
     ];
     let account = server
         .host_str()
