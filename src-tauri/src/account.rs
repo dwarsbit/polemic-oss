@@ -636,12 +636,14 @@ pub fn memory_request(method: &str, path: &str) -> Result<reqwest::Method, Strin
     }
 }
 
-/// Whether `method` and `path` are a rating of the app or the question whether to ask for
-/// one: the only requests `account_feedback` sends.
+/// Whether `method` and `path` are a rating of the app, the question whether to ask for one,
+/// or the note that the account took Polemic's first real step: the only requests
+/// `account_feedback` sends.
 pub fn feedback_request(method: &str, path: &str) -> Result<reqwest::Method, String> {
     let route = path.split('?').next().unwrap_or("");
     match (method, route) {
         ("POST", "/api/feedback") if !path.contains('?') => Ok(reqwest::Method::POST),
+        ("POST", "/api/activation") if !path.contains('?') => Ok(reqwest::Method::POST),
         ("GET", "/api/feedback/prompt") if !path.contains('#') => Ok(reqwest::Method::GET),
         _ => Err("Only ratings go through here.".into()),
     }
@@ -907,6 +909,9 @@ mod tests {
         assert!(feedback_request("GET", "/api/feedback").is_err());
         assert!(feedback_request("POST", "/api/feedback?x=1").is_err());
         assert!(feedback_request("POST", "/api/feedback/prompt").is_err());
+        assert!(feedback_request("POST", "/api/activation").is_ok());
+        assert!(feedback_request("GET", "/api/activation").is_err());
+        assert!(feedback_request("POST", "/api/activation?x=1").is_err());
         assert!(feedback_request("GET", "/api/feedback/../me").is_err());
         assert!(feedback_request("DELETE", "/api/feedback").is_err());
     }

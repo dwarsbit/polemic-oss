@@ -1,3 +1,4 @@
+import { compiled, projectOpened } from "@/lib/activation";
 import { errorText } from "@/lib/error-text";
 import { create } from "zustand";
 import {
@@ -99,6 +100,7 @@ export const usePreviewStore = create<PreviewState>((set) => ({
     set((state) => ({ scrollTarget: target, scrollVersion: state.scrollVersion + 1 })),
   resetForProject: () => {
     compileGeneration++;
+    projectOpened();
     void cancelCompile().catch(() => {});
     set({
       status: "idle",
@@ -168,6 +170,7 @@ async function runCompile(
           error: null,
           errorKind: null,
         });
+        compiled();
       } catch (e) {
         if (generation !== compileGeneration) return;
         set({

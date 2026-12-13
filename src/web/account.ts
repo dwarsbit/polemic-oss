@@ -97,6 +97,7 @@ async function feedback(args: Record<string, unknown>): Promise<LookupAnswer> {
   const route = path.split("?")[0];
   if (
     !(method === "POST" && path === "/api/feedback") &&
+    !(method === "POST" && path === "/api/activation") &&
     !(method === "GET" && route === "/api/feedback/prompt")
   )
     throw new Error("Only ratings go through here.");
