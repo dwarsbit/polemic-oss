@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.39.0 (unreleased)
+## 0.39.0 (2026-12-13)
 
 - **New names**: Outline, our study planner, is now called Waypoint, and Mumble is now Rapport.
 - **AI credits**: the assistant and every other AI feature on our model now use one monthly budget, shown as credits: Plus has 1 a month and Pro 3. The account menu and the assistant show what is left. When they are used, **Buy credits** opens your account page: extra credits are €9 each and kept for 12 months.
