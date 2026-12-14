@@ -15,11 +15,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { sortTreeByDocumentOrder } from "@/lib/doc-structure";
-import { gitIgnored, gitStatus, isTauri, type FileEntry } from "@/lib/tauri";
-import { showNativeContextMenu } from "@/lib/native-menu";
+import { gitIgnored, gitStatus, type FileEntry } from "@/lib/tauri";
 import { resolveVersionControl, useSettingsStore } from "@/store/settings";
 import { useProjectStore } from "@/store/project";
 import { t } from "@scholarkit/i18n";
+import { openContextMenu } from "@scholarkit/menu";
 import { isExtractPath } from "@scholarkit/search/extract";
 import { rich } from "@scholarkit/i18n/react";
 
@@ -165,24 +165,13 @@ export function FilesPanel() {
       />
       <div
         className="flex-1 overflow-y-auto p-1.5"
-        onContextMenu={(event) => {
-          // Empty area: create at the project root (row handlers stop
-          // propagation before this fires).
-          if (!isTauri()) return;
-          event.preventDefault();
-          void showNativeContextMenu([
-            {
-              id: "new-file",
-              text: t("New File"),
-              action: () => openDialog("newFile"),
-            },
-            {
-              id: "new-folder",
-              text: t("New Folder"),
-              action: () => openDialog("newFolder"),
-            },
-          ]);
-        }}
+        onContextMenu={(event) =>
+          // Empty area: create at the project root (rows open their own menu first).
+          openContextMenu(event, [
+            { label: t("New file…"), onSelect: () => openDialog("newFile") },
+            { label: t("New folder…"), onSelect: () => openDialog("newFolder") },
+          ])
+        }
       >
         {files.length === 0 ? (
           <p className="px-2 py-1 text-xs text-muted-foreground">{t("No files yet")}</p>

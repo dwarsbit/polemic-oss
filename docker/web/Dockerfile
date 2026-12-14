@@ -20,6 +20,7 @@ COPY packages/words/package.json packages/words/
 COPY packages/updates/package.json packages/updates/
 COPY packages/account-menu/package.json packages/account-menu/
 COPY packages/settings/package.json packages/settings/
+COPY packages/menu/package.json packages/menu/
 COPY packages/monitoring/package.json packages/monitoring/
 COPY packages/collab/package.json packages/collab/
 COPY packages/assistant/package.json packages/assistant/
@@ -31,6 +32,7 @@ COPY packages/words packages/words
 COPY packages/updates packages/updates
 COPY packages/account-menu packages/account-menu
 COPY packages/settings packages/settings
+COPY packages/menu packages/menu
 COPY packages/monitoring packages/monitoring
 COPY packages/collab packages/collab
 COPY packages/assistant packages/assistant

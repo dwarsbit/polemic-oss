@@ -37,7 +37,6 @@ import { insertAtCursor } from "@/lib/editor-insert";
 import { applyEditsInView } from "@/lib/editor-edits";
 import { fuzzyMatch } from "@/lib/fuzzy";
 import { invalidateGitState } from "@/lib/query-client";
-import { showNativeContextMenu } from "@/lib/native-menu";
 import {
   createProjectEntry,
   readProjectFile,
@@ -50,6 +49,7 @@ import { useProjectStore } from "@/store/project";
 import { useUiStore } from "@/store/ui";
 import { cn } from "cn";
 import { t, tn } from "@scholarkit/i18n";
+import { openContextMenu } from "@scholarkit/menu";
 
 interface BibRow {
   entry: BibEntry;
@@ -536,19 +536,26 @@ export function BibliographyPanel() {
                 title={row.title || row.entry.key}
                 onClick={() => goTo(row.file, row.entry.line)}
                 onDoubleClick={() => insertCitation(row.entry.key, citeCommands[0])}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  void showNativeContextMenu([
+                onContextMenu={(event) =>
+                  openContextMenu(event, [
                     ...citeCommands.map((command) => ({
-                      id: `insert-${command}`,
-                      text: t("Insert \\{command}{{key}}", {
+                      label: t("Insert \\{command}{{key}}", {
                         command,
                         key: row.entry.key,
                       }),
-                      action: () => insertCitation(row.entry.key, command),
+                      onSelect: () => insertCitation(row.entry.key, command),
                     })),
-                  ]);
-                }}
+                    "separator",
+                    {
+                      label: t("Go to entry"),
+                      onSelect: () => goTo(row.file, row.entry.line),
+                    },
+                    {
+                      label: t("Copy key"),
+                      onSelect: () => void navigator.clipboard.writeText(row.entry.key),
+                    },
+                  ])
+                }
               >
                 <span className="font-mono text-xs">{row.entry.key}</span>
                 {row.title.length > 0 && (

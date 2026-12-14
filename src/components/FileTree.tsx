@@ -1,11 +1,11 @@
 import { BookMarked, FileText, Folder, Pencil, Star, Trash2 } from "lucide-react";
 import type { FileEntry } from "@/lib/tauri";
-import { isTauri } from "@/lib/tauri";
+import { isTauri, readAsset } from "@/lib/tauri";
 import { startAssetDrag, wasDragged } from "@/lib/editor-drag";
-import { showNativeContextMenu, type NativeMenuEntry } from "@/lib/native-menu";
 import { cn } from "@/lib/utils";
 import { useProjectStore } from "@/store/project";
 import { t } from "@scholarkit/i18n";
+import { openContextMenu, type MenuItem } from "@scholarkit/menu";
 
 export type FileStatus = "added" | "changed" | "ignored";
 
@@ -14,6 +14,19 @@ const STATUS_CLASS: Record<FileStatus, string> = {
   changed: "text-info",
   ignored: "text-warning",
 };
+
+/** Saves one project file through the browser. */
+async function download(path: string) {
+  const project = useProjectStore.getState().project;
+  if (!project) return;
+  const bytes = await readAsset(project.path, path);
+  const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>]));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = path.split("/").pop() ?? path;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
 
 /** The parent folder path of a file, or null when it is at the root. */
 function parentDirOf(path: string): string | null {
@@ -48,30 +61,33 @@ export function FileTree({
   const mainFile = useProjectStore((s) => s.mainFile);
   const openFile = useProjectStore((s) => s.openFile);
 
-  // OS-native right-click menu: new file(s) in the target folder, then
-  // rename/delete for a specific entry. In the browser the hover buttons
-  // on the rows remain the UI.
+  // The right-click menu: new files in the row's folder, then what the row's buttons do.
   function openMenu(event: React.MouseEvent, entry: FileEntry) {
-    if (!isTauri()) return;
-    event.preventDefault();
-    event.stopPropagation();
     const dir = entry.isDir ? entry.path : parentDirOf(entry.path);
-    const items: NativeMenuEntry[] = [
-      { id: "new-file", text: t("New File"), action: () => onNewFile(dir) },
-    ];
-    if (entry.isDir) {
-      items.push({
-        id: "new-folder",
-        text: t("New Folder"),
-        action: () => onNewFolder(dir),
-      });
-    }
-    items.push(
+    const items: MenuItem[] = [
+      { label: t("New file…"), onSelect: () => onNewFile(dir) },
+      { label: t("New folder…"), onSelect: () => onNewFolder(dir) },
       "separator",
-      { id: "rename", text: t("Rename"), action: () => onRename(entry) },
-      { id: "delete", text: t("Delete"), action: () => onDelete(entry) },
-    );
-    void showNativeContextMenu(items);
+    ];
+    if (!entry.isDir) {
+      if (entry.path.endsWith(".tex")) {
+        items.push({
+          label: t("Set as main file"),
+          disabled: mainFile === entry.path,
+          onSelect: () => onSetMain(entry),
+        });
+      }
+      // The desktop app keeps its files in a folder on the computer already.
+      if (!isTauri()) {
+        items.push({ label: t("Download"), onSelect: () => void download(entry.path) });
+      }
+    }
+    items.push({ label: t("Rename…"), onSelect: () => onRename(entry) }, "separator", {
+      label: t("Delete…"),
+      destructive: true,
+      onSelect: () => onDelete(entry),
+    });
+    openContextMenu(event, items);
   }
 
   return (

@@ -44,7 +44,6 @@ import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { VisualTable } from "@/components/VisualTable";
 import { tableIn } from "@/lib/table-float";
-import { showNativeContextMenu, type NativeMenuEntry } from "@/lib/native-menu";
 import { runPanelCommand } from "@/lib/panel-commands";
 import { readAsset, readProjectFile, type FileEntry } from "@/lib/tauri";
 import { useEditorStore } from "@/store/editor";
@@ -52,6 +51,7 @@ import { useProjectStore } from "@/store/project";
 import { useUiStore } from "@/store/ui";
 import { renderMathHtml, splitMathSrc } from "./math-render";
 import { t } from "@scholarkit/i18n";
+import { openContextMenu, showMenu, type MenuItem } from "@scholarkit/menu";
 
 // ---------------------------------------------------------------------------
 // Generic editable-raw node view
@@ -67,7 +67,7 @@ interface RawViewSpec {
   /** Preview element; defaults to the raw-source look. */
   preview?: (src: string) => HTMLElement;
   /** A context menu for the node, or null for the native default. */
-  contextMenu?: (src: string) => NativeMenuEntry[] | null;
+  contextMenu?: (src: string) => MenuItem[] | null;
   /** Cmd/Ctrl+click on the preview, with the clicked offset into the
    *  source when known; true when handled. */
   modClick?: (src: string, offset: number | null) => boolean;
@@ -128,9 +128,7 @@ class EditableRawView implements NodeView {
       this.dom.addEventListener("contextmenu", (event) => {
         const items = spec.contextMenu?.(this.node.attrs.src);
         if (items === null || items === undefined || items.length === 0) return;
-        event.preventDefault();
-        event.stopPropagation();
-        void showNativeContextMenu(items);
+        openContextMenu(event, items, { text: true });
       });
     }
   }
@@ -1268,7 +1266,7 @@ class PillView extends EditableRawView {
     node: PMNode,
     getPos: () => number | undefined,
     className: string,
-    contextMenu: ((src: string) => NativeMenuEntry[] | null) | undefined,
+    contextMenu: ((src: string) => MenuItem[] | null) | undefined,
     status: (editor: Editor, src: string) => PillStatus | null,
   ) {
     super(editor, node, getPos, {
@@ -1316,7 +1314,7 @@ class PillView extends EditableRawView {
  */
 function pillNodeView(
   className: string,
-  contextMenu: ((src: string) => NativeMenuEntry[] | null) | undefined,
+  contextMenu: ((src: string) => MenuItem[] | null) | undefined,
   status: (editor: Editor, src: string) => PillStatus | null,
 ): (props: NodeViewRendererProps) => NodeView {
   return ({ editor, node, getPos }: NodeViewRendererProps) =>
@@ -1388,12 +1386,11 @@ async function jumpToLabel(name: string): Promise<void> {
 }
 
 /** A citation's context menu: reveal it in the Bibliography panel. */
-function citeMenu(src: string): NativeMenuEntry[] | null {
+function citeMenu(src: string): MenuItem[] | null {
   return [
     {
-      id: "show-in-bibliography",
-      text: t("Show in Bibliography"),
-      action: () => {
+      label: t("Show in bibliography"),
+      onSelect: () => {
         const key = commandKeys(src).split(",")[0]?.trim() ?? "";
         useUiStore.getState().setBibliographySearch(key);
         runPanelCommand("show-bibliography");
@@ -1403,12 +1400,11 @@ function citeMenu(src: string): NativeMenuEntry[] | null {
 }
 
 /** A reference's context menu: jump to the \label it points at. */
-function refMenu(src: string): NativeMenuEntry[] | null {
+function refMenu(src: string): MenuItem[] | null {
   return [
     {
-      id: "jump-to-definition",
-      text: t("Jump to definition"),
-      action: () => void jumpToLabel(commandKeys(src)),
+      label: t("Jump to definition"),
+      onSelect: () => void jumpToLabel(commandKeys(src)),
     },
   ];
 }
@@ -1521,20 +1517,20 @@ class HeadingView implements NodeView {
       event.preventDefault();
       event.stopPropagation();
       const current = this.node.attrs.cmd;
-      const items: NativeMenuEntry[] = [
+      const items: MenuItem[] = [
         ...HEADING_KINDS.map((kind) => ({
-          id: kind.cmd,
-          text: `${kind.label}${kind.cmd === current ? " (current)" : ""}`,
-          action: () => setHeadingKind(this.editor, kind),
+          label: kind.label,
+          checked: kind.cmd === current,
+          onSelect: () => setHeadingKind(this.editor, kind),
         })),
         "separator" as const,
         {
-          id: "body-text",
-          text: t("Body text"),
-          action: () => setHeadingKind(this.editor, null),
+          label: t("Body text"),
+          onSelect: () => setHeadingKind(this.editor, null),
         },
       ];
-      void showNativeContextMenu(items);
+      const box = chip.getBoundingClientRect();
+      showMenu({ x: box.left, y: box.bottom + 2, entries: items });
     });
     return chip;
   }

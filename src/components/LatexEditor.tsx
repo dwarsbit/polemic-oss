@@ -35,7 +35,6 @@ import {
   openCommentDialog,
   setAddCommentAtCursorHandler,
 } from "@/lib/editor-comments";
-import { showNativeContextMenu } from "@/lib/native-menu";
 import { labelLine, refAt } from "@/lib/label-refs";
 import { includeAt } from "@/lib/doc-structure";
 import { openIncludeTarget } from "@/lib/include-nav";
@@ -145,6 +144,7 @@ import { useProjectStore } from "@/store/project";
 import { useSuggestStore } from "@/store/suggest";
 import { suggestionAuthor, useCloudCompile } from "@/store/settings";
 import { t } from "@scholarkit/i18n";
+import { editEntries, openContextMenu } from "@scholarkit/menu";
 
 interface SpellPopover {
   issue: WritingIssue;
@@ -773,72 +773,61 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
               const hit = misspelledWordAt(view, pos);
               const grammarHit = hit === null ? grammarIssueAt(view, pos) : null;
               if (!hit && !grammarHit) {
-                if (!isTauri()) return false;
-                event.preventDefault();
-                void showNativeContextMenu([
-                  {
-                    id: "add-comment",
-                    text: t("Add comment"),
-                    action: addCommentAtCursor,
-                  },
-                  {
-                    id: "add-file-comment",
-                    text: t("Comment on File"),
-                    action: () => {
-                      const file = useProjectStore.getState().activeFile;
-                      if (file !== null) {
-                        openCommentDialog({ kind: "new", file, anchor: null });
-                      }
+                return openContextMenu(
+                  event,
+                  [
+                    ...editEntries(event.target),
+                    "separator",
+                    { label: t("Add comment"), onSelect: addCommentAtCursor },
+                    {
+                      label: t("Comment on file"),
+                      onSelect: () => {
+                        const file = useProjectStore.getState().activeFile;
+                        if (file !== null) {
+                          openCommentDialog({ kind: "new", file, anchor: null });
+                        }
+                      },
                     },
-                  },
-                  {
-                    id: "ask-assistant",
-                    text: view.state.selection.main.empty
-                      ? t("Ask the assistant")
-                      : t("Ask the assistant about the selection"),
-                    action: () => askAboutSelection(),
-                  },
-                  {
-                    id: "toggle-line-comment",
-                    text: t("Toggle Line Comment"),
-                    action: () => {
-                      view.focus();
-                      toggleComment(view);
+                    {
+                      label: view.state.selection.main.empty
+                        ? t("Ask the assistant")
+                        : t("Ask the assistant about the selection"),
+                      onSelect: () => askAboutSelection(),
                     },
-                  },
-                  "separator",
-                  ...(hasTableAt(view, pos)
-                    ? [
-                        {
-                          id: "edit-table",
-                          text: t("Edit Table…"),
-                          action: () => void editTableAt(view, pos),
-                        },
-                      ]
-                    : []),
-                  {
-                    id: "insert-table",
-                    text: t("Insert Table…"),
-                    action: () => useDialogsStore.getState().setTableDialogOpen(true),
-                  },
-                  {
-                    id: "wrap-figure",
-                    text: t("Wrap in Figure"),
-                    action: () => wrapFigure(),
-                  },
-                  {
-                    id: "insert-tikz",
-                    text: t("Insert TikZ Picture"),
-                    action: () => insertTikzSnippet("scaffold"),
-                  },
-                  {
-                    id: "packages",
-                    text: t("Packages…"),
-                    action: () =>
-                      useDialogsStore.getState().setPackagesDialogOpen(true),
-                  },
-                ]);
-                return true;
+                    {
+                      label: t("Toggle line comment"),
+                      onSelect: () => {
+                        view.focus();
+                        toggleComment(view);
+                      },
+                    },
+                    "separator",
+                    ...(hasTableAt(view, pos)
+                      ? [
+                          {
+                            label: t("Edit table…"),
+                            onSelect: () => void editTableAt(view, pos),
+                          },
+                        ]
+                      : []),
+                    {
+                      label: t("Insert table…"),
+                      onSelect: () =>
+                        useDialogsStore.getState().setTableDialogOpen(true),
+                    },
+                    { label: t("Wrap in figure"), onSelect: () => wrapFigure() },
+                    {
+                      label: t("Insert TikZ picture"),
+                      onSelect: () => insertTikzSnippet("scaffold"),
+                    },
+                    {
+                      label: t("Packages…"),
+                      onSelect: () =>
+                        useDialogsStore.getState().setPackagesDialogOpen(true),
+                    },
+                  ],
+                  { text: true },
+                );
               }
               event.preventDefault();
               popoverRef.current?.({

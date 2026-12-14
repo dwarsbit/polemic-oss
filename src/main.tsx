@@ -6,6 +6,7 @@ import { startMonitoring } from "@/lib/monitoring";
 import { hasTrafficLights } from "@/lib/platform";
 import { isWeb } from "@/lib/target";
 import "./index.css";
+import { ContextMenuHost } from "@scholarkit/menu";
 
 // After a deploy, an open page can ask for a code file that only the other version has. Reload
 // once to get the version now served, instead of leaving part of the page blank. Not again
@@ -62,7 +63,13 @@ async function start() {
     // The browser build shows nothing until it knows who is signed in:
     // signed out goes to the sign-in page.
     const { startWeb } = await import("./web/start");
-    await startWeb(root, <App />);
+    await startWeb(
+      root,
+      <>
+        <App />
+        <ContextMenuHost />
+      </>,
+    );
     return;
   }
   void translateMenus();
@@ -74,6 +81,7 @@ async function start() {
   root.render(
     <React.StrictMode>
       <App />
+      <ContextMenuHost />
     </React.StrictMode>,
   );
 }

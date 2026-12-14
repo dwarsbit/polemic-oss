@@ -36,7 +36,6 @@ import {
   isCheckableRef,
   resolveGraphicsRef,
 } from "@/lib/graphics-refs";
-import { showNativeContextMenu } from "@/lib/native-menu";
 import {
   importAssets,
   pickImportFiles,
@@ -51,6 +50,7 @@ import { useEditorStore } from "@/store/editor";
 import { useProjectStore } from "@/store/project";
 import { cn } from "cn";
 import { t, tn } from "@scholarkit/i18n";
+import { openContextMenu } from "@scholarkit/menu";
 
 /** An \includegraphics path no project file matches. */
 interface MissingRef {
@@ -382,18 +382,14 @@ export function AssetsPanel() {
                   }}
                   onDoubleClick={() => insert(path)}
                   onPointerDown={(event) => startAssetDrag(path, event)}
-                  onContextMenu={(event) => {
-                    event.preventDefault();
-                    void showNativeContextMenu([
+                  onContextMenu={(event) =>
+                    openContextMenu(event, [
+                      { label: t("Insert"), onSelect: () => insert(path) },
+                      "separator",
                       {
-                        id: "insert",
-                        text: t("Insert"),
-                        action: () => insert(path),
-                      },
-                      {
-                        id: "delete",
-                        text: t("Delete"),
-                        action: () => {
+                        label: t("Delete…"),
+                        destructive: true,
+                        onSelect: () => {
                           void (async () => {
                             const confirmed = await ask(
                               t("Move {path} to the trash?", { path }),
@@ -408,8 +404,8 @@ export function AssetsPanel() {
                           })().catch(setImportError);
                         },
                       },
-                    ]);
-                  }}
+                    ])
+                  }
                 >
                   <div className="flex aspect-video items-center justify-center overflow-hidden rounded-md bg-muted">
                     <AssetThumb path={path} kind={kind} />

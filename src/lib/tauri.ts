@@ -585,15 +585,6 @@ export function setCompileProvider(provider: CompileProvider): Promise<Settings>
   return invoke<Settings>("set_compile_provider", { provider });
 }
 
-/** A native context menu entry, shown by the show_context_menu command. */
-export type ContextMenuSpec =
-  { kind: "item"; id: string; text: string } | { kind: "separator" };
-
-/** Pop up the OS-native context menu at the cursor (blocks until dismissed). */
-export function showContextMenu(items: ContextMenuSpec[]): Promise<void> {
-  return invoke<void>("show_context_menu", { items });
-}
-
 export function listComments(projectDir: string): Promise<Comment[]> {
   return invoke<Comment[]>("list_comments", { projectDir });
 }

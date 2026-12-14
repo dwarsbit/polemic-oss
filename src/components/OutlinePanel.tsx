@@ -10,7 +10,6 @@ import { ChevronRight, X } from "lucide-react";
 import { SectionHeader } from "@/components/SectionHeader";
 import { useDocumentOrder } from "@/hooks/useDocumentOrder";
 import type { SourceEdit } from "@/lib/label-index";
-import { showNativeContextMenu, type NativeMenuEntry } from "@/lib/native-menu";
 import { parseOutline, type OutlineEntry } from "@/lib/outline";
 import { extractIncludes, resolveIncludePath, texPathsOf } from "@/lib/doc-structure";
 import {
@@ -37,6 +36,7 @@ import { useEditorStore } from "@/store/editor";
 import { useProjectStore } from "@/store/project";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
+import { openContextMenu } from "@scholarkit/menu";
 
 interface FileOutline {
   file: string;
@@ -515,16 +515,21 @@ export function OutlinePanel() {
     };
   }
 
-  function showStructureMenu(file: string, entry: OutlineEntry) {
+  function showStructureMenu(
+    event: React.MouseEvent,
+    file: string,
+    entry: OutlineEntry,
+  ) {
     const actions = structureActions(file, entry);
-    const items: NativeMenuEntry[] = [
-      { id: "up", text: t("Move Up"), action: actions.up },
-      { id: "down", text: t("Move Down"), action: actions.down },
+    openContextMenu(event, [
+      { label: t("Go to heading"), onSelect: () => goTo(file, entry.line) },
       "separator",
-      { id: "promote", text: t("Promote"), action: actions.promote },
-      { id: "demote", text: t("Demote"), action: actions.demote },
-    ];
-    void showNativeContextMenu(items);
+      { label: t("Move up"), onSelect: actions.up },
+      { label: t("Move down"), onSelect: actions.down },
+      "separator",
+      { label: t("Promote"), onSelect: actions.promote },
+      { label: t("Demote"), onSelect: actions.demote },
+    ]);
   }
 
   function goTo(file: string, line: number) {
@@ -556,10 +561,7 @@ export function OutlinePanel() {
           data-file={file}
           data-line={node.entry.line}
           onPointerDown={(event) => startSectionDrag(event, file, node.entry)}
-          onContextMenu={(event) => {
-            event.preventDefault();
-            showStructureMenu(file, node.entry);
-          }}
+          onContextMenu={(event) => showStructureMenu(event, file, node.entry)}
         >
           {drop !== null && (
             <span

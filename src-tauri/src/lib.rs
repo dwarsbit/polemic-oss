@@ -2896,50 +2896,10 @@ fn build_app_menu(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let id = event.id().as_ref();
         if let Some((_, event_name)) = MENU_EVENTS.iter().find(|(item, _)| *item == id) {
             let _ = app.emit(event_name, ());
-        } else if let Some(action) = id.strip_prefix("ctx/") {
-            // Context menu items (show_context_menu) carry a "ctx/"
-            // prefix; forward the selection to the frontend.
-            let _ = app.emit("menu://context", action);
         }
     });
 
     Ok(())
-}
-
-/// An entry of a native context menu, as sent by the frontend.
-#[derive(Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-enum ContextMenuItem {
-    Separator,
-    Item { id: String, text: String },
-}
-
-/// Pop up the OS-native context menu at the cursor with the given
-/// items. Blocks until the menu is dismissed; the picked item (if any)
-/// arrives in the frontend as a `menu://context` event, like the app
-/// menu items.
-#[tauri::command]
-fn show_context_menu(
-    app: tauri::AppHandle,
-    window: tauri::Window,
-    items: Vec<ContextMenuItem>,
-) -> Result<(), String> {
-    use tauri::menu::{ContextMenu, MenuBuilder, MenuItem};
-
-    let mut builder = MenuBuilder::new(&app);
-    for item in items {
-        match item {
-            ContextMenuItem::Separator => builder = builder.separator(),
-            ContextMenuItem::Item { id, text } => {
-                let menu_item =
-                    MenuItem::with_id(&app, format!("ctx/{id}"), text, true, Option::<&str>::None)
-                        .map_err(|e| e.to_string())?;
-                builder = builder.item(&menu_item);
-            }
-        }
-    }
-    let menu = builder.build().map_err(|e| e.to_string())?;
-    menu.popup(window).map_err(|e| e.to_string())
 }
 
 /// The main window is created programmatically so the macOS traffic
@@ -3188,7 +3148,6 @@ pub fn run() {
             git_ignored,
             set_version_control,
             reveal_build_folder,
-            show_context_menu,
             list_comments,
             save_comments,
             ai::ai_agent_turn,

@@ -3,6 +3,8 @@
 ## 0.40.0 (unreleased)
 
 - **Drawings**: the start page shows a drawing in Polemic's color while you have no projects yet, in light and dark mode.
+- **Right-click in text**: fields and the editor show our own menu, with Cut, Copy, Paste and Select all, in the browser and the desktop app. Shift+right-click shows your browser's menu, with its spelling suggestions.
+- **Right-click menus in the browser**: files, folders, outline headings, assets and bibliography entries now have their right-click menu in the browser too, the same menu as in the desktop app. Files add **Download** in the browser, and bibliography entries add **Copy key**. A long press opens the menu on a touch screen.
 
 ## 0.39.0 (2026-12-13)
 
