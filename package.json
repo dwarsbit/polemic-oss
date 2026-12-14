@@ -43,6 +43,7 @@
     "@scholarkit/assistant": "workspace:*",
     "@scholarkit/collab": "workspace:*",
     "@scholarkit/i18n": "workspace:*",
+    "@scholarkit/illustrations": "workspace:*",
     "@scholarkit/monitoring": "workspace:*",
     "@scholarkit/search": "workspace:*",
     "@scholarkit/settings": "workspace:*",

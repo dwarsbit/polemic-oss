@@ -51,6 +51,7 @@ import { rich } from "@scholarkit/i18n/react";
 import { dashboardPage } from "@scholarkit/account-menu/addresses";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { START_URL } from "@/lib/links";
+import { Illustration } from "@scholarkit/illustrations";
 
 /** Journal and conference templates share one segment with a menu, so
  *  the picker keeps the general-purpose templates up front. */
@@ -391,9 +392,10 @@ export function ProjectsView() {
                 {loadFailed ? t("Couldn't load your projects.") : t("Loading…")}
               </p>
             ) : projects.length === 0 ? (
-              <p className="px-2 py-1.5 text-sm text-muted-foreground">
-                {t("No projects yet")}
-              </p>
+              <div className="flex flex-col items-center gap-1 py-4 text-center">
+                <Illustration name="pages" width={120} />
+                <p className="text-sm text-muted-foreground">{t("No projects yet")}</p>
+              </div>
             ) : (
               <ul className="-mx-1 space-y-0.5">
                 {projects.map((project) => {

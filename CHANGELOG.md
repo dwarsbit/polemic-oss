@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.0 (unreleased)
+
+- **Drawings**: the start page shows a drawing in Polemic's color while you have no projects yet, in light and dark mode.
+
 ## 0.39.0 (2026-12-13)
 
 - **New names**: Outline, our study planner, is now called Waypoint, and Mumble is now Rapport.
