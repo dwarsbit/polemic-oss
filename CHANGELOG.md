@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.40.0 (unreleased)
+## 0.40.0 (2026-12-14)
 
 - **Drawings**: the start page shows a drawing in Polemic's color while you have no projects yet, in light and dark mode.
 - **Right-click in text**: fields and the editor show our own menu, with Cut, Copy, Paste and Select all, in the browser and the desktop app. Shift+right-click shows your browser's menu, with its spelling suggestions.
