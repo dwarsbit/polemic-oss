@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.1 (unreleased)
+
+- **Opening in the browser**: a page that opens while we publish a new version reloads once to get it. If it still can't start, for example when you're offline, it says so and offers **Try again** instead of staying blank.
+
 ## 0.40.0 (2026-12-14)
 
 - **Drawings**: the start page shows a drawing in Polemic's color while you have no projects yet, in light and dark mode.

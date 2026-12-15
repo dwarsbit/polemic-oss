@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { startLanguage } from "@scholarkit/i18n";
+import { guardStartUp } from "@scholarkit/updates/web/start-up";
 import { catalogs } from "@/lib/languages";
 import { startMonitoring } from "@/lib/monitoring";
 import { hasTrafficLights } from "@/lib/platform";
@@ -9,20 +10,9 @@ import "./index.css";
 import { ContextMenuHost } from "@scholarkit/menu";
 
 // After a deploy, an open page can ask for a code file that only the other version has. Reload
-// once to get the version now served, instead of leaving part of the page blank. Not again
-// within 10 s, so a file that is really missing can't make the page reload over and over.
-window.addEventListener("vite:preloadError", (event) => {
-  const key = "reloaded-for-new-version";
-  try {
-    const last = Number(sessionStorage.getItem(key)) || 0;
-    if (Date.now() - last < 10_000) return;
-    sessionStorage.setItem(key, String(Date.now()));
-  } catch {
-    return;
-  }
-  event.preventDefault();
-  location.reload();
-});
+// once to get the version now served, and say so if the app still can't start, instead of
+// leaving the page blank (@scholarkit/updates/web/start-up).
+const startUp = guardStartUp({ app: "Polemic" });
 
 // The macOS desktop app: the window uses the system vibrancy material
 // (see lib.rs and the html.mac overrides in index.css).
@@ -42,7 +32,7 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has("lab")) {
     ),
   );
 } else {
-  void start();
+  void start().catch(startUp.failed);
 }
 
 /**
