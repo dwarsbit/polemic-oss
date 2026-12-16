@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.41.0 (unreleased)
+## 0.41.0 (2026-12-16)
 
 - **Cloud compile**: Free's starts again each month and Plus's each week, and on Pro it's unlimited. The account menu and settings show this month's or this week's use, with the date it starts again. What's unlimited on your plan, such as cloud compile on Pro and review links on Plus and Pro, has no row.
 
