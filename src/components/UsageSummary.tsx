@@ -6,7 +6,11 @@ import { pageAddress } from "@scholarkit/account-menu/addresses";
 /** GET /api/usage, the parts shown here. */
 interface Usage {
   storage: { usedBytes: number; limitBytes: number };
-  compile: { usedPercent: number };
+  compile: {
+    usedPercent: number;
+    period?: "month" | "week" | "day";
+    unlimited?: boolean;
+  };
 }
 
 /** Decimal units, as the plans state them: "100 MB", "5 GB". */
@@ -22,14 +26,21 @@ export function formatStorage(bytes: number): string {
   return `${bytes} B`;
 }
 
-/** The share of today's cloud compile used, as every account view says it: "40% used". */
+/** The share of this period's cloud compile used, as every account view says it: "40% used". */
 export function formatCompileUsed(percent: number): string {
   return `${percent}% used`;
 }
 
+/** The cloud compile label for the plan's period; servers without periods count per day. */
+export function compileLabel(period: Usage["compile"]["period"]): string {
+  if (period === "month") return t("Cloud compile this month");
+  if (period === "week") return t("Cloud compile this week");
+  return t("Cloud compile today");
+}
+
 /**
- * The browser build's note under the project list: storage and today's
- * the share of today's cloud compile used, with a link to the account page.
+ * The browser build's note under the project list: storage and the share of this period's
+ * cloud compile used (none on Pro, where it is unlimited), with a link to the account page.
  */
 export function UsageSummary() {
   const [usage, setUsage] = useState<Usage | null>(null);
@@ -62,13 +73,18 @@ export function UsageSummary() {
           formatStorage2: formatStorage(storage.limitBytes),
         })}
       </span>{" "}
-      <span className={cn(compileUsedUp && "text-warning")}>
-        {compileUsedUp
-          ? t("Cloud compile is used up for today.")
-          : t("Cloud compile today: {formatCompileUsed}.", {
-              formatCompileUsed: formatCompileUsed(compile.usedPercent),
+      {!compile.unlimited && (
+        <>
+          <span className={cn(compileUsedUp && "text-warning")}>
+            {t("{label}: {formatCompileUsed}.", {
+              label: compileLabel(compile.period),
+              formatCompileUsed: compileUsedUp
+                ? t("used up")
+                : formatCompileUsed(compile.usedPercent),
             })}
-      </span>{" "}
+          </span>{" "}
+        </>
+      )}
       <a
         href={pageAddress("/account")}
         target="_blank"

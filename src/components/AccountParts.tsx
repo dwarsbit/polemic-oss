@@ -1,10 +1,14 @@
 import { UserRound } from "lucide-react";
 import { useState } from "react";
-import { formatCompileUsed, formatStorage } from "@/components/UsageSummary";
+import {
+  compileLabel,
+  formatCompileUsed,
+  formatStorage,
+} from "@/components/UsageSummary";
 import type { AccountUsage } from "@/lib/tauri";
 import { initialsOf } from "@/store/settings";
 import { cn } from "cn";
-import { t } from "@scholarkit/i18n";
+import { formatDate, t } from "@scholarkit/i18n";
 
 /**
  * Plan names as the account page shows them. "student" and "professional" come from servers
@@ -106,7 +110,10 @@ function Meter({
   );
 }
 
-/** Storage against the plan and the share of today's cloud compile used, from GET /api/usage. */
+/**
+ * Storage against the plan and the share of this period's cloud compile used (none when it is
+ * unlimited), from GET /api/usage.
+ */
 export function UsageMeters({
   usage,
   className,
@@ -123,13 +130,26 @@ export function UsageMeters({
         share={storage.usedBytes / storage.limitBytes}
         full={storage.usedBytes >= storage.limitBytes}
       />
-      <Meter
-        label={t("Cloud compile today")}
-        value={formatCompileUsed(compile.usedPercent)}
-        share={compile.usedPercent / 100}
-        full={compile.usedPercent >= 100}
-        note={t("More from midnight UTC")}
-      />
+      {!compile.unlimited && (
+        <Meter
+          label={compileLabel(compile.period)}
+          value={formatCompileUsed(compile.usedPercent)}
+          share={compile.usedPercent / 100}
+          full={compile.usedPercent >= 100}
+          note={
+            compile.period === "month" || compile.period === "week"
+              ? t("Starts again on {date}", {
+                  date: formatDate(new Date(compile.resetsAt), {
+                    ...(compile.period === "week" ? { weekday: "long" } : {}),
+                    month: "long",
+                    day: "numeric",
+                    timeZone: "UTC",
+                  }),
+                })
+              : t("More from midnight UTC")
+          }
+        />
+      )}
     </div>
   );
 }

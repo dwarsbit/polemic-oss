@@ -1195,8 +1195,17 @@ export interface AccountStatus {
 /** GET /api/usage: what the signed-in user uses of their plan. */
 export interface AccountUsage {
   storage: { usedBytes: number; limitBytes: number };
-  /** The share of today's compile time used, 0 to 100. The minutes stay on the server. */
-  compile: { usedPercent: number; resetsAt: string };
+  /**
+   * The share of this period's compile time used, 0 to 100, and when the next period starts.
+   * The minutes stay on the server. period is left out by servers that count per day only;
+   * unlimited (Pro) shows no meter.
+   */
+  compile: {
+    usedPercent: number;
+    resetsAt: string;
+    period?: "month" | "week" | "day";
+    unlimited?: boolean;
+  };
   /** limit is null: unlimited. */
   reviewLinks: { count: number; limit: number | null };
   /** Left out by servers from before plans had names. */

@@ -27,14 +27,16 @@ export const compileOffer = (): UpgradeOffer => ({
   plan: "plus",
   feature: t("Cloud compile"),
   title: t("Get more cloud compile with Plus"),
-  sentence: t("You've used today's cloud compile on Free. Plus has more every day."),
-  highlight: t("More cloud compile in Polemic, every day"),
+  sentence: t(
+    "You've used this month's cloud compile on Free. Plus has 10 times as much, and it starts again every week.",
+  ),
+  highlight: t("10× more cloud compile in Polemic"),
 });
 
 export const moreCompileOffer = (): UpgradeOffer => ({
   plan: "pro",
   feature: t("Cloud compile"),
-  title: t("Get the most cloud compile with Pro"),
-  sentence: t("You've used today's cloud compile on Plus. Pro has the most."),
-  highlight: t("The most cloud compile in Polemic, every day"),
+  title: t("Get unlimited cloud compile with Pro"),
+  sentence: t("You've used this week's cloud compile on Plus. On Pro, it's unlimited."),
+  highlight: t("Unlimited cloud compile in Polemic"),
 });

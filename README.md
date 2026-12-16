@@ -69,7 +69,7 @@ project and every feature below.
   project and helps with LaTeX errors, packages, tables and layout. You
   review every change.
 - **Cloud compile** (Polemic account): compile online, with no TeX
-  distribution to install. Your plan sets the compile time each day.
+  distribution to install. Your plan sets how much cloud compile you get.
 
 ### Revise
 

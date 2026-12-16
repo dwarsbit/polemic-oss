@@ -96,7 +96,7 @@ export function CompileSettingsSection() {
         ) : (
           <>
             {t(
-              "On {server}, with TeX Live and the same latexmk rules. Fonts installed only on this computer are not there: put their files in the project. Your plan sets the compile time you get each day.",
+              "On {server}, with TeX Live and the same latexmk rules. Fonts installed only on this computer are not there: put their files in the project. Your plan sets how much cloud compile you get.",
               { server },
             )}
             {accountPage && (
@@ -183,7 +183,7 @@ export function CompileErrorActions({ kind }: { kind: CompileError["kind"] | nul
       {label}
     </Button>
   );
-  // Today's cloud compile used up: Plus on Free, Pro on Plus.
+  // This period's cloud compile used up: Plus on Free, Pro on Plus (Pro's fair-use pause has none).
   const more =
     upgrade && kind === "limitReached" && (plan === "free" || plan === "plus")
       ? action(plan === "free" ? t("Get more with Plus") : t("Get more with Pro"), () =>

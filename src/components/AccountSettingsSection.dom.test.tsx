@@ -114,7 +114,7 @@ describe("AccountSettingsSection", () => {
     expect(host.querySelector(".account-menu-plan")?.textContent).toBe("Plus");
     expect(host.textContent).toContain("1.2 GB of 5 GB");
     expect(host.textContent).toContain("24% used");
-    expect(host.textContent).toContain("Unlimited review links");
+    expect(host.textContent).not.toContain("review link");
 
     await signOutFromMenu();
     expect(tauri.accountSignOut).toHaveBeenCalledOnce();
