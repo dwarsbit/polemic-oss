@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.41.1 (unreleased)
+## 0.41.1 (2026-12-18)
 
 - **Assistant**: Cmd+J (Ctrl+J on Windows and Linux) opens the assistant in the desktop app too. The panel on the right, with Properties, now shows and hides with Cmd+Alt+R (Ctrl+Alt+R).
 - **Help**: **Polemic documentation** opens the new docs, with a guide for each of the main tasks, a page for every feature and an FAQ. The link under an issue opens the LaTeX errors page at its new address.
