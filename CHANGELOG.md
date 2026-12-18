@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.41.2 (unreleased)
+## 0.41.2 (2026-12-18)
 
 - **Compiling in the browser**: compiling works again. Every compile stopped with "Could not download the compile's log", although the compile itself had worked.
 
