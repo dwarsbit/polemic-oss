@@ -2699,7 +2699,7 @@ fn build_app_menu(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         true,
         Some("CmdOrCtrl+Shift+P"),
     )?;
-    let toggle_right = check("toggle_right", "Properties", false, Some("CmdOrCtrl+J"))?;
+    let toggle_right = check("toggle_right", "Properties", false, Some("CmdOrCtrl+Alt+R"))?;
     let issues = check("issues", "Issues", true, Some("CmdOrCtrl+Shift+M"))?;
     let log = check("log", "Compile Log", false, None)?;
     let palette = item("command_palette", "Command palette…", Some("CmdOrCtrl+P"))?;

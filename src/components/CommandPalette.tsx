@@ -269,7 +269,7 @@ export function CommandPalette() {
         id: "toggle-right",
         title: t("Toggle properties"),
         icon: PanelRight,
-        shortcut: formatShortcut("Mod+J"),
+        shortcut: formatShortcut("Mod+Alt+R"),
         keywords: t("right panel git snapshots history comments hide show"),
         run: () => runPanelCommand("toggle-right"),
       },

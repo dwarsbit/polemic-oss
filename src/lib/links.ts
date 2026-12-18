@@ -8,5 +8,4 @@ export const DOWNLOAD_URL = "https://scholarkit.app/download";
 export const desktopProjectUrl = (projectId: string) =>
   `polemic://open?project=${encodeURIComponent(projectId)}`;
 /** The guide to common LaTeX errors; its sections are the catalog's topics. */
-export const LATEX_ERRORS_URL =
-  "https://scholarkit.app/docs/polemic/guides/latex-errors";
+export const LATEX_ERRORS_URL = "https://scholarkit.app/docs/polemic/latex-errors";

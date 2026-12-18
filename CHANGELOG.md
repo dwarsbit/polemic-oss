@@ -2,6 +2,8 @@
 
 ## 0.41.1 (unreleased)
 
+- **Assistant**: Cmd+J (Ctrl+J on Windows and Linux) opens the assistant in the desktop app too. The panel on the right, with Properties, now shows and hides with Cmd+Alt+R (Ctrl+Alt+R).
+- **Help**: **Polemic documentation** opens the new docs, with a guide for each of the main tasks, a page for every feature and an FAQ. The link under an issue opens the LaTeX errors page at its new address.
 - **Assistant**: a long name in the ask bar, such as a book's title, is cut short, so there's always room to type your question.
 
 ## 0.41.0 (2026-12-16)
