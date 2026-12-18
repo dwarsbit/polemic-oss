@@ -53,6 +53,7 @@ import { TEMPLATES, templateInfos } from "@/lib/templates";
 import {
   fetchBytes,
   goSignIn,
+  outputPath,
   request,
   ServerError,
   type ServerProject,
@@ -845,8 +846,17 @@ async function compile(
     const fetched = new Map<string, Uint8Array>();
     await Promise.all(
       answer.outputs.map(async (output) => {
+        const path = outputPath(output.url);
+        if (path === null) {
+          throw compileError(
+            "failed",
+            t(
+              "Polemic sent an answer this page can't read. Reload the page to try again.",
+            ),
+          );
+        }
         try {
-          fetched.set(output.kind, await fetchBytes(output.url, controller.signal));
+          fetched.set(output.kind, await fetchBytes(path, controller.signal));
         } catch (e) {
           if (e instanceof ServerError) {
             throw compileError(

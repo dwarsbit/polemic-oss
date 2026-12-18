@@ -110,3 +110,19 @@ export async function fetchBytes(
   const buffer = await request<ArrayBuffer>(url, { signal, bytes: true });
   return new Uint8Array(buffer);
 }
+
+/**
+ * Where this page fetches a compile output: the link's path on its own origin. The API
+ * names its account host (PUBLIC_URL), which answers no requests from other hosts'
+ * pages, so the browser would block the download. Null for a link that isn't to an
+ * output, as cloud_compile.rs refuses one.
+ */
+export function outputPath(link: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(link, "http://same-origin.invalid");
+  } catch {
+    return null;
+  }
+  return url.pathname.startsWith("/api/compile/outputs/") ? url.pathname : null;
+}

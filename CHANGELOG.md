@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.2 (unreleased)
+
+- **Compiling in the browser**: compiling works again. Every compile stopped with "Could not download the compile's log", although the compile itself had worked.
+
 ## 0.41.1 (2026-12-18)
 
 - **Assistant**: Cmd+J (Ctrl+J on Windows and Linux) opens the assistant in the desktop app too. The panel on the right, with Properties, now shows and hides with Cmd+Alt+R (Ctrl+Alt+R).

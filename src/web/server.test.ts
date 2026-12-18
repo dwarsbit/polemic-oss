@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { request, ServerError } from "@/web/server";
+import { outputPath, request, ServerError } from "@/web/server";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -35,5 +35,21 @@ describe("request", () => {
     await expect(request("/api/projects")).rejects.toMatchObject({
       code: "unreadable",
     });
+  });
+});
+
+describe("outputPath", () => {
+  it("fetches an output from this page's own host, whatever host the link names", () => {
+    expect(
+      outputPath("https://account.scholarkit.app/api/compile/outputs/abc123/log"),
+    ).toBe("/api/compile/outputs/abc123/log");
+    expect(outputPath("/api/compile/outputs/abc123/pdf")).toBe(
+      "/api/compile/outputs/abc123/pdf",
+    );
+  });
+
+  it("refuses a link that isn't to a compile output", () => {
+    expect(outputPath("https://account.scholarkit.app/api/me")).toBeNull();
+    expect(outputPath("https://elsewhere.example/")).toBeNull();
   });
 });
