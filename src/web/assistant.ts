@@ -8,8 +8,9 @@
 
 import { AssistantError, serverTurn } from "@scholarkit/assistant";
 import type { Channel } from "@/web/core";
+import { openProjectId } from "@/web/projects";
 
-const send = serverTurn({ app: "polemic" });
+const send = serverTurn({ app: "polemic", project: openProjectId });
 
 /** Turns running now, by the request id the store chose, for ai_cancel. */
 const running = new Map<number, AbortController>();

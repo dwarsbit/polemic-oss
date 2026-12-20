@@ -263,6 +263,11 @@ async function open(path: string): Promise<OpenProject> {
 }
 
 /** The open project for a command's `projectDir`. */
+/** The id of the project open in this tab, if one is. */
+export function openProjectId(): string | null {
+  return current?.info.id ?? null;
+}
+
 export function project(args: Args): OpenProject {
   const dir = String(args.projectDir ?? args.path ?? "");
   if (!current || current.path !== dir) throw t("This project isn't open.");

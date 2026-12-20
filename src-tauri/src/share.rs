@@ -423,6 +423,13 @@ pub struct ProjectInfo {
     pub owner: Option<ProjectOwner>,
     #[serde(default)]
     pub updated_at: String,
+    /// The team the account has the project through. Missing when it doesn't, and from older servers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team: Option<TeamName>,
+    /// What the teams the project is shared with allow (contracts' `projectInfo.policies`);
+    /// the window reads it. Missing for a project no team shares.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub policies: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
@@ -571,6 +578,29 @@ pub struct Members {
     /// For the owner: members and open invites, and how many the plan allows. Missing from older servers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub people: Option<SharePeople>,
+    /// The teams the project is shared with. Missing from older servers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub teams: Option<Vec<ProjectTeam>>,
+    /// For the owner: the teams they are in that the project can be shared with now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub share_teams: Option<Vec<TeamName>>,
+}
+
+/// A team a project is shared with (contracts' `projectTeamInfo`): everyone in it gets the role.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectTeam {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+    pub member_count: u32,
+}
+
+/// A team the owner can share the project with.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct TeamName {
+    pub id: String,
+    pub name: String,
 }
 
 /// The people a project is shared with and the plan's limit; a limit of None is no limit.
@@ -1108,6 +1138,40 @@ impl<'a> Session<'a> {
         .map_err(about_member)
     }
 
+    /// Shares the project with a team the owner is in, or gives the team another role.
+    pub async fn share_team(
+        &self,
+        id: &str,
+        team_id: &str,
+        role: &str,
+    ) -> Result<ProjectTeam, ShareError> {
+        let id = checked_id(id)?;
+        let team_id = checked_user_id(team_id)?;
+        let role = checked_invite_role(role)?;
+        self.json(
+            self.client
+                .post(self.url(&format!("/api/projects/{id}/teams")))
+                .json(&serde_json::json!({ "teamId": team_id, "role": role })),
+        )
+        .await
+    }
+
+    /// Stops sharing the project with a team. A team no longer there is fine.
+    pub async fn unshare_team(&self, id: &str, team_id: &str) -> Result<(), ShareError> {
+        let id = checked_id(id)?;
+        let team_id = checked_user_id(team_id)?;
+        match self
+            .send(
+                self.client
+                    .delete(self.url(&format!("/api/projects/{id}/teams/{team_id}"))),
+            )
+            .await
+        {
+            Err(e) if e.kind != ShareErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        }
+    }
+
     /// Takes someone out of the project (owner), or the account itself
     /// (leaving). Someone already gone is fine.
     pub async fn remove_member(&self, id: &str, user_id: &str) -> Result<(), ShareError> {
@@ -1494,6 +1558,29 @@ pub async fn share_remove_member(
     let cx = context(&app, &project_dir)?;
     let id = cx.link()?.project_id;
     cx.check(cx.session()?.remove_member(&id, &user_id).await)
+}
+
+#[tauri::command]
+pub async fn share_team(
+    app: tauri::AppHandle,
+    project_dir: String,
+    team_id: String,
+    role: String,
+) -> Result<ProjectTeam, ShareError> {
+    let cx = context(&app, &project_dir)?;
+    let id = cx.link()?.project_id;
+    cx.check(cx.session()?.share_team(&id, &team_id, &role).await)
+}
+
+#[tauri::command]
+pub async fn share_unshare_team(
+    app: tauri::AppHandle,
+    project_dir: String,
+    team_id: String,
+) -> Result<(), ShareError> {
+    let cx = context(&app, &project_dir)?;
+    let id = cx.link()?.project_id;
+    cx.check(cx.session()?.unshare_team(&id, &team_id).await)
 }
 
 /// Leaves a project someone else shared: the account is taken out of

@@ -90,6 +90,7 @@ async function errorOf(response: Response): Promise<ServerError> {
   } catch {
     // Not JSON: a proxy's page.
   }
+  if (body.error === "two_step_required") showTwoStepPage(body);
   const retry = Number(response.headers.get("retry-after"));
   return new ServerError(
     response.status,
@@ -125,4 +126,17 @@ export function outputPath(link: string): string | null {
     return null;
   }
   return url.pathname.startsWith("/api/compile/outputs/") ? url.pathname : null;
+}
+
+/**
+ * A team the project is shared with asks for two-step verification, and this sign-in didn't use
+ * it: the account's page explains what to do.
+ */
+function showTwoStepPage(body: Record<string, unknown>): void {
+  const team = body.team as { name?: unknown } | undefined;
+  const query = new URLSearchParams();
+  if (typeof team?.name === "string") query.set("team", team.name);
+  if (body.providersCount === true) query.set("providers", "1");
+  const search = query.toString();
+  window.location.assign(`/two-step-required${search ? `?${search}` : ""}`);
 }

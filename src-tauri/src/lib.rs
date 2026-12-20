@@ -3037,6 +3037,8 @@ pub fn run() {
             share::share_cancel_invite,
             share::share_set_role,
             share::share_remove_member,
+            share::share_team,
+            share::share_unshare_team,
             share::share_leave,
             share::share_history,
             share::share_history_files,

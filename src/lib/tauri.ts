@@ -1432,6 +1432,10 @@ export interface ProjectMembers {
   canInvite?: boolean;
   /** For the owner: members and open invites, and how many the plan allows (null: no limit). */
   people?: { count: number; limit: number | null };
+  /** The teams the project is shared with; missing from older servers. */
+  teams?: ProjectTeam[];
+  /** For the owner: the teams they are in that the project can be shared with now. */
+  shareTeams?: { id: string; name: string }[];
 }
 
 /** The shared project as the account sees it: its role and owner. */
@@ -1467,6 +1471,28 @@ export function shareInvite(
 
 export function shareCancelInvite(projectDir: string, inviteId: string): Promise<void> {
   return invoke("share_cancel_invite", { projectDir, inviteId });
+}
+
+/** A team a project is shared with: everyone in it gets the role. */
+export interface ProjectTeam {
+  id: string;
+  name: string;
+  role: InviteRole;
+  memberCount: number;
+}
+
+/** Shares the project with a team the owner is in, or gives the team another role. */
+export function shareTeam(
+  projectDir: string,
+  teamId: string,
+  role: InviteRole,
+): Promise<ProjectTeam> {
+  return invoke<ProjectTeam>("share_team", { projectDir, teamId, role });
+}
+
+/** Stops sharing the project with a team. */
+export function shareUnshareTeam(projectDir: string, teamId: string): Promise<void> {
+  return invoke("share_unshare_team", { projectDir, teamId });
 }
 
 export function shareSetRole(
@@ -1559,6 +1585,16 @@ export interface AccountProject {
   source: string;
   owner: { id: string; name: string } | null;
   updatedAt: string;
+  /** The team the account has the project through, when it isn't theirs and they weren't invited. */
+  team?: { id: string; name: string };
+  /** What the teams the project is shared with allow; missing for a project no team shares. */
+  policies?: {
+    ai: "ours" | "own" | "local" | "off";
+    reviewLinks: "allowed" | "off";
+    reviewLinkDays: number | null;
+    publishing: boolean;
+    outsideSharing: "allowed" | "read_only" | "off";
+  };
 }
 
 export function linkLoad(

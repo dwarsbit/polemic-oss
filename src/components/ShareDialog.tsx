@@ -2,6 +2,7 @@ import { useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Check, Copy, ExternalLink, Link2, Loader2, Trash2 } from "lucide-react";
 import { SharePeople } from "@/components/SharePeople";
+import { ShareTeams } from "@/components/ShareTeams";
 import {
   Confirm,
   LeaveConfirm,
@@ -95,7 +96,10 @@ function ShareBody() {
         <>
           <SyncNotice share={share} />
           {owner && <SharePeople share={share} />}
-          {owner && <ReviewLinks share={share} />}
+          {owner && <ShareTeams share={share} />}
+          {owner && share.info?.policies?.reviewLinks !== "off" && (
+            <ReviewLinks share={share} />
+          )}
 
           {invited && (
             <section className="space-y-1">
@@ -107,6 +111,8 @@ function ShareBody() {
                       name: info.owner.name,
                     })
                   : t("Only the owner can invite people and make review links.")}
+                {info?.team &&
+                  ` ${t("You have it through the team {team}.", { team: info.team.name })}`}
               </p>
             </section>
           )}
@@ -144,7 +150,10 @@ function ShareBody() {
                   <span />
                 )}
                 {/* In the browser, the server's copy is the project itself. */}
-                {invited ? (
+                {/* Through a team, you leave the team on your account page, not the project. */}
+                {invited && info?.team ? (
+                  <span />
+                ) : invited ? (
                   <Button
                     size="sm"
                     variant="ghost"

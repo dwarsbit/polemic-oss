@@ -13,6 +13,7 @@ import type {
   ProjectInvite,
   ProjectMember,
   ProjectMembers,
+  ProjectTeam,
   ReviewLink,
   ShareError,
   ShareStatus,
@@ -248,6 +249,20 @@ export const reviewCommands: Record<string, (args: Args) => unknown> = {
     call<ProjectMember>(
       `/api/projects/${project(args).id}/members/${encodeURIComponent(String(args.userId))}`,
       { method: "PATCH", json: { role: args.role } },
+    ),
+
+  share_team: (args) =>
+    call<ProjectTeam>(`/api/projects/${project(args).id}/teams`, {
+      method: "POST",
+      json: { teamId: args.teamId, role: args.role },
+    }),
+
+  share_unshare_team: (args) =>
+    gone(
+      call(
+        `/api/projects/${project(args).id}/teams/${encodeURIComponent(String(args.teamId))}`,
+        { method: "DELETE" },
+      ),
     ),
 
   share_remove_member: (args) =>
