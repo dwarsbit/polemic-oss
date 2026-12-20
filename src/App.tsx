@@ -71,7 +71,7 @@ import { applySettingsSideEffects, useSettingsStore } from "@/store/settings";
 import { useDialogsStore } from "@/store/dialogs";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
-import { pageAddress } from "@scholarkit/account-menu/addresses";
+import { pageAddress, unavailablePage } from "@scholarkit/account-menu/addresses";
 
 /**
  * How long edits gather before a live project saves them on desktop:
@@ -180,8 +180,14 @@ function App() {
         if (startPath) {
           try {
             await openProject(startPath);
-          } catch {
-            // Project unavailable: start at the projects view.
+          } catch (error) {
+            // Deleted, or not shared with this account: in the browser the account's page
+            // says so. Otherwise start at the projects view.
+            if (isWeb && (error as { status?: unknown } | null)?.status === 404) {
+              const { projectIdOf } = await import("@/web/projects");
+              const id = projectIdOf(startPath);
+              if (id) window.location.replace(unavailablePage("polemic", id));
+            }
           }
         }
       } catch {

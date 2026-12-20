@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.3 (unreleased)
+
+- **Browser**: a link to a project that was deleted, or isn't shared with the account you're signed in with, opens a page that says so. It shows the account, with **Switch account** to sign in with another one and come back, and your recent projects.
+
 ## 0.41.2 (2026-12-18)
 
 - **Compiling in the browser**: compiling works again. Every compile stopped with "Could not download the compile's log", although the compile itself had worked.
