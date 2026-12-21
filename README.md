@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://polemicapp.com"><img src="assets/readme/polemic-icon.svg" alt="Polemic website" height="80"></a>
+  <a href="https://scholarkit.app/polemic"><img src="assets/readme/polemic-icon.svg" alt="Polemic website" height="80"></a>
 </p>
 
 <h1 align="center">Polemic</h1>
@@ -13,13 +13,13 @@
   <a href="https://github.com/dwarsbit/polemic-oss/actions/workflows/ci.yml"><img src="https://github.com/dwarsbit/polemic-oss/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/dwarsbit/polemic-oss/releases"><img src="https://img.shields.io/github/v/tag/dwarsbit/polemic-oss?label=version&sort=semver&color=623E64" alt="Latest version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/dwarsbit/polemic-oss?color=623E64" alt="License"></a>
-  <a href="https://polemicapp.com/download"><img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-623E64" alt="Platforms: macOS, Windows and Linux"></a>
+  <a href="https://scholarkit.app/download"><img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-623E64" alt="Platforms: macOS, Windows and Linux"></a>
 </p>
 
 <p align="center">
-  <a href="https://polemicapp.com">Website</a> ·
-  <a href="https://polemicapp.com/docs">Documentation</a> ·
-  <a href="https://polemicapp.com/download">Download</a>
+  <a href="https://scholarkit.app/polemic">Website</a> ·
+  <a href="https://scholarkit.app/docs/polemic/">Documentation</a> ·
+  <a href="https://scholarkit.app/download">Download</a>
 </p>
 
 <p align="center">
@@ -28,10 +28,10 @@
 
 Polemic is an open-source desktop editor for LaTeX, for macOS, Windows and
 Linux. It compiles with the TeX distribution on your machine and keeps your
-files where they are. A free Polemic account adds online services: review
+files where they are. A free Scholarkit account adds online services: review
 links, grammar checking in almost every language and cloud compile, with
 more storage and compile time on the Plus and Pro plans. The
-[documentation](https://polemicapp.com/docs) covers installation, your first
+[documentation](https://scholarkit.app/docs/polemic/) covers installation, your first
 project and every feature below.
 
 ## Features
@@ -49,7 +49,7 @@ project and every feature below.
   unused and missing entries marked. Cite from Zotero too, and from the
   binders in your Scholarkit account.
 - **Grammar checking**: spelling and grammar underlined as you write, in
-  English. With a free Polemic account, almost every language.
+  English. With a free Scholarkit account, almost every language.
 - **Templates**: start a project as an article, a report, a thesis, a
   Beamer presentation, a conference poster with a QR code, or a paper for
   ACM, IEEE, Springer LNCS or Elsevier.
@@ -68,14 +68,14 @@ project and every feature below.
 - **Assistant** (optional, your own AI provider): a chat that reads your
   project and helps with LaTeX errors, packages, tables and layout. You
   review every change.
-- **Cloud compile** (Polemic account): compile online, with no TeX
+- **Cloud compile** (Scholarkit account): compile online, with no TeX
   distribution to install. Your plan sets how much cloud compile you get.
 
 ### Revise
 
 - **Comments**: mark passages with comments by category, from "Source
   needed" to "Wording", without touching the LaTeX.
-- **Review links** (Polemic account): reviewers read your paper in
+- **Review links** (Scholarkit account): reviewers read your paper in
   their browser and comment, and their comments arrive in your editor.
 - **Snapshots and Git**: keep the history of your project with built-in
   snapshots or Git, and push to GitHub or GitLab.
@@ -84,7 +84,7 @@ Projects you receive from others are safe to open and compile: Polemic runs
 `latexmk` with `-norc`, so a `latexmkrc` inside the project never runs
 (your own `~/.latexmkrc` still applies), and Git runs with every
 command-running setting of the project's `.git/config` blanked and hooks
-switched off. See the [security page](https://polemicapp.com/docs/reference/security).
+switched off. See the [security page](https://scholarkit.app/docs/polemic/reference/security).
 
 ## Compared with Overleaf and TeXstudio
 
@@ -113,7 +113,21 @@ switched off. See the [security page](https://polemicapp.com/docs/reference/secu
 - **Switching to Polemic**: your projects work as they are. Polemic opens
   any folder of LaTeX files, whether it comes from Overleaf or TeXstudio.
 
-The full comparison is on the [compare page](https://polemicapp.com/compare).
+The full comparison is on the [compare page](https://scholarkit.app/compare).
+
+## The Scholarkit apps
+
+Polemic is one of six open-source apps for students and academics. One free
+Scholarkit account works in all of them.
+
+| App                                         | What it's for                                            | Source code                                              |
+| ------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------- |
+| [Binder](https://scholarkit.app/binder)     | Collect, read and understand your sources                | [binder-oss](https://github.com/dwarsbit/binder-oss)     |
+| [Polemic](https://scholarkit.app/polemic)   | Write, compile and revise your paper in LaTeX            | [polemic-oss](https://github.com/dwarsbit/polemic-oss)   |
+| [Cursive](https://scholarkit.app/cursive)   | Turn your notes into talks, tutorials and sites          | [cursive-oss](https://github.com/dwarsbit/cursive-oss)   |
+| [Waypoint](https://scholarkit.app/waypoint) | Plan your courses, keep up and know what to review       | [waypoint-oss](https://github.com/dwarsbit/waypoint-oss) |
+| [Primer](https://scholarkit.app/primer)     | Practice for your exams and keep what you learn on cards | [primer-oss](https://github.com/dwarsbit/primer-oss)     |
+| [Rapport](https://scholarkit.app/rapport)   | Turn an interview recording into a checked transcript    | [rapport-oss](https://github.com/dwarsbit/rapport-oss)   |
 
 ## Develop
 
@@ -123,7 +137,7 @@ Polemic is a Tauri app: a React front end in `src/` and a Rust back end in
 This repository mirrors Polemic's folder in the Scholarkit monorepo, where
 it is developed, and is updated with every change there. Pull requests are
 welcome here: an accepted one is applied in Scholarkit and comes back with
-the next update.
+the next update. [CONTRIBUTING.md](CONTRIBUTING.md) says how.
 
 ### Requirements
 

@@ -1,8 +1,7 @@
 # The browser build
 
 Polemic also builds for the browser, from the same front end. It runs at
-`/projects` on the Polemic server's own origin (app.polemicapp.com), next to
-the account pages, and keeps projects on the server: you sign in on the
+`/projects` on its own address (polemic.scholarkit.app), and keeps projects on the server: you sign in on the
 site, pick or create a project, edit it with changes saved as you type, and
 compile it on the server with the PDF, issues and SyncTeX in the preview.
 

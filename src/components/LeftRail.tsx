@@ -156,6 +156,7 @@ export function LeftRail({
           align="side"
           start={START_URL}
           guide={{ label: t("Polemic documentation"), url: HELP_URL }}
+          source="https://github.com/dwarsbit/polemic-oss"
           onShortcuts={() => useDialogsStore.getState().setShortcutsOpen(true)}
           about={{
             label: t("About Polemic"),
