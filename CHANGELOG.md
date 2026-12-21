@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.43.1 (unreleased)
+
+- **Assistant**: numbered and bulleted lists in its answers show their numbers and bullets.
+
 ## 0.43.0 (2026-12-21)
 
 - **Help**: **Source code on GitHub** in the Help menu opens the app's public repository, where you can report a bug, suggest an idea or read the code.
