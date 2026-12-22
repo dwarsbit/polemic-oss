@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.43.1 (unreleased)
+## 0.43.1 (2026-12-22)
 
 - **Assistant**: numbered and bulleted lists in its answers show their numbers and bullets.
 
