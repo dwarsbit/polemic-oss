@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.45.0 (unreleased)
+## 0.45.0 (2026-12-22)
 
 - **AI credits**: the bar for this month's AI fills up as you use credits, like the bars for storage and cloud compile. It showed what was left, so it looked full when you had hardly used any.
 - **Usage bars**: storage, cloud compile and AI credits turn orange from 80% used and red from 90%. From 80%, the account menu says when your credits or cloud compile reset, such as **Resets in 3 days**.
