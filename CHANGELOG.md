@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.46.0 (unreleased)
+## 0.46.0 (2026-12-22)
 
 - **Your projects**: in the browser, Polemic's start page now lists all your projects, with the last edited first and a search field. The **⋯** menu next to one renames, deletes or leaves it, as on the Scholarkit home. **New project** opens the form in front of the list.
 - **Scholarkit home**: **New Polemic project** opens the form there, and **Create** takes you to the new project in Polemic.
