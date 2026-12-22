@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { CitationPreview } from "@/components/CitationPreview";
+import { PassageLineOffer } from "@/components/PassageLineOffer";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,7 +14,12 @@ import { Input } from "@/components/ui/input";
 import { formatEntry, type EntryDraft } from "@/lib/bib-entries";
 import { lookUpEntry, needsSignIn, parseLookupId } from "@/lib/bib-lookup";
 import type { CiteStyle } from "@/lib/citation-preview";
-import { appendBibEntryToProject, projectBibKeys } from "@/lib/project-bib";
+import { withPassages } from "@/lib/passages";
+import {
+  appendBibEntryToProject,
+  projectBibKeys,
+  projectTexFiles,
+} from "@/lib/project-bib";
 import { accountSignIn } from "@/lib/tauri";
 import { isWeb } from "@/lib/target";
 import { useAccountStore } from "@/store/account";
@@ -45,6 +51,8 @@ export function ImportByIdDialog({
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<EntryDraft | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  /** The entry added last: one cited by its short title may need a line in the preamble. */
+  const [latest, setLatest] = useState<EntryDraft | null>(null);
 
   const parsed = useMemo(() => parseLookupId(input), [input]);
   const trimmed = input.trim();
@@ -73,7 +81,9 @@ export function ImportByIdDialog({
     setDraft(null);
     setMessage(null);
     try {
-      setDraft(await lookUpEntry(parsed, await projectBibKeys()));
+      const found = await lookUpEntry(parsed, await projectBibKeys());
+      const texTexts = (await projectTexFiles()).map(({ content }) => content);
+      setDraft(withPassages(found, texTexts));
     } catch (e) {
       // The desktop app's sign-in was forgotten: show the sign-in again.
       if (needsSignIn(e)) void refreshAccount();
@@ -93,6 +103,7 @@ export function ImportByIdDialog({
     setMessage(
       t("Added {key} to {target}.", { key: draft.key, target: result.target }),
     );
+    setLatest(draft);
     setDraft(null);
     setInput("");
   }
@@ -175,6 +186,9 @@ export function ImportByIdDialog({
             )}
             {message !== null && (
               <p className="text-xs text-muted-foreground">{message}</p>
+            )}
+            {message !== null && latest !== null && (
+              <PassageLineOffer key={latest.key} entry={latest} />
             )}
           </div>
         )}

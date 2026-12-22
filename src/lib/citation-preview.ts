@@ -167,6 +167,19 @@ export function renderCitations(
   const people = credited(entry);
   const names = citeNames(people);
   const y = year(entry);
+  // An entry's own short title, "Rep.", takes the place of the label or the year.
+  const shorthand = text(entry, "shorthand");
+  if (shorthand !== undefined) {
+    if (style === "numeric" || style === "alphabetic")
+      return [{ command: "\\cite", output: `[${shorthand}]` }];
+    return [
+      { command: "\\parencite", output: `(${shorthand})` },
+      {
+        command: "\\textcite",
+        output: names.length > 0 ? `${names} (${shorthand})` : shorthand,
+      },
+    ];
+  }
   switch (style) {
     case "numeric":
       return [{ command: "\\cite", output: `[${index}]` }];

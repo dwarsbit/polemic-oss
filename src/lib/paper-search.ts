@@ -7,6 +7,7 @@
  */
 
 import { formatEntry, suggestKey, type EntryDraft } from "@/lib/bib-entries";
+import { withPassages } from "@/lib/passages";
 import { accountLookup } from "@/lib/tauri";
 
 /** A work as the server's lookup answers it (`lookedUpWork` in @scholarkit/contracts). */
@@ -36,6 +37,9 @@ export interface LookedUpWork {
   isbn: string;
   arxiv: string;
   pmid: string;
+  /** Works from a binder: what passages are numbered by, and what citations call the work. */
+  numbering?: string;
+  shorthand?: string;
 }
 
 export type FoundPaper = LookedUpWork & {
@@ -137,11 +141,15 @@ export function workDraft(work: LookedUpWork, taken: string[]): EntryDraft {
   return { key: suggestKey(type, fields, taken), type, fields };
 }
 
-/** The work as a BibTeX entry, with a key no entry in `taken` has. */
+/**
+ * The work as a BibTeX entry, with a key no entry in `taken` has, and what citing its passages
+ * needs in the project whose .tex files these are.
+ */
 export function paperEntry(
   work: LookedUpWork,
   taken: string[],
-): { key: string; type: string; raw: string } {
-  const { key, type, fields } = workDraft(work, taken);
-  return { key, type, raw: formatEntry(type, key, fields) };
+  texTexts: string[] = [],
+): EntryDraft & { raw: string } {
+  const draft = withPassages(workDraft(work, taken), texTexts, work);
+  return { ...draft, raw: formatEntry(draft.type, draft.key, draft.fields) };
 }

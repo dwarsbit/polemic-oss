@@ -10,6 +10,12 @@
 import { useSyncExternalStore } from "react";
 import { lookup, type LookedUpWork } from "@/lib/paper-search";
 
+/** A passage highlighted in a work: `514a`, and how it starts. */
+export interface BinderPassage {
+  ref: string;
+  text: string;
+}
+
 /** A work in a binder. */
 export type BinderWork = LookedUpWork & {
   binder: string;
@@ -18,6 +24,8 @@ export type BinderWork = LookedUpWork & {
   item: string;
   path: string;
   version: string;
+  /** The passages highlighted in it, for a work with numbers of its own. */
+  passages?: BinderPassage[];
 };
 
 /** A binder to cite from. */

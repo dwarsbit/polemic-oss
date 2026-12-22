@@ -6,6 +6,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Library, Plus, Search, Sparkles } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { PassageLineOffer } from "@/components/PassageLineOffer";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,9 +20,15 @@ import {
   formatEntry,
   parseBibEntries,
   type BibEntry,
+  type EntryDraft,
 } from "@/lib/bib-entries";
 import { fuzzyMatch } from "@/lib/fuzzy";
-import { appendBibEntryToProject, projectBibKeys } from "@/lib/project-bib";
+import { withPassages } from "@/lib/passages";
+import {
+  appendBibEntryToProject,
+  projectBibKeys,
+  projectTexFiles,
+} from "@/lib/project-bib";
 import {
   zoteroItemToBib,
   zoteroCreators,
@@ -75,6 +82,9 @@ interface BinderHits {
   works: BinderWork[];
 }
 
+/** The project's .tex files: they say whether biblatex is loaded, and with which style. */
+const texTexts = async () => (await projectTexFiles()).map(({ content }) => content);
+
 /** Papers are searched for once there are this many characters, and typing pauses. */
 const PAPER_MIN_CHARS = 3;
 
@@ -100,6 +110,8 @@ export function SourcesSearchDialog({
   const [query, setQuery] = useState("");
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
+  /** The entry added last: one cited by its short title may need a line in the preamble. */
+  const [latest, setLatest] = useState<EntryDraft | null>(null);
   const [zoteroHits, setZoteroHits] = useState<ZoteroHit[]>([]);
   const [paperHits, setPaperHits] = useState<PaperHits | null>(null);
   const account = useAccountStore((s) => s.status);
@@ -276,11 +288,12 @@ export function SourcesSearchDialog({
 
   async function addZotero(hit: ZoteroHit) {
     const taken = await projectBibKeys();
-    const bib = zoteroItemToBib(hit.item, taken);
+    const bib = withPassages(zoteroItemToBib(hit.item, taken), await texTexts());
     const raw = formatEntry(bib.type, bib.key, bib.fields);
     const result = await appendBibEntryToProject(raw, bib.key);
     if (result === null) return;
     setAdded((prev) => new Set([...prev, hit.item.key ?? bib.key]));
+    setLatest(bib);
     setMessage(
       result.alreadyPresent
         ? t("{key} is already in the project.", { key: bib.key })
@@ -291,10 +304,11 @@ export function SourcesSearchDialog({
   async function addPaper(paper: FoundPaper) {
     const work = await paperDetails(paper);
     const taken = await projectBibKeys();
-    const entry = paperEntry(work, taken);
+    const entry = paperEntry(work, taken, await texTexts());
     const result = await appendBibEntryToProject(entry.raw, entry.key);
     if (result === null) return;
     setAdded((prev) => new Set([...prev, paper.openAlexId || entry.key]));
+    setLatest(entry);
     setMessage(
       result.alreadyPresent
         ? t("{key} is already in the project.", { key: entry.key })
@@ -304,10 +318,11 @@ export function SourcesSearchDialog({
 
   async function addBinderWork(work: BinderWork) {
     const taken = await projectBibKeys();
-    const entry = paperEntry(work, taken);
+    const entry = paperEntry(work, taken, await texTexts());
     const result = await appendBibEntryToProject(entry.raw, entry.key);
     if (result === null) return;
     setAdded((prev) => new Set([...prev, `${work.binder}:${work.item}`]));
+    setLatest(entry);
     setMessage(
       result.alreadyPresent
         ? t("{key} is already in the project.", { key: entry.key })
@@ -517,6 +532,7 @@ export function SourcesSearchDialog({
           )}
         </div>
         {message !== null && <p className="text-xs text-muted-foreground">{message}</p>}
+        {latest !== null && <PassageLineOffer key={latest.key} entry={latest} />}
         <div className="flex justify-end">
           <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
             {t("Done")}

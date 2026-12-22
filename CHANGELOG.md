@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.44.0 (unreleased)
+
+- **Bibliography**: a classical work you add from your sources or by its ID, such as Plato's Republic, gets its usual short title in projects that use biblatex, so `\parencite[514a]{plato1892}` prints “Rep. 514a”. Polemic offers to add the line to your preamble that leaves out biblatex's comma.
+- **Editor**: inside the brackets of a citation, Polemic lists the passages you highlighted in that work in Binder.
+- **Bibliography**: an entry you add from your sources shows in the list at once, also when its `.bib` file isn't open.
+
 ## 0.43.1 (2026-12-22)
 
 - **Assistant**: numbered and bulleted lists in its answers show their numbers and bullets.

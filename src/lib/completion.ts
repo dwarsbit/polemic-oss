@@ -8,6 +8,8 @@ import {
 } from "@codemirror/autocomplete";
 import { useProjectStore } from "@/store/project";
 import { MATH_SYMBOL_CATEGORIES } from "@/lib/math-symbols";
+import { highlightedPassages, latexPassage, passageAt } from "@/lib/passages";
+import { projectBibEntry } from "@/lib/project-bib";
 import type { FileEntry } from "@/lib/tauri";
 import { t } from "@scholarkit/i18n";
 
@@ -311,9 +313,44 @@ export function pathCompletionLabels(paths: string[]): Map<string, string> {
   return out;
 }
 
+/** The passages highlighted in Binder of the work a citation names, inside its `[…]`. */
+async function passageCompletion(
+  context: CompletionContext,
+  place: { key: string; typed: string },
+): Promise<CompletionResult | null> {
+  const entry = await projectBibEntry(place.key);
+  const found = entry && (await highlightedPassages(entry));
+  if (!found || context.aborted) return null;
+  const section = {
+    name: t("Highlighted in “{title}”, from the binder {name}", {
+      title: found.title,
+      name: found.binder,
+    }),
+  };
+  return {
+    from: context.pos - place.typed.length,
+    options: found.passages.map((passage, index) => ({
+      label: passage.ref,
+      detail: passage.text,
+      type: "text",
+      section,
+      apply: latexPassage(passage.ref),
+      // In the work's order.
+      boost: -Math.min(index, 99),
+    })),
+    validFor: /^[^\][{}]*$/,
+  };
+}
+
 export function latexCompletionSource(
   context: CompletionContext,
-): CompletionResult | null {
+): CompletionResult | null | Promise<CompletionResult | null> {
+  // A passage inside the brackets of \parencite[514a]{republic}
+  const line = context.state.doc.lineAt(context.pos);
+  const at = context.pos - line.from;
+  const place = passageAt(line.text.slice(0, at), line.text.slice(at));
+  if (place) return passageCompletion(context, place);
+
   // Environment name inside \begin{...}
   const envContext = context.matchBefore(/\\begin\{[a-zA-Z*]*/);
   if (envContext && envContext.to === context.pos) {

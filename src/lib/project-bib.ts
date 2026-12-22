@@ -5,10 +5,11 @@
  * (bibliography.bib, the first .bib, or a new file at the root).
  */
 
-import { flattenBibPaths, parseBibEntries } from "./bib-entries";
+import { flattenBibPaths, parseBibEntries, type BibEntry } from "./bib-entries";
 import { applyEditsInView } from "./editor-edits";
 import { invalidateGitState } from "./query-client";
-import { readProjectFile, writeProjectFile } from "./tauri";
+import type { SourceEdit } from "./label-index";
+import { readProjectFile, writeProjectFile, type FileEntry } from "./tauri";
 import { useEditorStore } from "@/store/editor";
 import { useProjectStore } from "@/store/project";
 
@@ -19,26 +20,68 @@ export interface BibAppendResult {
   alreadyPresent: boolean;
 }
 
-/** The keys already defined in the project's .bib files. */
-export async function projectBibKeys(): Promise<string[]> {
+/** A project file as it is now, unsaved changes included; empty when it can't be read. */
+async function currentText(path: string): Promise<string> {
   const store = useProjectStore.getState();
-  if (!store.project) return [];
-  const keys: string[] = [];
-  for (const path of flattenBibPaths(store.files)) {
-    let text: string | undefined =
-      path === store.activeFile
-        ? useEditorStore.getState().content
-        : store.buffers[path];
-    if (text === undefined) {
-      try {
-        text = await readProjectFile(store.project.path, path);
-      } catch {
-        text = "";
-      }
-    }
-    keys.push(...parseBibEntries(text).entries.map((entry) => entry.key));
+  if (!store.project) return "";
+  if (path === store.activeFile) return useEditorStore.getState().content;
+  if (store.buffers[path] !== undefined) return store.buffers[path];
+  try {
+    return await readProjectFile(store.project.path, path);
+  } catch {
+    return "";
   }
-  return keys;
+}
+
+/** Every entry of the project's .bib files. */
+async function projectEntries(): Promise<BibEntry[]> {
+  const entries: BibEntry[] = [];
+  for (const path of flattenBibPaths(useProjectStore.getState().files))
+    entries.push(...parseBibEntries(await currentText(path)).entries);
+  return entries;
+}
+
+/** The keys already defined in the project's .bib files. */
+export const projectBibKeys = async (): Promise<string[]> =>
+  (await projectEntries()).map((entry) => entry.key);
+
+/** The entry with this key in the project's .bib files. */
+export const projectBibEntry = async (key: string): Promise<BibEntry | null> =>
+  (await projectEntries()).find((entry) => entry.key === key) ?? null;
+
+/** The project's .tex files as they are now; first the one that is open. */
+export async function projectTexFiles(): Promise<{ file: string; content: string }[]> {
+  const { files, activeFile } = useProjectStore.getState();
+  const paths: string[] = [];
+  const walk = (entries: FileEntry[]) => {
+    for (const entry of entries)
+      if (entry.isDir) walk(entry.children);
+      else if (/\.tex$/i.test(entry.path)) paths.push(entry.path);
+  };
+  walk(files);
+  paths.sort((a, b) => Number(b === activeFile) - Number(a === activeFile));
+  return Promise.all(
+    paths.map(async (file) => ({ file, content: await currentText(file) })),
+  );
+}
+
+/** Changes one project file: in the editor when it is open, so it can be undone. */
+export async function editProjectFile(path: string, edit: SourceEdit): Promise<void> {
+  const store = useProjectStore.getState();
+  if (!store.project) return;
+  if (path === store.activeFile) {
+    applyEditsInView([edit]);
+    return;
+  }
+  const base = await currentText(path);
+  const next = base.slice(0, edit.from) + edit.insert + base.slice(edit.to);
+  if (store.buffers[path] !== undefined) store.markDirty(path, next);
+  else {
+    await writeProjectFile(store.project.path, path, next);
+    void invalidateGitState();
+    await store.refreshFiles();
+  }
+  store.refreshDocMeta(path, next);
 }
 
 /**
@@ -85,9 +128,8 @@ export async function appendBibEntryToProject(
   } else {
     await writeProjectFile(store.project.path, target, base + insert);
     void invalidateGitState();
-    if (!projectBibs.includes(target)) {
-      await useProjectStore.getState().refreshFiles();
-    }
+    // Also for a file that was there: the panels read their files again when the list is new.
+    await store.refreshFiles();
   }
   store.refreshDocMeta(target, base + insert);
   return { target, alreadyPresent: false };
