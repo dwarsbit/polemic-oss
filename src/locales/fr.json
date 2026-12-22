@@ -8,7 +8,7 @@
   "Pro": "Pro",
   "Student": "Student",
   "Storage": "Stockage",
-  "Starts again on {date}": "Repart le {date}",
+  "Starts again on {date}": "",
   "More from midnight UTC": "Davantage à partir de minuit UTC",
   "Open “{name}”": "Ouvrir « {name} »",
   "Choose where to keep this project on your computer. The folder stays in sync with your account.": "Choisissez où garder ce projet sur votre ordinateur. Le dossier reste synchronisé avec votre compte.",
@@ -1990,6 +1990,17 @@
   "Load new version": "Charger la nouvelle version",
   "{app} couldn’t open": "Impossible d’ouvrir {app}",
   "Some of its files didn’t load. Check your internet connection and try again.": "Certains fichiers ne se sont pas chargés. Vérifiez votre connexion internet et réessayez.",
+  "Resets in {count} hours": {
+    "one": "Réinitialisation dans {count} heure",
+    "many": "Réinitialisation dans {count} heures",
+    "other": "Réinitialisation dans {count} heures"
+  },
+  "Resets in {count} days": {
+    "one": "Réinitialisation dans {count} jour",
+    "many": "Réinitialisation dans {count} jours",
+    "other": "Réinitialisation dans {count} jours"
+  },
+  "Resets on {date}": "Réinitialisation le {date}",
   "{used} of {limit}": "{used} sur {limit}",
   "{percent}% used": "{percent} % utilisé",
   "AI this month": "IA ce mois-ci",
@@ -1998,7 +2009,6 @@
     "many": "{left} crédits sur {count} restants",
     "other": "{left} crédits sur {count} restants"
   },
-  "New credits on the first of the month": "Nouveaux crédits le premier du mois",
   "Extra credits": "Crédits supplémentaires",
   "{count} left": "{count} restants",
   "Assistant this month": "Assistant ce mois-ci",

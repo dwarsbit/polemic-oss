@@ -8,7 +8,7 @@
   "Pro": "Pro",
   "Student": "Student",
   "Storage": "Speicher",
-  "Starts again on {date}": "Beginnt wieder am {date}",
+  "Starts again on {date}": "",
   "More from midnight UTC": "Mehr ab Mitternacht UTC",
   "Open “{name}”": "„{name}“ öffnen",
   "Choose where to keep this project on your computer. The folder stays in sync with your account.": "Wähle, wo dieses Projekt auf deinem Computer liegen soll. Der Ordner bleibt mit deinem Konto synchronisiert.",
@@ -1960,6 +1960,15 @@
   "Load new version": "Neue Version laden",
   "{app} couldn’t open": "{app} konnte nicht geöffnet werden",
   "Some of its files didn’t load. Check your internet connection and try again.": "Einige Dateien wurden nicht geladen. Prüfe deine Internetverbindung und versuche es noch einmal.",
+  "Resets in {count} hours": {
+    "one": "Wird in {count} Stunde zurückgesetzt",
+    "other": "Wird in {count} Stunden zurückgesetzt"
+  },
+  "Resets in {count} days": {
+    "one": "Wird in {count} Tag zurückgesetzt",
+    "other": "Wird in {count} Tagen zurückgesetzt"
+  },
+  "Resets on {date}": "Wird am {date} zurückgesetzt",
   "{used} of {limit}": "{used} von {limit}",
   "{percent}% used": "{percent} % verbraucht",
   "AI this month": "KI diesen Monat",
@@ -1967,7 +1976,6 @@
     "one": "{left} von {count} Credit übrig",
     "other": "{left} von {count} Credits übrig"
   },
-  "New credits on the first of the month": "Neue Credits am Ersten des Monats",
   "Extra credits": "Zusätzliche Credits",
   "{count} left": "{count} übrig",
   "Assistant this month": "Assistent diesen Monat",

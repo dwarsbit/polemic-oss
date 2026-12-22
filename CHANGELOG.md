@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.44.1 (unreleased)
+
+- **AI credits**: the bar for this month's AI fills up as you use credits, like the bars for storage and cloud compile. It showed what was left, so it looked full when you had hardly used any.
+- **Usage bars**: storage, cloud compile and AI credits turn orange from 80% used and red from 90%. From 80%, the account menu says when your credits or cloud compile reset, such as **Resets in 3 days**.
+
 ## 0.44.0 (2026-12-22)
 
 - **Check citations**: the new tab in the right column compares every citation of a file, or of the whole project, with its source in Binder. Quotes are checked word for word, with the page, without AI and on every plan. For a paraphrase, the assistant reads the closest passages of the source and says whether they support your sentence: **Supported**, **Partly supported**, **Not found in the source** or **Says otherwise**, always with the passage it goes by and a link to that page in Binder. Polemic finds a cited work in your binders by the DOI, or the title with the author or year, of its `.bib` entry. Flagged citations are marked in the code editor, and a click in the panel takes you to the line. Paraphrases use a little of your AI credits on Plus and Pro, or your own model on any plan. **Use the source's words** proposes the quote as the source has it and **Suggest wording** a sentence the passage supports: nothing changes in your text until you choose **Keep**.

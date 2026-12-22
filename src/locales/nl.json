@@ -8,7 +8,7 @@
   "Pro": "Pro",
   "Student": "Student",
   "Storage": "Opslag",
-  "Starts again on {date}": "Begint weer op {date}",
+  "Starts again on {date}": "",
   "More from midnight UTC": "Meer vanaf middernacht UTC",
   "Open “{name}”": "“{name}” openen",
   "Choose where to keep this project on your computer. The folder stays in sync with your account.": "Kies waar je dit project op je computer bewaart. De map blijft gesynchroniseerd met je account.",
@@ -1960,6 +1960,15 @@
   "Load new version": "Nieuwe versie laden",
   "{app} couldn’t open": "{app} kon niet openen",
   "Some of its files didn’t load. Check your internet connection and try again.": "Een deel van de bestanden is niet geladen. Controleer je internetverbinding en probeer het opnieuw.",
+  "Resets in {count} hours": {
+    "one": "Wordt over {count} uur gereset",
+    "other": "Wordt over {count} uur gereset"
+  },
+  "Resets in {count} days": {
+    "one": "Wordt over {count} dag gereset",
+    "other": "Wordt over {count} dagen gereset"
+  },
+  "Resets on {date}": "Wordt gereset op {date}",
   "{used} of {limit}": "{used} van {limit}",
   "{percent}% used": "{percent}% gebruikt",
   "AI this month": "AI deze maand",
@@ -1967,7 +1976,6 @@
     "one": "{left} van {count} credit over",
     "other": "{left} van {count} credits over"
   },
-  "New credits on the first of the month": "Nieuwe credits op de eerste van de maand",
   "Extra credits": "Extra credits",
   "{count} left": "{count} over",
   "Assistant this month": "Assistent deze maand",
