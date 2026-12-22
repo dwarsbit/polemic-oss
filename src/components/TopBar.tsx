@@ -20,8 +20,8 @@ import { useProjectStore } from "@/store/project";
 import { useSettingsStore } from "@/store/settings";
 import { t } from "@scholarkit/i18n";
 /**
- * The persistent window header: Polemic's icon (back to the projects
- * overview), the project's name (a click renames it) and, on the desktop, All projects on the left, the Visual/Code switch in the center, and the
+ * The persistent window header: Polemic's icon (the list of
+ * Scholarkit's apps), the project's name (a click renames it) and, on the desktop, All projects on the left, the Visual/Code switch in the center, and the
  * preview, auto-compile and Compile controls on the right, then Share
  * and the account's avatar when signed in.
  */
@@ -76,7 +76,8 @@ export function TopBar() {
         // Drag the window from the header: anywhere except its
         // interactive controls.
         if (event.button !== 0 || !isTauri()) return;
-        if ((event.target as HTMLElement).closest("button, input")) return;
+        if ((event.target as HTMLElement).closest("button, input, a, [role='menu']"))
+          return;
         void import("@tauri-apps/api/window")
           .then(({ getCurrentWindow }) => getCurrentWindow().startDragging())
           .catch(() => undefined);

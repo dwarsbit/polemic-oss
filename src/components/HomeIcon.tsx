@@ -1,42 +1,34 @@
+import { AppSwitcher } from "@scholarkit/account-menu";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
+import { t } from "@scholarkit/i18n";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { DEFAULT_ACCOUNT_SERVER } from "@/components/AccountSettingsSection";
 import { PolemicMark } from "@/components/PolemicLogo";
 import { isWeb } from "@/lib/target";
-import { cn } from "cn";
-import { t } from "@scholarkit/i18n";
-import { dashboardPage } from "@scholarkit/account-menu/addresses";
+import { useAccountStore } from "@/store/account";
 
-const BOX =
-  "grid size-7 flex-none place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
+/** Opens a page of Scholarkit on its host, in the browser. */
+const openPage = (path: string) => {
+  const server = useAccountStore.getState().status?.server ?? DEFAULT_ACCOUNT_SERVER;
+  void openUrl(pageAddress(path, server));
+};
 
 /**
- * Polemic's icon at the start of the header, the way back to the projects
- * overview, as in Cursive and Binder. In the browser it opens the Scholarkit
- * home page, which lists every app's projects. On the desktop it closes the
- * open project to the projects view; with none open it is only the icon.
+ * Polemic's icon at the start of the header, with the list of Scholarkit's apps, as in the other
+ * apps. In the browser the list starts with the Scholarkit home. On the desktop it starts with
+ * All projects, which closes the open project to the projects view.
  */
 export function HomeIcon({ onClose }: { onClose?: () => void }) {
-  const icon = <PolemicMark className="size-[22px]" />;
-  if (isWeb) {
-    return (
-      <a
-        href={dashboardPage()}
-        title={t("Scholarkit home")}
-        aria-label={t("Scholarkit home")}
-        className={cn(BOX, "hover:bg-accent")}
-      >
-        {icon}
-      </a>
-    );
-  }
-  if (!onClose) return <span className={BOX}>{icon}</span>;
   return (
-    <button
-      type="button"
-      title={t("All projects")}
-      aria-label={t("All projects")}
-      onClick={onClose}
-      className={cn(BOX, "hover:bg-accent")}
+    <AppSwitcher
+      app="polemic"
+      place="header"
+      openPage={isWeb ? undefined : openPage}
+      list={
+        !isWeb && onClose ? { label: t("All projects"), onSelect: onClose } : undefined
+      }
     >
-      {icon}
-    </button>
+      <PolemicMark className="size-[22px]" />
+    </AppSwitcher>
   );
 }
