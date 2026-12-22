@@ -746,6 +746,39 @@ pub async fn support_with(
     Ok(serde_json::json!({ "status": status.as_u16(), "body": body }))
 }
 
+/// Checks citations against their sources in Binder through the account's server: POST
+/// /api/lookup/binders/citations/check with the citations as JSON. Answers the status and the
+/// JSON body, as `lookup_with` does. Signed out, a 401.
+pub async fn citation_check_with(
+    server: &str,
+    store: &impl Store,
+    json: String,
+) -> Result<serde_json::Value, String> {
+    let Some(token) = token_with(server, store) else {
+        return Ok(serde_json::json!({
+            "status": 401,
+            "body": { "error": "unauthorized", "message": "Sign in to your Scholarkit account." },
+        }));
+    };
+    let response = client()?
+        .post(format!("{server}/api/lookup/binders/citations/check"))
+        .bearer_auth(&token)
+        .header("content-type", "application/json")
+        .body(json)
+        .send()
+        .await
+        .map_err(|_| format!("Could not reach {server}."))?;
+    let status = response.status();
+    if status == reqwest::StatusCode::UNAUTHORIZED {
+        forget_rejected_with(server, &token, store);
+    }
+    let body = response
+        .json::<serde_json::Value>()
+        .await
+        .unwrap_or(serde_json::Value::Null);
+    Ok(serde_json::json!({ "status": status.as_u16(), "body": body }))
+}
+
 // --- commands ----------------------------------------------------------------
 
 pub fn server_of(app: &tauri::AppHandle) -> Result<String, String> {
@@ -824,6 +857,16 @@ pub async fn account_support(
 ) -> Result<serde_json::Value, String> {
     let server = server_of(&app)?;
     support_with(&server, &STORE, json).await
+}
+
+/// Checks citations against their sources in Binder through the account's server.
+#[tauri::command]
+pub async fn account_citation_check(
+    app: tauri::AppHandle,
+    json: String,
+) -> Result<serde_json::Value, String> {
+    let server = server_of(&app)?;
+    citation_check_with(&server, &STORE, json).await
 }
 
 /// Signs in through the browser; `create_account` opens the sign-up form.

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   BookOpen,
+  BookOpenCheck,
   Camera,
   FileArchive,
   FileCog,
@@ -376,6 +377,13 @@ export function CommandPalette() {
         shortcut: formatShortcut("Mod+K"),
         keywords: t("git version control history"),
         run: () => runPanelCommand("show-version-control"),
+      },
+      {
+        id: "check-citations",
+        title: t("Check citations"),
+        icon: BookOpenCheck,
+        keywords: t("citation check sources binder quotes paraphrase"),
+        run: () => runPanelCommand("show-citation-check"),
       },
       ...TIKZ_SNIPPETS.map((snippet) => ({
         id: `tikz-${snippet.id}`,

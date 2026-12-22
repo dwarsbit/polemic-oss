@@ -58,6 +58,28 @@ async function lookup(args: Record<string, unknown>): Promise<LookupAnswer> {
   return { status: response.status, body };
 }
 
+/** Citations to check against Binder, with the status and body as the desktop command answers them. */
+async function citationCheck(args: Record<string, unknown>): Promise<LookupAnswer> {
+  let response: Response;
+  try {
+    response = await fetch("/api/lookup/binders/citations/check", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: String(args.json ?? ""),
+    });
+  } catch {
+    throw new ServerError(0, "unreachable", t("Could not reach Polemic."));
+  }
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    // Not JSON: a proxy's page.
+  }
+  return { status: response.status, body };
+}
+
 /** A request of the assistant's memory, with the status and body as the desktop command answers them. */
 async function memory(args: Record<string, unknown>): Promise<LookupAnswer> {
   const method = String(args.method ?? "GET");
@@ -152,6 +174,7 @@ export const accountCommands = {
   account_status: status,
   account_usage: usage,
   account_lookup: lookup,
+  account_citation_check: citationCheck,
   account_memory: memory,
   account_feedback: feedback,
   account_support: support,

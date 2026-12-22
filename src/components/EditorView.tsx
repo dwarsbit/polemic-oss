@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  BookOpenCheck,
   Camera,
   CloudBackup,
   FileDiff,
@@ -15,6 +16,7 @@ import {
   AssistantFloatingLayer,
   AssistantMenuLayer,
 } from "@/components/Assistant";
+import { CitationCheckDock } from "@/components/CitationCheck";
 import { DraftBanner } from "@/components/DraftBanner";
 import { CommentDialog } from "@/components/CommentDialog";
 import { CommentsPanel } from "@/components/CommentsPanel";
@@ -72,6 +74,7 @@ type RightTab =
   | "comments"
   | "suggestions"
   | "assistant"
+  | "citations"
   | "properties";
 
 function pickLayout(
@@ -171,6 +174,7 @@ export function EditorView() {
     ...(assistantLayout === "docked"
       ? [{ id: "assistant" as const, label: t("Assistant"), icon: Sparkles }]
       : []),
+    { id: "citations" as const, label: t("Check citations"), icon: BookOpenCheck },
     { id: "properties" as const, label: t("Properties"), icon: Info },
   ];
 
@@ -202,6 +206,10 @@ export function EditorView() {
     }
     if (next === "assistant") {
       runPanelCommand("show-assistant");
+      return;
+    }
+    if (next === "citations") {
+      runPanelCommand("show-citation-check");
       return;
     }
     setRightTab(next);
@@ -308,6 +316,12 @@ export function EditorView() {
     setPanelCommandHandler("hide-assistant", () => {
       if (shownRightTab === "assistant") propertiesRef.current?.collapse();
     });
+    setPanelCommandHandler("show-citation-check", () => {
+      setRightTab("citations");
+      const panel = propertiesRef.current;
+      if (!propertiesOpen) panel?.expand();
+      if ((panel?.getSize().inPixels ?? 0) < 340) panel?.resize(360);
+    });
     return () => {
       setPanelCommandHandler("toggle-sidebar", null);
       setPanelCommandHandler("toggle-preview", null);
@@ -320,6 +334,7 @@ export function EditorView() {
       setPanelCommandHandler("show-version-control", null);
       setPanelCommandHandler("show-assistant", null);
       setPanelCommandHandler("hide-assistant", null);
+      setPanelCommandHandler("show-citation-check", null);
     };
   });
 
@@ -452,6 +467,8 @@ export function EditorView() {
                           <SuggestionsPanel />
                         ) : shownRightTab === "assistant" ? (
                           <AssistantDock />
+                        ) : shownRightTab === "citations" ? (
+                          <CitationCheckDock />
                         ) : shownRightTab === "properties" ? (
                           <PropertiesPanel />
                         ) : shownRightTab === "history" && versionControl === "git" ? (

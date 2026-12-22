@@ -1224,6 +1224,42 @@ svg.vis-title-icon {
   text-decoration-color: var(--info);
 }
 
+/* The citation check: a flagged citation in its tone, and a bar on its line. */
+.cm-citation-flag {
+  border-radius: 3px;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.cm-citation-flag-warn {
+  text-decoration-color: var(--warning);
+  background: color-mix(in oklab, var(--warning) 14%, transparent);
+}
+.cm-citation-flag-bad {
+  text-decoration-color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 12%, transparent);
+}
+.cm-citation-flag-gray {
+  text-decoration-color: var(--muted-foreground);
+  background: color-mix(in oklab, var(--muted-foreground) 12%, transparent);
+}
+.cm-citation-flag-selected {
+  outline: 1.5px solid currentColor;
+  outline-offset: 1px;
+}
+.cm-citation-line {
+  box-shadow: inset 3px 0 0 var(--citation-line);
+}
+.cm-citation-line-warn {
+  --citation-line: var(--warning);
+}
+.cm-citation-line-bad {
+  --citation-line: var(--destructive);
+}
+.cm-citation-line-gray {
+  --citation-line: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+}
+
 .writing-misspelled {
   text-decoration: underline wavy;
   text-decoration-skip-ink: none;

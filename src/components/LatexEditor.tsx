@@ -22,6 +22,11 @@ import { latexAutocompletion } from "@/lib/completion";
 import { lineAnchor } from "@/lib/comment-anchor";
 import { commentGutter, refreshComments } from "@/lib/comment-gutter";
 import {
+  citationFlagField,
+  setCitationFlags,
+  useCitationFlags,
+} from "@/lib/citation-marks";
+import {
   setChangeAuthors,
   setSuggestListener,
   setSuggestMode,
@@ -517,6 +522,7 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
           lintGutter(),
           spellcheckExtension,
           grammarField,
+          citationFlagField,
           mathHoverCompartment.of(
             mathHoverEnabled.of(
               useSettingsStore.getState().mathPreviewEngine === "katex",
@@ -1343,6 +1349,17 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
     if (!visibleRef.current)
       reportPresence(useProjectStore.getState().activeFile, null);
   }, [docVersion]);
+
+  // The citation check's marks, for the open file: set again when the
+  // file's text is loaded anew, after which the editor carries them along.
+  const citationFlags = useCitationFlags((s) =>
+    activeFile === null ? undefined : s.flags[activeFile],
+  );
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || view.state.field(citationFlagField, false) === undefined) return;
+    view.dispatch({ effects: setCitationFlags.of(citationFlags ?? []) });
+  }, [citationFlags, docVersion]);
 
   // Git change bars: the HEAD version comes through react-query (so
   // git actions can invalidate it); the diff against the live content

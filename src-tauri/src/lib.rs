@@ -3058,6 +3058,7 @@ pub fn run() {
             account::account_sign_in,
             account::account_usage,
             account::account_support,
+            account::account_citation_check,
             account::account_lookup,
             account::account_memory,
             account::account_feedback,

@@ -14,7 +14,8 @@ export type PanelCommand =
   | "show-bibliography"
   | "show-version-control"
   | "show-assistant"
-  | "hide-assistant";
+  | "hide-assistant"
+  | "show-citation-check";
 
 const handlers = new Map<PanelCommand, () => void>();
 

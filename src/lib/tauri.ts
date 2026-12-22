@@ -1254,6 +1254,11 @@ export function accountLookup(path: string): Promise<LookupAnswer> {
   return invoke<LookupAnswer>("account_lookup", { path });
 }
 
+/** POST citations to /api/lookup/binders/citations/check through the account's server, signed in. */
+export function accountCitationCheck(json: string): Promise<LookupAnswer> {
+  return invoke<LookupAnswer>("account_citation_check", { json });
+}
+
 /** A request of the assistant's memory through the account's server, signed in. */
 export function accountMemory(
   method: "GET" | "PUT" | "POST" | "DELETE",
