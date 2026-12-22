@@ -408,7 +408,7 @@ export function BibFileEditor() {
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-3">
             {parsed.entries.length === 0 ? (
-              <div className="px-2 py-8 text-center">
+              <div className="flex h-full flex-col items-center justify-center px-2 text-center">
                 <p className="text-sm text-muted-foreground">
                   {t("No references yet")}
                 </p>
