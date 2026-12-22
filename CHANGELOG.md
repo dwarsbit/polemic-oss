@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.46.1 (unreleased)
+## 0.46.1 (2026-12-22)
 
 - **Bibliography**: a `.bib` file without references says so in the middle of the list instead of at the top.
 
