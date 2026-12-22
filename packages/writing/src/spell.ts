@@ -1,7 +1,8 @@
 /**
- * The spellchecker, for builds without the desktop app's Rust side (the
- * browser build): a port of src-tauri/src/spell.rs, with the same word
- * lists and the same suggestions (spell.test.ts mirrors its tests).
+ * The spellchecker of Cursive, Binder and Polemic in the browser: a port of the
+ * desktop Polemic's src-tauri/src/spell.rs, with the same word lists and the
+ * same suggestions (spell.test.ts mirrors its tests). Cursive and Binder also
+ * tell it which words are common, for better suggestions and for compounds.
  */
 
 /** Words a downloaded frequency list needs this many uses of to count. */
@@ -62,23 +63,47 @@ function matchCase(original: string, word: string): string {
 const CONTRACTION_SUFFIXES = ["s", "t", "re", "ve", "ll", "d", "m", "er"];
 
 /** Compares as Rust's derived tuple order: numbers, then false before true, then strings. */
-type Candidate = [number, boolean, boolean, number, string];
+type Candidate = [number, boolean, boolean, boolean, number, string];
 
 function compareCandidates(a: Candidate, b: Candidate): number {
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     if (a[i] !== b[i]) return Number(a[i]) - Number(b[i]);
   }
-  return a[4] < b[4] ? -1 : a[4] > b[4] ? 1 : 0;
+  return a[5] < b[5] ? -1 : a[5] > b[5] ? 1 : 0;
 }
 
 /** Code points in order, as Rust's sorted chars. */
 const sortedChars = (chars: string[]) =>
   [...chars].sort((x, y) => x.codePointAt(0)! - y.codePointAt(0)!).join("");
 
+/** Whether a word has more than two letters that aren't in `letters`. */
+function hasOthers(word: string, letters: ReadonlySet<string>): boolean {
+  let others = 0;
+  for (const char of word) if (!letters.has(char) && ++others > 2) return true;
+  return false;
+}
+
+/** The shortest part of a compound. */
+const MIN_PART = 4;
+
+export interface SpellOptions {
+  /** The words used most: suggested first, and the parts a compound may have. */
+  common?: ReadonlySet<string>;
+  /**
+   * The language writes compounds as one word, as Dutch and German do: common words
+   * after each other are right, also with an s between them (onderzoeksvraag).
+   */
+  compounds?: boolean;
+}
+
 export class SpellState {
   private known: Set<string>;
 
-  constructor(words: Iterable<string>, userWords: readonly string[] = []) {
+  constructor(
+    words: Iterable<string>,
+    userWords: readonly string[] = [],
+    private readonly options: SpellOptions = {},
+  ) {
     this.known = new Set(words);
     for (const word of userWords) this.known.add(word.toLowerCase());
   }
@@ -106,6 +131,22 @@ export class SpellState {
       const suffix = lower.slice(apostrophe + 1);
       if (this.known.has(stem) && CONTRACTION_SUFFIXES.includes(suffix)) return true;
     }
+    return Boolean(this.options.compounds) && this.isCompound(lower, 2);
+  }
+
+  /** Whether the word is two or, with `joins` left, three common words written as one. */
+  private isCompound(word: string, joins: number): boolean {
+    const common = this.options.common;
+    if (!common || joins === 0) return false;
+    for (let at = MIN_PART; at <= word.length - MIN_PART; at++) {
+      const left = word.slice(0, at);
+      const joined =
+        common.has(left) ||
+        (left.endsWith("s") && at > MIN_PART && common.has(left.slice(0, -1)));
+      if (!joined) continue;
+      const right = word.slice(at);
+      if (common.has(right) || this.isCompound(right, joins - 1)) return true;
+    }
     return false;
   }
 
@@ -114,10 +155,13 @@ export class SpellState {
     const target = [...word.toLowerCase()];
     const first = target[0];
     const sortedTarget = sortedChars(target);
+    const letters = new Set(word.toLowerCase());
     const found: Candidate[] = [];
     for (const candidate of this.known) {
       // Cheap length check first: code units bound code points from above.
       if (candidate.length < target.length - 2 || candidate.includes("'")) continue;
+      // Every letter the word doesn't have is at least one edit.
+      if (hasOthers(candidate, letters)) continue;
       const chars = [...candidate];
       const lengthGap = Math.abs(chars.length - target.length);
       if (lengthGap > 2) continue;
@@ -125,6 +169,7 @@ export class SpellState {
       if (distance === null || distance === 0) continue;
       found.push([
         distance,
+        this.options.common ? !this.options.common.has(candidate) : false,
         sortedChars(chars) !== sortedTarget,
         chars[0] !== first,
         lengthGap,
@@ -132,7 +177,7 @@ export class SpellState {
       ]);
     }
     found.sort(compareCandidates);
-    return found.slice(0, limit).map((c) => matchCase(word, c[4]));
+    return found.slice(0, limit).map((c) => matchCase(word, c[5]));
   }
 
   add(word: string): void {

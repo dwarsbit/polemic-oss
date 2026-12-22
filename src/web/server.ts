@@ -12,7 +12,7 @@ export interface ServerProject {
   name: string;
   role: "owner" | "editor" | "commenter" | "viewer";
   owner: { id: string; name: string };
-  source: "desktop" | "online";
+  source: "desktop" | "linked" | "online";
   /** False for commenters and viewers, and for projects published from the desktop app. */
   writable: boolean;
   createdAt: string;

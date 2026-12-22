@@ -2,9 +2,16 @@
 // browser build reads it.
 import { describe, expect, it } from "vitest";
 import { parseTemplates, TEMPLATES } from "@/lib/templates";
+import { POLEMIC_TEMPLATES } from "@scholarkit/account-menu/starts";
 import source from "../../src-tauri/src/templates.rs?raw";
 
 describe("TEMPLATES", () => {
+  it("are the ones the Scholarkit home offers", () => {
+    expect(TEMPLATES.map(({ id, name }) => ({ id, name }))).toEqual(
+      POLEMIC_TEMPLATES.map(({ id, name }) => ({ id, name })),
+    );
+  });
+
   it("reads every template in templates.rs", () => {
     expect(TEMPLATES.map((t) => t.id)).toEqual([
       "blank",

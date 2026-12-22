@@ -51,6 +51,7 @@
     "@scholarkit/settings": "workspace:*",
     "@scholarkit/updates": "workspace:*",
     "@scholarkit/words": "workspace:*",
+    "@scholarkit/writing": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",

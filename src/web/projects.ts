@@ -49,7 +49,8 @@ import {
   type FolderEntry,
 } from "@/lib/project-doc";
 import { forward, parseSyncTex, sourceAt, type SyncTex } from "@/lib/synctex";
-import { TEMPLATES, templateInfos } from "@/lib/templates";
+import { TEMPLATES, templateInfos, type Template } from "@/lib/templates";
+import { dropStart, readStart } from "@scholarkit/account-menu/starts";
 import {
   fetchBytes,
   goSignIn,
@@ -262,12 +263,37 @@ async function open(path: string): Promise<OpenProject> {
   return current;
 }
 
-/** The open project for a command's `projectDir`. */
+/**
+ * Gives a project just made on the Scholarkit home its template's files, before the editor opens
+ * it. The address says which: a project that isn't yours or has files already stays as it is.
+ */
+export async function startFromAddress(path: string): Promise<void> {
+  const start = readStart(window.location.hash);
+  if (!start) return;
+  const opened = await open(path);
+  const template = TEMPLATES.find((t) => t.id === start.template);
+  const { texts, assets } = projectFiles(opened.doc);
+  if (
+    template &&
+    opened.info.role === "owner" &&
+    opened.info.writable &&
+    !opened.storageFull &&
+    texts.size + assets.size === 0
+  )
+    writeTemplate(opened, template);
+  dropStart();
+}
+
+function writeTemplate(open: OpenProject, template: Template) {
+  for (const file of template.files) writeText(open, file.path, file.text, null);
+}
+
 /** The id of the project open in this tab, if one is. */
 export function openProjectId(): string | null {
   return current?.info.id ?? null;
 }
 
+/** The open project for a command's `projectDir`. */
 export function project(args: Args): OpenProject {
   const dir = String(args.projectDir ?? args.path ?? "");
   if (!current || current.path !== dir) throw t("This project isn't open.");
@@ -1027,7 +1053,7 @@ export const projectCommands: Record<string, (args: Args) => unknown> = {
       json: { name: String(args.name ?? "").trim(), source: "online" },
     });
     const opened = await open(projectPath(created.id));
-    for (const file of template.files) writeText(opened, file.path, file.text, null);
+    writeTemplate(opened, template);
     return info(opened);
   },
 

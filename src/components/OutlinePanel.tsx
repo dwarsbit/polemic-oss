@@ -6,11 +6,17 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { ChevronRight, X } from "lucide-react";
 import { SectionHeader } from "@/components/SectionHeader";
 import { useDocumentOrder } from "@/hooks/useDocumentOrder";
 import type { SourceEdit } from "@/lib/label-index";
 import { parseOutline, type OutlineEntry } from "@/lib/outline";
+import {
+  sectionLanding,
+  type MeasuredRow,
+  type SectionLanding,
+} from "@/lib/outline-drag";
 import { extractIncludes, resolveIncludePath, texPathsOf } from "@/lib/doc-structure";
 import {
   planLevelChange,
@@ -52,10 +58,46 @@ interface SectionNode {
 /** A structure edit, planned against the file's current text. */
 type StructurePlan = (source: string, index: number) => SourceEdit[];
 
-/** The drop indicator while dragging a section. */
-interface DropTarget {
-  key: string;
-  position: "before" | "after";
+/** The section being dragged, where it is now and where it would land. */
+interface SectionDrag {
+  file: string;
+  node: SectionNode;
+  depth: number;
+  /** Null when it stays where it was. */
+  over: SectionLanding | null;
+  /** The key of the row the slot stands above; null at the end of the file it lands in. */
+  above: string | null;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const rowKey = (file: string, line: number | null) =>
+  line === null ? `file:${file}` : `${file}:${line}`;
+
+/** The rows of the outline, measured from the list's top; those under the dragged one close up. */
+function measureRows(list: HTMLElement, pressed: HTMLElement): MeasuredRow[] {
+  const own = pressed.parentElement;
+  const origin = list.getBoundingClientRect().top - list.scrollTop;
+  const under = own ? own.offsetHeight - pressed.offsetHeight : 0;
+  const rows: MeasuredRow[] = [];
+  let after = false;
+  for (const row of list.querySelectorAll<HTMLElement>("[data-outline-drop]")) {
+    if (own?.contains(row)) {
+      after = true;
+      continue;
+    }
+    const { top, height } = row.getBoundingClientRect();
+    rows.push({
+      file: row.dataset.file ?? "",
+      line: row.dataset.line ? Number(row.dataset.line) : null,
+      level: Number(row.dataset.level ?? 0),
+      top: top - origin - (after ? under : 0),
+      height,
+    });
+  }
+  return rows;
 }
 
 /**
@@ -177,11 +219,7 @@ export function OutlinePanel() {
   useEffect(() => {
     outlineRef.current = docOutline;
   }, [docOutline]);
-  const [dragging, setDragging] = useState<{
-    file: string;
-    entry: OutlineEntry;
-  } | null>(null);
-  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
+  const [drag, setDrag] = useState<SectionDrag | null>(null);
   // When a pointer drag last ended (suppresses the trailing click).
   const dragEndedAt = useRef(0);
   // After a move into another file: what happened, and whether Undo
@@ -341,48 +379,33 @@ export function OutlinePanel() {
 
   /**
    * Drag a section with the pointer: HTML5 drag does not work in the
-   * webview (see TabsBar). Rows and file names mark themselves as drop
-   * targets with data attributes.
+   * webview (see TabsBar). The section comes loose and follows the
+   * pointer, and a dashed slot shows where it lands. Over the name of
+   * another file, it goes to the end of that file.
    */
   function startSectionDrag(
-    event: ReactPointerEvent,
+    event: ReactPointerEvent<HTMLElement>,
     file: string,
-    entry: OutlineEntry,
+    node: SectionNode,
+    depth: number,
   ) {
-    if (event.button !== 0) return;
-    const source = { file, entry };
+    const list = listRef.current;
+    if (event.button !== 0 || list === null) return;
+    const { entry } = node;
+    const pressed = event.currentTarget;
     const startX = event.clientX;
     const startY = event.clientY;
+    const box = pressed.getBoundingClientRect();
     let active = false;
-    let current: {
-      file: string;
-      target: { entry: OutlineEntry; position: "before" | "after" } | null;
-    } | null = null;
+    let rows: MeasuredRow[] = [];
+    let own = 0;
 
-    const locate = (x: number, y: number) => {
-      const element = document
-        .elementFromPoint(x, y)
-        ?.closest<HTMLElement>("[data-outline-drop]");
-      if (!element) return null;
-      const targetFile = element.dataset.file ?? "";
-      if (element.dataset.outlineDrop === "file") {
-        if (targetFile === file) return null;
-        return { key: `file:${targetFile}`, file: targetFile, target: null };
-      }
-      const line = Number(element.dataset.line);
-      const target = outlineRef.current
-        ?.find((group) => group.file === targetFile)
-        ?.entries.find((e) => e.line === line);
-      if (target === undefined) return null;
-      if (targetFile === file && target.line === entry.line) return null;
-      const rect = element.getBoundingClientRect();
-      const position: "before" | "after" =
-        y < rect.top + rect.height / 2 ? "before" : "after";
-      return {
-        key: `${targetFile}:${line}`,
-        file: targetFile,
-        target: { entry: target, position },
-      };
+    const locate = (x: number, y: number): SectionLanding | null => {
+      const view = list.getBoundingClientRect();
+      // Outside the list, letting go changes nothing.
+      if (x < view.left || x > view.right || y < view.top || y > view.bottom)
+        return null;
+      return sectionLanding(rows, { file, own }, y - view.top + list.scrollTop);
     };
 
     const cleanup = () => {
@@ -391,8 +414,7 @@ export function OutlinePanel() {
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", cancel);
       window.removeEventListener("keydown", onKeyDown);
-      setDragging(null);
-      setDropTarget(null);
+      setDrag(null);
     };
     const cancel = () => {
       cleanup();
@@ -403,22 +425,45 @@ export function OutlinePanel() {
         if (Math.hypot(move.clientX - startX, move.clientY - startY) < 4) return;
         active = true;
         document.body.style.cursor = "grabbing";
-        setDragging(source);
+        rows = measureRows(list, pressed);
+        const { top } = pressed.getBoundingClientRect();
+        const from = top - list.getBoundingClientRect().top + list.scrollTop;
+        own = rows.filter((row) => row.top < from).length;
       }
-      const found = locate(move.clientX, move.clientY);
-      current = found;
-      setDropTarget(
-        found === null
-          ? null
-          : { key: found.key, position: found.target?.position ?? "after" },
-      );
+      const over = locate(move.clientX, move.clientY);
+      const above = over?.slot == null ? undefined : rows[over.slot];
+      setDrag({
+        file,
+        node,
+        depth,
+        over,
+        above:
+          above && above.file === over?.file ? rowKey(above.file, above.line) : null,
+        left: move.clientX - (startX - box.left),
+        top: move.clientY - (startY - box.top),
+        width: box.width,
+        height: box.height,
+      });
     };
-    const onUp = () => {
-      const drop = current;
+    const onUp = (up: PointerEvent) => {
       cleanup();
       if (!active) return;
       dragEndedAt.current = Date.now();
-      if (drop !== null) dropSection(source, drop.file, drop.target);
+      const drop = locate(up.clientX, up.clientY);
+      if (drop === null) return;
+      const target = drop.target;
+      const next =
+        target === null
+          ? undefined
+          : outlineRef.current
+              ?.find((group) => group.file === drop.file)
+              ?.entries.find((other) => other.line === target.line);
+      if (target !== null && next === undefined) return;
+      dropSection(
+        { file, entry },
+        drop.file,
+        target && next ? { entry: next, position: target.position } : null,
+      );
     };
     const onKeyDown = (key: KeyboardEvent) => {
       if (key.key === "Escape") cancel();
@@ -543,35 +588,43 @@ export function OutlinePanel() {
       .then(() => jumpTo(line));
   }
 
+  /** The empty place the dragged section lands on when let go now. */
+  const slot = drag && (
+    <div
+      aria-hidden
+      className="rounded border border-dashed border-tint/50 bg-tint-soft"
+      style={{ height: drag.height, marginLeft: drag.depth * 12 }}
+    />
+  );
+  /** The slot, if it stands above the row with this key, or at the end of this file. */
+  const slotAt = (file: string, key: string | null) =>
+    drag?.over?.file === file && drag.over.slot !== null && drag.above === key
+      ? slot
+      : null;
+
   function renderNode(node: SectionNode, file: string, depth: number): ReactNode {
-    const key = `${file}:${node.entry.line}`;
-    const isCollapsed = collapsed.has(key);
-    const drop = dropTarget?.key === key ? dropTarget.position : null;
+    const key = rowKey(file, node.entry.line);
+    const dragged = drag?.file === file && drag.node.entry.line === node.entry.line;
+    // A dragged section comes loose without the rows under it.
+    const isCollapsed = dragged || collapsed.has(key);
+    if (dragged && drag.over?.slot !== null)
+      return <div key={key}>{drag.over === null && slot}</div>;
     return (
       <div key={key}>
+        {slotAt(file, key)}
         <div
           className={cn(
             "relative flex select-none items-center rounded hover:bg-accent",
-            dragging?.file === file &&
-              dragging.entry.line === node.entry.line &&
-              "opacity-50",
+            dragged && "opacity-50",
           )}
           style={{ paddingLeft: 8 + depth * 12 }}
           data-outline-drop="section"
           data-file={file}
           data-line={node.entry.line}
-          onPointerDown={(event) => startSectionDrag(event, file, node.entry)}
+          data-level={node.entry.level}
+          onPointerDown={(event) => startSectionDrag(event, file, node, depth)}
           onContextMenu={(event) => showStructureMenu(event, file, node.entry)}
         >
-          {drop !== null && (
-            <span
-              className={cn(
-                "pointer-events-none absolute right-0 h-0.5 rounded bg-primary",
-                drop === "before" ? "top-0" : "bottom-0",
-              )}
-              style={{ left: 8 + depth * 12 }}
-            />
-          )}
           {node.children.length > 0 ? (
             <Caret expanded={!isCollapsed} onClick={() => toggle(key)} />
           ) : (
@@ -651,7 +704,7 @@ export function OutlinePanel() {
           </p>
         ) : (
           docOutline.map((group) => {
-            const fileKey = `file:${group.file}`;
+            const fileKey = rowKey(group.file, null);
             const isCollapsed = collapsed.has(fileKey);
             const roots = buildTree(group.entries);
             return (
@@ -659,7 +712,9 @@ export function OutlinePanel() {
                 <div
                   className={cn(
                     "flex items-center rounded hover:bg-accent",
-                    dropTarget?.key === fileKey && "bg-accent ring-1 ring-primary",
+                    drag?.over?.slot === null &&
+                      drag.over.file === group.file &&
+                      "bg-accent ring-1 ring-primary",
                   )}
                   // Dropping a section on another file's name appends it there.
                   data-outline-drop="file"
@@ -683,11 +738,35 @@ export function OutlinePanel() {
                   </button>
                 </div>
                 {!isCollapsed && roots.map((root) => renderNode(root, group.file, 1))}
+                {slotAt(group.file, null)}
               </div>
             );
           })
         )}
       </div>
+      {drag &&
+        createPortal(
+          <div
+            inert
+            className="pointer-events-none fixed z-50 rounded-md border bg-popover text-popover-foreground shadow-md"
+            style={{ left: drag.left, top: drag.top, width: drag.width }}
+          >
+            <div
+              className="flex items-center"
+              style={{ paddingLeft: 8 + drag.depth * 12 }}
+            >
+              {drag.node.children.length > 0 ? (
+                <Caret expanded={false} onClick={() => {}} />
+              ) : (
+                <span className="size-5 shrink-0" />
+              )}
+              <span className="min-w-0 flex-1 truncate py-1.5 text-xs">
+                {drag.node.entry.title}
+              </span>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

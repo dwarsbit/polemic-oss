@@ -179,6 +179,8 @@ function App() {
             : null;
         if (startPath) {
           try {
+            if (isWeb)
+              await (await import("@/web/projects")).startFromAddress(startPath);
             await openProject(startPath);
           } catch (error) {
             // Deleted, or not shared with this account: in the browser the account's page

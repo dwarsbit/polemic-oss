@@ -66,24 +66,37 @@ function row(host: HTMLElement, title: string): HTMLElement {
   return found;
 }
 
-/** Drag `from` and release over the lower half of `to`. */
-async function drag(from: HTMLElement, to: HTMLElement) {
-  vi.spyOn(document, "elementFromPoint").mockReturnValue(to);
-  vi.spyOn(to, "getBoundingClientRect").mockReturnValue({
-    top: 0,
-    height: 20,
-  } as DOMRect);
+/** Lay the outline out as rows of 20px under each other. */
+function layOut(host: HTMLElement) {
+  const rows = [...host.querySelectorAll<HTMLElement>("[data-outline-drop]")];
+  const box = (top: number, height: number) =>
+    ({ left: 0, right: 200, top, bottom: top + height, width: 200, height }) as DOMRect;
+  rows.forEach((el, index) =>
+    vi.spyOn(el, "getBoundingClientRect").mockReturnValue(box(index * 20, 20)),
+  );
+  vi.spyOn(
+    host.querySelector<HTMLElement>(".overflow-y-auto")!,
+    "getBoundingClientRect",
+  ).mockReturnValue(box(0, 400));
+  return (el: HTMLElement) => rows.indexOf(el) * 20;
+}
+
+/** Drag `from` to the lower half of `to`, and release it there unless told not to. */
+async function drag(from: HTMLElement, to: HTMLElement, release = true) {
+  const top = layOut(document.body);
+  const clientY = top(to) + 15;
   await act(async () => {
     from.dispatchEvent(
       new PointerEvent("pointerdown", {
         bubbles: true,
         button: 0,
-        clientX: 0,
-        clientY: 0,
+        clientX: 5,
+        clientY: top(from) + 5,
       }),
     );
-    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 0, clientY: 15 }));
-    window.dispatchEvent(new PointerEvent("pointerup", { clientX: 0, clientY: 15 }));
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 5, clientY }));
+    if (release)
+      window.dispatchEvent(new PointerEvent("pointerup", { clientX: 5, clientY }));
     await new Promise((r) => setTimeout(r, 0));
   });
 }
@@ -123,6 +136,20 @@ describe("OutlinePanel drag", () => {
     expect(useEditorStore.getState().content).toBe(
       "\\section{Two}\nsecond\n\\section{One}\nfirst\n",
     );
+  });
+
+  it("shows the section at the pointer and a slot where it lands", async () => {
+    const host = await mount();
+    await drag(row(host, "One"), row(host, "Two"), false);
+    expect(document.querySelector("body > [inert]")?.textContent).toBe("One");
+    const titles = () => host.querySelector(".overflow-y-auto")?.textContent;
+    expect(titles()).toBe("main.texTwo");
+    expect(host.querySelector(".border-dashed")).not.toBeNull();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(document.querySelector("[inert], .border-dashed")).toBeNull();
+    expect(titles()).toBe("main.texOneTwo");
   });
 });
 

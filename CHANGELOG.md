@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.46.0 (unreleased)
+
+- **Your projects**: in the browser, Polemic's start page now lists all your projects, with the last edited first and a search field. The **⋯** menu next to one renames, deletes or leaves it, as on the Scholarkit home. **New project** opens the form in front of the list.
+- **Scholarkit home**: **New Polemic project** opens the form there, and **Create** takes you to the new project in Polemic.
+- **Comments**: when you edit a comment, click the word **Resolved** to turn the toggle on or off, not only the toggle itself.
+- **Outline**: a section you drag follows the pointer, and a dashed slot shows where it lands. Before, only a thin line showed.
+
 ## 0.45.0 (2026-12-22)
 
 - **AI credits**: the bar for this month's AI fills up as you use credits, like the bars for storage and cloud compile. It showed what was left, so it looked full when you had hardly used any.

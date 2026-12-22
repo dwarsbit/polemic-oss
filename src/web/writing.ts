@@ -1,5 +1,5 @@
 /**
- * Writing aids in the browser build: spelling (src/lib/spell.ts, with
+ * Writing aids in the browser build: spelling (@scholarkit/writing/spell, with
  * the desktop app's word lists), grammar through the server's managed
  * LanguageTool, and the DOI lookup. They answer the same commands of
  * src/lib/tauri.ts as the Rust side does on the desktop.
@@ -15,7 +15,7 @@ import {
   splitMatches,
   type LtMatch,
 } from "@/lib/languagetool";
-import { parseFrequencyList, SpellState } from "@/lib/spell";
+import { parseFrequencyList, SpellState } from "@scholarkit/writing/spell";
 import type { GrammarError, GrammarIssue } from "@/lib/tauri";
 import { loadSettings, updateSettings } from "@/web/settings";
 import { t } from "@scholarkit/i18n";

@@ -1,5 +1,5 @@
 import { errorText } from "@/lib/error-text";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChevronDown,
   Cloud,
@@ -45,10 +45,9 @@ import { cn } from "@/lib/utils";
 import { PolemicMark } from "@/components/PolemicLogo";
 import { useDialogsStore } from "@/store/dialogs";
 import { useProjectStore } from "@/store/project";
-import { features } from "@/lib/target";
+import { features, isWeb } from "@/lib/target";
 import { t } from "@scholarkit/i18n";
 import { rich } from "@scholarkit/i18n/react";
-import { dashboardPage } from "@scholarkit/account-menu/addresses";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { START_URL } from "@/lib/links";
 import { Illustration } from "@scholarkit/illustrations";
@@ -63,33 +62,31 @@ type ActionDialog =
   | { kind: "delete"; path: string; name: string }
   | { kind: "clone" };
 
-export function ProjectsView() {
-  const [settings, setSettings] = useState<Settings | null>(null);
+/**
+ * The form for a new project: its name and what it starts with. On the desktop the ways to open
+ * one stand at its foot (`children`); in the browser, Upload a zip….
+ */
+export function NewProjectForm({
+  problem,
+  children,
+}: {
+  /** What went wrong with the ways at the foot. */
+  problem?: string | null;
+  children?: ReactNode;
+}) {
   const [name, setName] = useState("");
-  const [newName, setNewName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [action, setAction] = useState<ActionDialog>({ kind: "none" });
-  const [cloneUrl, setCloneUrl] = useState("");
-  // The clone's project name: taken from the URL until the user types one.
-  const [cloneName, setCloneName] = useState<string | null>(null);
   const [templates, setTemplates] = useState<TemplateInfo[]>([]);
   const [templateId, setTemplateId] = useState("article");
   // Packages the chosen template needs but the TeX distribution lacks.
   const [missing, setMissing] = useState<{ id: string; packages: string[] } | null>(
     null,
   );
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const openProject = useProjectStore((s) => s.openProject);
   const nameInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    void getSettings()
-      .then(setSettings)
-      .catch((e) => {
-        setError(errorText(e));
-        setLoadFailed(true);
-      });
     void listTemplates()
       .then(setTemplates)
       .catch((e) => setError(errorText(e)));
@@ -116,14 +113,6 @@ export function ProjectsView() {
   }, [templates, templateId]);
   const missingPackages =
     missing !== null && missing.id === templateId ? missing.packages : [];
-
-  async function refresh() {
-    try {
-      setSettings(await getSettings());
-    } catch (e) {
-      setError(errorText(e));
-    }
-  }
 
   async function handleCreate() {
     setError(null);
@@ -158,6 +147,176 @@ export function ProjectsView() {
       setError(errorText(e));
     } finally {
       setBusy(false);
+    }
+  }
+
+  const publisherTemplates = templates.filter((t) =>
+    PUBLISHER_TEMPLATES.includes(t.id),
+  );
+  const selectedPublisher = publisherTemplates.find((t) => t.id === templateId);
+
+  const general = templates.filter((t) => !PUBLISHER_TEMPLATES.includes(t.id));
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        // An empty name has nothing to create: point at the field.
+        if (name.trim() === "") nameInput.current?.focus();
+        else void handleCreate();
+      }}
+    >
+      <Input
+        ref={nameInput}
+        autoFocus
+        className="h-9"
+        placeholder={t("Name, such as Thesis")}
+        aria-label={t("Project name")}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      {templates.length > 0 && (
+        <>
+          <div
+            role="radiogroup"
+            aria-label={t("Template")}
+            className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3"
+          >
+            {general.map((template) => (
+              <button
+                key={template.id}
+                type="button"
+                role="radio"
+                aria-checked={templateId === template.id}
+                title={template.description}
+                className={TILE}
+                onClick={() => setTemplateId(template.id)}
+              >
+                <TilePreview look={lookOf(template.id)} />
+                <span className="truncate px-0.5">{template.name}</span>
+              </button>
+            ))}
+            {publisherTemplates.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={selectedPublisher !== undefined}
+                    title={selectedPublisher?.description}
+                    className={TILE}
+                  >
+                    <TilePreview look="page" />
+                    <span className="flex min-w-0 items-center gap-1 px-0.5">
+                      <span className="truncate">
+                        {selectedPublisher?.name ?? t("Publisher…")}
+                      </span>
+                      <ChevronDown className="size-3 flex-none opacity-60" />
+                    </span>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-64">
+                  <DropdownMenuRadioGroup
+                    value={selectedPublisher?.id ?? ""}
+                    onValueChange={setTemplateId}
+                  >
+                    {publisherTemplates.map((template) => (
+                      <DropdownMenuRadioItem
+                        key={template.id}
+                        value={template.id}
+                        title={template.description}
+                      >
+                        {template.name}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+          {missingPackages.length > 0 && (
+            <p className="mt-2 text-xs text-warning">
+              {rich(
+                "This template needs {packages}, which your TeX distribution lacks. With TeX Live, install them with <0>{command}</0>. MiKTeX installs them on the first compile.",
+                [(c) => <code className="font-mono">{c}</code>],
+                {
+                  packages: missingPackages.join(", "),
+                  command: `tlmgr install ${missingPackages.join(" ")}`,
+                },
+              )}
+            </p>
+          )}
+        </>
+      )}
+      {(error ?? problem) && (
+        <p className="mt-2 text-xs text-destructive">{error ?? problem}</p>
+      )}
+      <div className="mt-4 flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          {children ?? (
+            <button
+              type="button"
+              className={FOOT_LINK}
+              title={t(
+                "Make a project from the files in a zip, named as above or after the zip",
+              )}
+              disabled={busy}
+              onClick={() => void handleUploadZip()}
+            >
+              <Upload aria-hidden />
+              {t("Upload a zip…")}
+            </button>
+          )}
+        </div>
+        <Button type="submit" disabled={busy}>
+          {t("Create")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Your projects in the browser, only in that build. */
+const WebProjects = isWeb ? lazy(() => import("@/web/ProjectsPage")) : null;
+
+/** The page with no project open: your projects in the browser, New project on the desktop. */
+export function ProjectsView() {
+  return WebProjects ? (
+    <Suspense>
+      <WebProjects />
+    </Suspense>
+  ) : (
+    <NewProjectPage />
+  );
+}
+
+/** New project over the recent ones; in the browser for an account with no projects yet. */
+export function NewProjectPage() {
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [newName, setNewName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState<ActionDialog>({ kind: "none" });
+  const [cloneUrl, setCloneUrl] = useState("");
+  // The clone's project name: taken from the URL until the user types one.
+  const [cloneName, setCloneName] = useState<string | null>(null);
+  const openProject = useProjectStore((s) => s.openProject);
+
+  useEffect(() => {
+    void getSettings()
+      .then(setSettings)
+      .catch((e) => {
+        setError(errorText(e));
+        setLoadFailed(true);
+      });
+  }, []);
+
+  async function refresh() {
+    try {
+      setSettings(await getSettings());
+    } catch (e) {
+      setError(errorText(e));
     }
   }
 
@@ -217,13 +376,6 @@ export function ProjectsView() {
     }
   }
 
-  const publisherTemplates = templates.filter((t) =>
-    PUBLISHER_TEMPLATES.includes(t.id),
-  );
-  const selectedPublisher = publisherTemplates.find((t) => t.id === templateId);
-
-  const general = templates.filter((t) => !PUBLISHER_TEMPLATES.includes(t.id));
-
   return (
     <div className="relative flex h-full flex-col items-center overflow-y-auto px-4 pt-[max(1.75rem,4vh)] pb-16 text-foreground">
       <h1 className="mb-5 flex shrink-0 flex-col items-center gap-2.5 text-[17px] font-semibold">
@@ -231,157 +383,47 @@ export function ProjectsView() {
         {t("New Polemic project")}
       </h1>
       <div className="w-full max-w-[480px] shrink-0 rounded-xl border bg-card p-5 shadow-lg">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            // An empty name has nothing to create: point at the field.
-            if (name.trim() === "") nameInput.current?.focus();
-            else void handleCreate();
-          }}
-        >
-          <Input
-            ref={nameInput}
-            autoFocus
-            className="h-9"
-            placeholder={t("Name, such as Thesis")}
-            aria-label={t("Project name")}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          {templates.length > 0 && (
+        <NewProjectForm problem={error}>
+          {features.localFiles ? (
             <>
-              <div
-                role="radiogroup"
-                aria-label={t("Template")}
-                className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3"
+              <button
+                type="button"
+                className={FOOT_LINK}
+                onClick={() => void handleOpenFolder()}
               >
-                {general.map((template) => (
-                  <button
-                    key={template.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={templateId === template.id}
-                    title={template.description}
-                    className={TILE}
-                    onClick={() => setTemplateId(template.id)}
-                  >
-                    <TilePreview look={lookOf(template.id)} />
-                    <span className="truncate px-0.5">{template.name}</span>
-                  </button>
-                ))}
-                {publisherTemplates.length > 0 && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={selectedPublisher !== undefined}
-                        title={selectedPublisher?.description}
-                        className={TILE}
-                      >
-                        <TilePreview look="page" />
-                        <span className="flex min-w-0 items-center gap-1 px-0.5">
-                          <span className="truncate">
-                            {selectedPublisher?.name ?? t("Publisher…")}
-                          </span>
-                          <ChevronDown className="size-3 flex-none opacity-60" />
-                        </span>
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="w-64">
-                      <DropdownMenuRadioGroup
-                        value={selectedPublisher?.id ?? ""}
-                        onValueChange={setTemplateId}
-                      >
-                        {publisherTemplates.map((template) => (
-                          <DropdownMenuRadioItem
-                            key={template.id}
-                            value={template.id}
-                            title={template.description}
-                          >
-                            {template.name}
-                          </DropdownMenuRadioItem>
-                        ))}
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                <FolderOpen aria-hidden />
+                {t("Open folder…")}
+              </button>
+              <button
+                type="button"
+                className={FOOT_LINK}
+                title={t("Clone a Git repository into a new project")}
+                onClick={() => {
+                  setError(null);
+                  setCloneUrl("");
+                  setCloneName(null);
+                  setAction({ kind: "clone" });
+                }}
+              >
+                <GitBranch aria-hidden />
+                {t("Clone from Git…")}
+              </button>
+              <button
+                type="button"
+                className={FOOT_LINK}
+                title={t(
+                  "Open a project from your Scholarkit account, made in your browser or on another computer",
                 )}
-              </div>
-              {missingPackages.length > 0 && (
-                <p className="mt-2 text-xs text-warning">
-                  {rich(
-                    "This template needs {packages}, which your TeX distribution lacks. With TeX Live, install them with <0>{command}</0>. MiKTeX installs them on the first compile.",
-                    [(c) => <code className="font-mono">{c}</code>],
-                    {
-                      packages: missingPackages.join(", "),
-                      command: `tlmgr install ${missingPackages.join(" ")}`,
-                    },
-                  )}
-                </p>
-              )}
+                onClick={() =>
+                  useDialogsStore.getState().setAccountProjects({ projectId: null })
+                }
+              >
+                <Cloud aria-hidden />
+                {t("Open from your account…")}
+              </button>
             </>
-          )}
-          {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
-          <div className="mt-4 flex items-center gap-2">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-              {features.localFiles ? (
-                <>
-                  <button
-                    type="button"
-                    className={FOOT_LINK}
-                    onClick={() => void handleOpenFolder()}
-                  >
-                    <FolderOpen aria-hidden />
-                    {t("Open folder…")}
-                  </button>
-                  <button
-                    type="button"
-                    className={FOOT_LINK}
-                    title={t("Clone a Git repository into a new project")}
-                    onClick={() => {
-                      setError(null);
-                      setCloneUrl("");
-                      setCloneName(null);
-                      setAction({ kind: "clone" });
-                    }}
-                  >
-                    <GitBranch aria-hidden />
-                    {t("Clone from Git…")}
-                  </button>
-                  <button
-                    type="button"
-                    className={FOOT_LINK}
-                    title={t(
-                      "Open a project from your Scholarkit account, made in your browser or on another computer",
-                    )}
-                    onClick={() =>
-                      useDialogsStore.getState().setAccountProjects({ projectId: null })
-                    }
-                  >
-                    <Cloud aria-hidden />
-                    {t("Open from your account…")}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className={FOOT_LINK}
-                  title={t(
-                    "Make a project from the files in a zip, named as above or after the zip",
-                  )}
-                  disabled={busy}
-                  onClick={() => void handleUploadZip()}
-                >
-                  <Upload aria-hidden />
-                  {t("Upload a zip…")}
-                </button>
-              )}
-            </div>
-            <Button type="submit" disabled={busy}>
-              {t("Create")}
-            </Button>
-          </div>
-        </form>
+          ) : undefined}
+        </NewProjectForm>
         {features.localFiles && (
           <section className="mt-5">
             <h2 className="mb-1.5 text-2xs font-semibold text-muted-foreground">
@@ -475,28 +517,9 @@ export function ProjectsView() {
           </section>
         )}
       </div>
-      {!features.localFiles && (
-        <p className="mt-3.5 shrink-0 text-center text-xs text-muted-foreground">
-          {rich("Your projects are on <0>the Scholarkit home</0>.", [
-            (text) => (
-              <a
-                href={dashboardPage()}
-                className="text-foreground underline underline-offset-2 hover:no-underline"
-              >
-                {text}
-              </a>
-            ),
-          ])}
-        </p>
-      )}
       {/* The tutorial, for whoever has nothing here yet; the web always shows it. */}
       {(!features.localFiles || (settings !== null && projects.length === 0)) && (
-        <p
-          className={cn(
-            "shrink-0 text-center text-xs text-muted-foreground",
-            features.localFiles ? "mt-3.5" : "mt-1.5",
-          )}
-        >
+        <p className="mt-3.5 shrink-0 text-center text-xs text-muted-foreground">
           <a
             href={START_URL}
             className="underline underline-offset-2 hover:no-underline"

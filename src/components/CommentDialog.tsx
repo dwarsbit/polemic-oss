@@ -118,14 +118,10 @@ function CommentForm({
       <DialogFooter>
         {target.kind === "edit" && (
           <>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Switch
-                checked={resolved}
-                onCheckedChange={setResolved}
-                title={t("Resolved")}
-              />
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+              <Switch checked={resolved} onCheckedChange={setResolved} />
               {t("Resolved")}
-            </div>
+            </label>
             <Button
               variant="destructive"
               size="icon-sm"

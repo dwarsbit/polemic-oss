@@ -1,6 +1,6 @@
-// Mirrors the tests in src-tauri/src/spell.rs.
+// Mirrors the tests in apps/polemic/src-tauri/src/spell.rs; the last two are only here.
 import { describe, expect, it } from "vitest";
-import { editDistance, parseFrequencyList, SpellState } from "@/lib/spell";
+import { editDistance, parseFrequencyList, SpellState } from "./spell";
 
 describe("SpellState", () => {
   it("parses frequency lists with a threshold", () => {
@@ -43,5 +43,26 @@ describe("SpellState", () => {
     ]);
     state.add("Zotero");
     expect(state.checkOne("zotero")).toBe(true);
+  });
+
+  it("suggests common words first", () => {
+    const words = ["receive", "relieve", "recite"];
+    expect(new SpellState(words).suggest("relieze", 1)).toEqual(["relieve"]);
+    const state = new SpellState(["reline", "relive"], [], {
+      common: new Set(["relive"]),
+    });
+    expect(state.suggest("reliie", 2)[0]).toBe("relive");
+  });
+
+  it("knows compounds of common words", () => {
+    const words = ["onderzoek", "vraag", "slaap", "duur", "steekproef", "grootte"];
+    const state = new SpellState(words, [], {
+      common: new Set(words),
+      compounds: true,
+    });
+    expect(
+      state.check(["onderzoeksvraag", "slaapduur", "Steekproefgrootte", "slaapdur"]),
+    ).toEqual([true, true, true, false]);
+    expect(new SpellState(words).checkOne("slaapduur")).toBe(false);
   });
 });
