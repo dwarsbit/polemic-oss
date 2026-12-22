@@ -2212,6 +2212,7 @@
   "The assistant isn't set up on this server.": "De assistent is niet ingesteld op deze server.",
   "The model didn't answer. Try again.": "Het model antwoordde niet. Probeer het opnieuw.",
   "You're offline. The assistant needs a connection.": "Je bent offline. De assistent heeft een verbinding nodig.",
+  "Nothing was sent. Allow sending to Mistral to use the assistant.": "Er is niets verstuurd. Sta versturen naar Mistral toe om de assistent te gebruiken.",
   "Cut": "Knippen",
   "Paste": "Plakken",
   "Select all": "Alles selecteren"

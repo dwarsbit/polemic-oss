@@ -2212,6 +2212,7 @@
   "The assistant isn't set up on this server.": "The assistant isn't set up on this server.",
   "The model didn't answer. Try again.": "The model didn't answer. Try again.",
   "You're offline. The assistant needs a connection.": "You're offline. The assistant needs a connection.",
+  "Nothing was sent. Allow sending to Mistral to use the assistant.": "Nothing was sent. Allow sending to Mistral to use the assistant.",
   "Cut": "Cut",
   "Paste": "Paste",
   "Select all": "Select all"

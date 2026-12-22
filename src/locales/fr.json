@@ -2249,6 +2249,7 @@
   "The assistant isn't set up on this server.": "L’assistant n’est pas configuré sur ce serveur.",
   "The model didn't answer. Try again.": "Le modèle n’a pas répondu. Réessayez.",
   "You're offline. The assistant needs a connection.": "Vous êtes hors ligne. L’assistant a besoin d’une connexion.",
+  "Nothing was sent. Allow sending to Mistral to use the assistant.": "Rien n’a été envoyé. Autorisez l’envoi à Mistral pour utiliser l’assistant.",
   "Cut": "Couper",
   "Paste": "Coller",
   "Select all": "Tout sélectionner"
