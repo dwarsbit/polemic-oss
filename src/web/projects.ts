@@ -293,6 +293,13 @@ export function openProjectId(): string | null {
   return current?.info.id ?? null;
 }
 
+/** A project's name as the account has it now. */
+export async function currentName(id: string): Promise<string> {
+  const info = await fetchInfo(id);
+  if (current?.id === id) current.info = { ...current.info, name: info.name };
+  return info.name;
+}
+
 /** The open project for a command's `projectDir`. */
 export function project(args: Args): OpenProject {
   const dir = String(args.projectDir ?? args.path ?? "");

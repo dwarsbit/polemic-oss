@@ -4,6 +4,7 @@
  * and changes from others reach the open file. Started once by App.
  */
 
+import { onAccountChange } from "@scholarkit/account-menu";
 import { saveAsYouType } from "@/lib/save-as-you-type";
 import { useCommentsStore } from "@/store/comments";
 import { saveBeforeReloadWith } from "@/web/new-version";
@@ -11,8 +12,10 @@ import { startPresence } from "@/web/presence";
 import { useProjectStore } from "@/store/project";
 import {
   closeProject,
+  currentName,
   hasUnsyncedChanges,
   onProjectChange,
+  openProjectId,
   projectIdOf,
 } from "@/web/projects";
 
@@ -67,6 +70,18 @@ export function startWebSession(): () => void {
     }),
   );
 
+  // The project's name, when it was renamed elsewhere.
+  stops.push(
+    onAccountChange(["projects"], async () => {
+      const id = openProjectId();
+      if (!id) return;
+      const name = await currentName(id);
+      const { project } = useProjectStore.getState();
+      if (project && projectIdOf(project.path) === id && project.name !== name)
+        useProjectStore.setState({ project: { ...project, name } });
+    }),
+  );
+
   // Saving as you type (src/lib/save-as-you-type.ts).
   const saving = saveAsYouType(() => true, SAVE_DELAY_MS);
   stops.push(saving.stop);
@@ -74,7 +89,11 @@ export function startWebSession(): () => void {
   // The address and the tab title follow the open project.
   stops.push(
     useProjectStore.subscribe((state, previous) => {
-      if (state.project?.path === previous.project?.path) return;
+      if (
+        state.project?.path === previous.project?.path &&
+        state.project?.name === previous.project?.name
+      )
+        return;
       const want = addressOf(state.project?.path ?? null);
       if (window.location.pathname !== want) window.history.pushState(null, "", want);
       document.title = state.project ? `${state.project.name} · Polemic` : "Polemic";

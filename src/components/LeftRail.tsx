@@ -7,6 +7,7 @@ import {
   GalleryVertical,
   Images,
   ListTree,
+  MonitorDown,
   Package,
   ScrollText,
   Search,
@@ -20,7 +21,7 @@ import { useDialogsStore } from "@/store/dialogs";
 import { useSettingsStore } from "@/store/settings";
 import { formatShortcut } from "@/lib/platform";
 import { HELP_URL, START_URL } from "@/lib/links";
-import { HelpMenu } from "@scholarkit/account-menu";
+import { DownloadApps, HelpMenu } from "@scholarkit/account-menu";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
 
@@ -145,6 +146,13 @@ export function LeftRail({
         })}
         {/* Settings at the foot, as in Cursive and Binder. */}
         <div className="my-1 w-5 border-t" />
+        <DownloadApps app="polemic">
+          {(open, label) => (
+            <RailButton label={label} active={false} onClick={open}>
+              <MonitorDown className="size-4" />
+            </RailButton>
+          )}
+        </DownloadApps>
         <RailButton
           label={t("Settings")}
           active={false}
