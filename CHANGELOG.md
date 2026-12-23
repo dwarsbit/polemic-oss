@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.47.0 (unreleased)
+## 0.47.0 (2026-12-23)
 
 - **Download the desktop app**: in the browser, a new button above **Settings** opens a dialog with the desktop app. It offers the installer for your computer first, with the other systems and formats in its menu.
 - **Your projects**: in the browser, a project that is made, renamed, shared with you or deleted in another window shows right away. You had to reload the page. An open project takes its new name too.
