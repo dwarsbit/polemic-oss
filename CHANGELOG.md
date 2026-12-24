@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.49.0 (unreleased)
+
+- **App list**: the list behind Polemic's icon at the top left has Automata, Figure and Logic too.
+- **Diagrams**: on a narrow screen, the shape you select stays in view when its options open below the drawing. It could end up behind them.
+- **Assistant**: its sign is now an outlined spark, and its icons have the same line as the others in Polemic.
+
 ## 0.48.0 (2026-12-24)
 
 - **Diagrams**: **Insert**, **Diagram…** opens an editor for boxes, arrows and shapes, such as a study design or a flowchart. Polemic adds the figure with its caption and label, and makes a sharp PDF for LaTeX next to the drawing. Change it later with **Edit diagram**, on the figure, in **Assets** or with a right-click on its `\includegraphics`. It works on every plan, and offline in the desktop app. Our app Figure opens the drawing too.
