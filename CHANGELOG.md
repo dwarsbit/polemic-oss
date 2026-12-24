@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.50.0 (unreleased)
+## 0.50.0 (2026-12-24)
 
 - **Templates for diagrams**: a new diagram shows eight that many papers have, such as a participant flow (CONSORT 2025), the literature selection of a review (PRISMA 2020), a path model and a concept map.
 - **Formulas in diagrams**: choose **Formula** in the panel to write one in LaTeX, or type it between dollar signs in the text. The drawing changes while you type, with keys for fractions, roots and Greek letters. **Superscript**, **Subscript** and **Signs** are there for R², β₁ and Greek letters.
