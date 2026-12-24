@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { PolemicMark } from "@/components/PolemicLogo";
 import { STOPLIGHT_WIDTH, hasTrafficLights } from "@/lib/platform";
 import { isWeb } from "@/lib/target";
+import { KitLoader } from "@scholarkit/illustrations";
 import { t } from "@scholarkit/i18n";
 
 /** A grey placeholder for something the loading screen doesn't have yet. */
@@ -19,9 +20,9 @@ function Bone({ className }: { className?: string }) {
 
 /**
  * Shown until the app knows whether a project reopens. Polemic's layout comes
- * first, with placeholders where the header, the rail and the panels go and a
- * spinner where the project opens, so nothing jumps when it is there. Cursive
- * and Binder load the same way.
+ * first, with placeholders where the header, the rail and the panels go and
+ * the Scholarkit loader where the project opens, so nothing jumps when it is
+ * there. Cursive and Binder load the same way.
  */
 export function LoadingScreen() {
   return (
@@ -65,10 +66,7 @@ export function LoadingScreen() {
           </div>
           <div className="grid min-w-0 flex-1 place-items-center rounded-xl border bg-card">
             <div className="flex flex-col items-center gap-3" role="status">
-              <span
-                aria-hidden
-                className="size-5 animate-spin rounded-full border-2 border-muted border-t-primary motion-reduce:animate-none"
-              />
+              <KitLoader />
               <p className="text-sm text-muted-foreground">{t("Opening Polemic…")}</p>
             </div>
           </div>

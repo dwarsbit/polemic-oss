@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.48.0 (unreleased)
+
+- **Loading screen**: the four shapes of the Scholarkit icon go round while Polemic opens. A ring turned there. They stand still when your device asks for less motion.
+
 ## 0.47.0 (2026-12-23)
 
 - **Download the desktop app**: in the browser, a new button above **Settings** opens a dialog with the desktop app. It offers the installer for your computer first, with the other systems and formats in its menu.
