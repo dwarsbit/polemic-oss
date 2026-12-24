@@ -57,10 +57,10 @@ import {
   HEADING_KINDS,
   addNewtheorem,
   ensurePackage,
-  ensureTheorem,
   focusNextInsertedTable,
   noteNextPastedTable,
   insertEnvBlock,
+  insertTheorem,
   insertMaketitle,
   insertTheoremEnvEntries,
   setHeadingKind,
@@ -143,12 +143,12 @@ function selectInserted(editor: Editor, type: string) {
 
 /** A menu entry for an environment: inside that env it lifts (the old
  *  quote button's toggle), otherwise it inserts context-dependently. */
-function insertEnvMenuEntry(editor: Editor, env: string) {
+function insertEnvMenuEntry(editor: Editor, env: string, insert = insertEnvBlock) {
   if (editor.isActive("envBlock", { env })) {
     editor.chain().focus().lift("envBlock").run();
     return;
   }
-  insertEnvBlock(editor, env);
+  insert(editor, env);
 }
 
 function VisualToolbar({ editor }: { editor: Editor }) {
@@ -221,11 +221,7 @@ function VisualToolbar({ editor }: { editor: Editor }) {
         theorems={theoremEnvs ?? []}
         onEnv={(env) => toggle(() => insertEnvMenuEntry(editor, env))()}
         onTheorem={(env) =>
-          toggle(() => {
-            // Inside that environment the entry takes it away.
-            if (!editor.isActive("envBlock", { env })) ensureTheorem(editor, env);
-            insertEnvMenuEntry(editor, env);
-          })()
+          toggle(() => insertEnvMenuEntry(editor, env, insertTheorem))()
         }
         onNewTheorem={() => setTheoremOpen(true)}
         onFigure={toggle(() => insertAtCursor(FIGURE_SCAFFOLD))}

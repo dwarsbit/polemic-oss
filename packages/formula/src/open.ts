@@ -1,0 +1,121 @@
+// Checks a sheet that comes from outside: a file, a link someone sent, a picture that holds its
+// sheet, or what an older version kept.
+
+import {
+  ASKS,
+  MAX_TEX,
+  mathBlock,
+  newId,
+  type Ask,
+  type Axis,
+  type Block,
+  type Sheet,
+  type Slider,
+} from "./model";
+
+type Fields = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is Fields =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const list = (value: unknown, most: number): unknown[] =>
+  Array.isArray(value) ? value.slice(0, most) : [];
+
+const text = (value: unknown, most: number): string =>
+  typeof value === "string" ? value.slice(0, most) : "";
+
+/** Text on one line. */
+const line = (value: unknown, most: number): string =>
+  text(value, most).replace(/[\p{Cc}\u2028\u2029]/gu, " ");
+
+/** A size nobody plots beyond, and that never becomes Infinity on the way. */
+const HUGE = 1e12;
+const number = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= HUGE
+    ? value
+    : null;
+
+const NAME = /^[A-Za-z]\w{0,30}$/;
+const MOST_BLOCKS = 500;
+
+/** The sheet, or null when it isn't one. What doesn't fit in it is left out. */
+export function readSheet(value: unknown): Sheet | null {
+  if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.blocks))
+    return null;
+  const seen = new Set<string>();
+  const blocks = list(value.blocks, MOST_BLOCKS).flatMap((one): Block[] => {
+    const block = readBlock(one);
+    if (!block) return [];
+    if (seen.has(block.id)) block.id = newId();
+    seen.add(block.id);
+    return [block];
+  });
+  return {
+    version: 1,
+    id: newId(),
+    name: line(value.name, 120),
+    blocks: blocks.length ? blocks : [mathBlock()],
+  };
+}
+
+function readBlock(value: unknown): Block | null {
+  if (!isRecord(value)) return null;
+  const id =
+    typeof value.id === "string" && /^\w{1,40}$/.test(value.id) ? value.id : newId();
+  switch (value.kind) {
+    case "text":
+      return { id, kind: "text", text: text(value.text, 20_000) };
+    case "math":
+      return {
+        id,
+        kind: "math",
+        tex: line(value.tex, MAX_TEX),
+        ask: readAsk(value.ask),
+      };
+    case "check": {
+      const lines = list(value.lines, 200).map((one) => line(one, MAX_TEX));
+      return { id, kind: "check", lines: lines.length ? lines : [""] };
+    }
+    case "plot": {
+      const curves = list(value.curves, 8).map((one) => line(one, MAX_TEX));
+      return {
+        id,
+        kind: "plot",
+        curves: curves.length ? curves : [""],
+        x: readAxis(value.x),
+        y: readAxis(value.y),
+        sliders: list(value.sliders, 12).flatMap(readSlider),
+        of: typeof value.of === "string" ? value.of.slice(0, 40) : null,
+        point: number(value.point),
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+function readAsk(value: unknown): Ask | null {
+  if (!isRecord(value)) return null;
+  const what = ASKS.find((one) => one === value.do);
+  if (!what) return null;
+  return typeof value.name === "string" && NAME.test(value.name)
+    ? { do: what, name: value.name }
+    : { do: what };
+}
+
+function readAxis(value: unknown): Axis {
+  if (!isRecord(value)) return { range: null, label: "" };
+  const [from, to] = list(value.range, 2).map(number);
+  return {
+    range: from != null && to != null && from < to ? [from, to] : null,
+    label: line(value.label, 60),
+  };
+}
+
+function readSlider(value: unknown): Slider[] {
+  if (!isRecord(value) || typeof value.name !== "string" || !NAME.test(value.name))
+    return [];
+  const [from, to, at] = [value.from, value.to, value.at].map(number);
+  if (from === null || to === null || at === null || from >= to) return [];
+  return [{ name: value.name, from, to, at: Math.min(to, Math.max(from, at)) }];
+}

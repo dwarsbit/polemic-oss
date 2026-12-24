@@ -79,13 +79,15 @@ pub fn save_diagram(file: &Path, svg: &[u8], pdf: &Path, bytes: &[u8]) -> Result
     Ok(())
 }
 
-/// The path without a diagram's ending; None for any other file.
+/// The path without the ending of a diagram or a plot; None for any other file.
 pub fn diagram_stem(path: &str) -> Option<&str> {
-    let at = path.len().checked_sub(".figure.svg".len())?;
-    let ending = path.get(at..)?;
-    ending
-        .eq_ignore_ascii_case(".figure.svg")
-        .then(|| &path[..at])
+    [".figure.svg", ".formula.svg"]
+        .iter()
+        .find_map(|ending| {
+            let at = path.len().checked_sub(ending.len())?;
+            let own = path.get(at..)?;
+            own.eq_ignore_ascii_case(ending).then(|| &path[..at])
+        })
         .filter(|stem| !stem.is_empty() && !stem.ends_with('/'))
 }
 
@@ -130,6 +132,7 @@ mod tests {
     #[test]
     fn knows_a_diagram_by_its_name() {
         assert_eq!(diagram_stem("figures/a.b.figure.SVG"), Some("figures/a.b"));
+        assert_eq!(diagram_stem("figures/a.formula.svg"), Some("figures/a"));
         assert_eq!(diagram_stem("figures/a.svg"), None);
         assert_eq!(diagram_stem("figures/.figure.svg"), None);
         assert_eq!(diagram_stem("é.svg"), None);

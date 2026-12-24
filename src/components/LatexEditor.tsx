@@ -59,6 +59,7 @@ import {
   setFaceAnchor,
   takeFaceAnchor,
 } from "@/lib/visual/face-anchor";
+import { equationAt, formulaOffer, openEquation } from "@/lib/formula-offer";
 import { mathHover, mathHoverEnabled } from "@/lib/math-hover";
 import { pasteTableOffer } from "@/lib/paste-table-offer";
 import { explainIssue } from "@/lib/explain-issue";
@@ -99,7 +100,7 @@ import {
 } from "@/lib/editor-edits";
 import { carryOffset, textEdits } from "@/lib/project-doc";
 import { remoteCursors, setRemoteCursors } from "@scholarkit/collab/codemirror";
-import { editableDiagram, editDiagram } from "@/store/diagrams";
+import { editableDiagram, editDiagram, editLabel } from "@/store/diagrams";
 import { reportPresence, usePresenceStore } from "@/store/presence";
 import { askAboutSelection } from "@/lib/assistant/entry";
 import { planUsepackageRemoval } from "@/lib/packages";
@@ -200,7 +201,7 @@ function diagramEntries(source: string, pos: number): MenuItem[] {
   const span = findGraphicsSpanAt(source, pos);
   const diagram = span && editableDiagram(span.path);
   if (!diagram) return [];
-  return [{ label: t("Edit diagram"), onSelect: () => editDiagram(diagram) }];
+  return [{ label: editLabel(diagram), onSelect: () => editDiagram(diagram) }];
 }
 
 export function LatexEditor({ visible = true }: { visible?: boolean }) {
@@ -544,6 +545,7 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
             ),
           ),
           mathHover,
+          formulaOffer,
           pasteTableOffer,
           EditorView.lineWrapping,
           lineWidthGutter,
@@ -824,6 +826,14 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
                     },
                     "separator",
                     ...diagramEntries(view.state.doc.toString(), pos),
+                    ...(equationAt(view, pos)
+                      ? [
+                          {
+                            label: t("Solve or plot"),
+                            onSelect: () => openEquation(view, pos),
+                          },
+                        ]
+                      : []),
                     ...(hasTableAt(view, pos)
                       ? [
                           {

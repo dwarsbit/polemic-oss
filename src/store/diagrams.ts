@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { collectAssetPaths } from "@/lib/assets";
-import { diagramOf } from "@/lib/diagrams";
+import { t } from "@scholarkit/i18n";
+import { diagramOf, isPlotPath } from "@/lib/diagrams";
+import { hasFormula } from "@/lib/formula";
 import { useProjectStore } from "@/store/project";
 
 /** What to open the diagram editor for: a diagram of the project, or a new one. */
@@ -33,5 +35,12 @@ export const diagramBehind = (ref: string): string | null =>
   diagramOf(ref, collectAssetPaths(useProjectStore.getState().files));
 
 /** The same, to edit: null when the project is read-only too. */
-export const editableDiagram = (ref: string): string | null =>
-  useProjectStore.getState().project?.readOnly ? null : diagramBehind(ref);
+export function editableDiagram(ref: string): string | null {
+  if (useProjectStore.getState().project?.readOnly) return null;
+  const path = diagramBehind(ref);
+  return path && isPlotPath(path) && !hasFormula ? null : path;
+}
+
+/** What the button for it says. */
+export const editLabel = (path: string): string =>
+  isPlotPath(path) ? t("Edit plot") : t("Edit diagram");

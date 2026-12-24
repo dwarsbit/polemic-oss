@@ -2,6 +2,8 @@
 
 /** The app's version from package.json (vite.config.ts). */
 declare const __APP_VERSION__: string;
+/** Whether Formula is on: always while developing, else only with VITE_FORMULA=on. */
+declare const __FORMULA__: boolean;
 
 interface ImportMetaEnv {
   /** Sentry DSN for error reports; unset: none are sent (src/lib/monitoring.ts). */

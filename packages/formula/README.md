@@ -1,0 +1,31 @@
+# @scholarkit/formula
+
+The engine of [Formula](../../apps/formula): it reads formulas, solves them, shows the steps, checks someone's own work and draws plots. It has no interface and no text of its own. What it finds comes back as data, such as the rule behind a step, and the app puts it into words. The interface that the apps share is in [`@scholarkit/formula-sheet`](../formula-sheet).
+
+## Three rounds
+
+1. **In the browser.** [Compute Engine](https://cortexjs.io/compute-engine/) (MIT) works in a web worker, so the page never waits for it. Most of what students ask ends here, also offline.
+2. **On the server.** What the browser can't do goes to `POST /api/math`, where SymPy works on it.
+3. **By numbers.** An equation that no formula solves, such as cos x = x, gets its solutions as decimals.
+
+Every answer is checked before anyone sees it, whoever found it: a solution is filled in, an integral is differentiated back, and two forms of a formula are compared at a few places. A reply from the server that doesn't hold is dropped.
+
+## Files
+
+| File                                           | What it does                                                               |
+| ---------------------------------------------- | -------------------------------------------------------------------------- |
+| `tree.ts`                                      | A formula as a tree, with the heads that both sides know                   |
+| `read.ts`, `write.ts`                          | LaTeX to a tree and back                                                   |
+| `evaluate.ts`, `check.ts`                      | Works a tree out in numbers, and checks answers with it                    |
+| `solve.ts`, `work.ts`, `poly.ts`, `ce.ts`      | The answers: equations, systems, inequalities, calculus, matrices          |
+| `isolate.ts`, `steps.ts`                       | How an equation or a derivative is worked out, step by step                |
+| `equal.ts`, `holds.ts`, `where.ts`             | Shows that two sides are equal, and where that holds                       |
+| `verify.ts`                                    | Check my steps: whether each line follows from the one before              |
+| `model.ts`, `open.ts`, `link.ts`               | The sheet, the check of one that comes from outside, and a sheet in a link |
+| `line.ts`, `scope.ts`, `run.ts`                | What each line asks, and what it leaves for the lines below                |
+| `jobs.ts`, `worker.ts`, `host.ts`, `solver.ts` | The work in a web worker, with a time limit, and the three rounds          |
+| `curve.ts`, `plot.ts`, `draw.ts`, `latex.ts`   | Plots on screen, in SVG and PDF, and a sheet as LaTeX                      |
+
+`src/index.ts` is what a page loads. It never imports Compute Engine, which is large: that only loads in the worker, and a test keeps it so.
+
+`src/problems.ts` holds the problems that the tests solve, with the answers as the page shows them. There is no build step.

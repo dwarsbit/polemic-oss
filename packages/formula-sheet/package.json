@@ -1,0 +1,49 @@
+{
+  "name": "@scholarkit/formula-sheet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The page of Formula: sheets with formulas, answers, steps and plots, the dialog that edits one, and what Cursive and Polemic show under an equation.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./host": "./src/use-formula.tsx",
+    "./formula.css": "./src/formula.css"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@scholarkit/diagrams": "workspace:*",
+    "@scholarkit/formula": "workspace:*",
+    "@scholarkit/i18n": "workspace:*",
+    "@scholarkit/menu": "workspace:*",
+    "katex": "^0.19.1",
+    "lucide-react": "^1.91.0",
+    "mathlive": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@scholarkit/eslint-config": "workspace:*",
+    "@scholarkit/tsconfig": "workspace:*",
+    "@types/katex": "^0.16.8",
+    "@types/node": "catalog:",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "catalog:",
+    "happy-dom": "catalog:",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "catalog:",
+    "vite": "^8.4.2",
+    "vitest": "catalog:"
+  }
+}

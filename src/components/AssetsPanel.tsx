@@ -47,7 +47,7 @@ import {
 import { useAssetsStore } from "@/store/assets";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-import { editDiagram } from "@/store/diagrams";
+import { editableDiagram, editDiagram, editLabel } from "@/store/diagrams";
 import { useEditorStore } from "@/store/editor";
 import { useProjectStore } from "@/store/project";
 import { cn } from "cn";
@@ -387,11 +387,11 @@ export function AssetsPanel() {
                   onContextMenu={(event) =>
                     openContextMenu(event, [
                       { label: t("Insert"), onSelect: () => insert(path) },
-                      ...(diagramOf(path, paths) && !project?.readOnly
+                      ...(editableDiagram(path)
                         ? [
                             {
-                              label: t("Edit diagram"),
-                              onSelect: () => editDiagram(diagramOf(path, paths)!),
+                              label: editLabel(editableDiagram(path)!),
+                              onSelect: () => editDiagram(editableDiagram(path)!),
                             },
                           ]
                         : []),
@@ -503,7 +503,7 @@ export function AssetsPanel() {
               <AssetThumb path={selected} kind={assetKind(selected)} />
             </div>
             <InspectorDetails
-              diagram={project?.readOnly ? null : diagramOf(selected, paths)}
+              diagram={editableDiagram(selected)}
               key={selected}
               path={selected}
               entry={selectedEntry}
@@ -638,7 +638,7 @@ function InspectorDetails({
           className="mt-1"
           onClick={() => editDiagram(diagram)}
         >
-          {t("Edit diagram")}
+          {editLabel(diagram)}
         </Button>
       )}
     </div>

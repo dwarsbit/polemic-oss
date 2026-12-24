@@ -8,8 +8,8 @@ import { serializeTex } from "./serialize";
 import {
   addNewtheorem,
   ensurePackage,
-  ensureTheorem,
   insertEnvBlock,
+  insertTheorem,
   insertTheoremEnvEntries,
   visualTexExtensions,
 } from "./extensions";
@@ -120,11 +120,11 @@ describe("ensurePackage", () => {
   });
 });
 
-describe("ensureTheorem", () => {
+describe("insertTheorem", () => {
   it("loads amsthm and declares the environment, once", () => {
     const editor = makeEditor(SIMPLE);
-    ensureTheorem(editor, "lemma");
-    ensureTheorem(editor, "lemma");
+    insertTheorem(editor, "lemma");
+    insertTheorem(editor, "lemma");
     const out = serializeTex(editor.getJSON() as never);
     expect(out.match(/\\usepackage\{amsthm\}/g)?.length).toBe(1);
     expect(out.match(/\\newtheorem\{lemma\}\{Lemma\}/g)?.length).toBe(1);
@@ -140,8 +140,8 @@ describe("ensureTheorem", () => {
       "\\documentclass{article}\n\\newcommand{\\R}{R}\n\\title{A}",
     ]) {
       const editor = makeEditor(`${preamble}\n\\begin{document}\nx\n\\end{document}\n`);
-      ensureTheorem(editor, "lemma");
-      ensureTheorem(editor, "remark");
+      insertTheorem(editor, "lemma");
+      insertTheorem(editor, "remark");
       const out = serializeTex(editor.getJSON() as never);
       const lines = out.slice(0, out.indexOf("\\begin{document}")).trim().split("\n");
       expect(lines.slice(-2)).toEqual([
@@ -155,9 +155,22 @@ describe("ensureTheorem", () => {
     }
   });
 
+  it("undoes the environment and its declaration together", () => {
+    const editor = makeEditor(SIMPLE);
+    const before = serializeTex(editor.getJSON() as never);
+    editor.commands.setTextSelection(endOfText(editor));
+    insertTheorem(editor, "lemma");
+    expect(serializeTex(editor.getJSON() as never)).toContain(
+      "\\begin{lemma}\n  Paragraph one.\n\\end{lemma}",
+    );
+    editor.commands.undo();
+    expect(serializeTex(editor.getJSON() as never)).toBe(before);
+    editor.destroy();
+  });
+
   it("only loads amsthm for a proof", () => {
     const editor = makeEditor(SIMPLE);
-    ensureTheorem(editor, "proof");
+    insertTheorem(editor, "proof");
     const out = serializeTex(editor.getJSON() as never);
     expect(out).toContain("\\usepackage{amsthm}");
     expect(out).not.toContain("\\newtheorem");

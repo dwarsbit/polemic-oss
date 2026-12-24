@@ -28,6 +28,7 @@ import {
   Plugin,
   type Transaction,
 } from "@tiptap/pm/state";
+import { wrapIn } from "@tiptap/pm/commands";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import {
   Decoration,
@@ -56,6 +57,7 @@ import {
   diagramBehind,
   editableDiagram,
   editDiagram,
+  editLabel,
   useDiagramsStore,
 } from "@/store/diagrams";
 import { useEditorStore } from "@/store/editor";
@@ -421,7 +423,7 @@ class FigureView extends EditableRawView {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "vis-figure-edit";
-    button.textContent = t("Edit diagram");
+    button.textContent = editLabel(diagram);
     // The figure stays as it is: no selection, no source on a double click.
     for (const type of ["mousedown", "dblclick"])
       button.addEventListener(type, (event) => event.stopPropagation());
@@ -1018,6 +1020,13 @@ export function insertTheoremEnvEntries(
  * instead of wrapping the preamble.
  */
 export function insertEnvBlock(editor: Editor, env: string): void {
+  const tr = envBlockInsertion(editor, env);
+  if (tr !== null) editor.view.dispatch(tr.scrollIntoView());
+  editor.view.focus();
+}
+
+/** The transaction of `insertEnvBlock`, null when the block can't be wrapped. */
+function envBlockInsertion(editor: Editor, env: string): Transaction | null {
   const { $from } = editor.state.selection;
   if ($from.parent.type.name === "paragraph" && $from.parent.content.size === 0) {
     const block = editor.state.schema.nodes.envBlock.create({ env, opt: null }, [
@@ -1026,8 +1035,7 @@ export function insertEnvBlock(editor: Editor, env: string): void {
     const tr = editor.view.state.tr;
     tr.replaceWith($from.before(), $from.after(), block);
     tr.setSelection(TextSelection.near(tr.doc.resolve($from.before() + 2)));
-    editor.view.dispatch(tr.scrollIntoView());
-    return;
+    return tr;
   }
   if ($from.parent.type.name === "doc") {
     const block = editor.state.schema.nodes.envBlock.create({ env, opt: null }, [
@@ -1037,10 +1045,40 @@ export function insertEnvBlock(editor: Editor, env: string): void {
     const at = tr.doc.content.size;
     tr.insert(at, block);
     tr.setSelection(TextSelection.near(tr.doc.resolve(at + 2)));
-    editor.view.dispatch(tr.scrollIntoView());
-    return;
+    return tr;
   }
-  editor.chain().focus().wrapIn("envBlock", { env, opt: null }).run();
+  let wrapped: Transaction | null = null;
+  wrapIn(editor.state.schema.nodes.envBlock, { env, opt: null })(
+    editor.view.state,
+    (tr) => {
+      wrapped = tr;
+    },
+  );
+  return wrapped;
+}
+
+/**
+ * Insert a theorem environment from the Insert menu, with what it needs
+ * in the preamble to compile, as one undo step. In one transaction, so
+ * that the preamble stays as it is when the insert doesn't go through:
+ * suggest mode refuses to wrap a paragraph.
+ */
+export function insertTheorem(editor: Editor, env: string): void {
+  const tr = envBlockInsertion(editor, env);
+  if (tr !== null) {
+    const before = editor.view.state.doc;
+    const preamble = findPreamble(editor);
+    const attrs = preamble === null ? null : withTheorem(preamble.attrs, env);
+    if (preamble !== null && attrs !== null) {
+      tr.setNodeMarkup(tr.mapping.map(preamble.pos), undefined, attrs);
+    }
+    editor.view.dispatch(tr.scrollIntoView());
+    // A chapter: its main file holds the preamble.
+    if (preamble === null && editor.view.state.doc !== before) {
+      void ensureInMainFile({ packages: ["amsthm"], theorem: env });
+    }
+  }
+  editor.view.focus();
 }
 
 /** Is a package loaded, judging by the preamble's `\\usepackage` block? */
@@ -1048,6 +1086,17 @@ function hasPackage(packagesSrc: string | null, pkg: string): boolean {
   if (packagesSrc === null) return false;
   const re = new RegExp(String.raw`\\usepackage(?:\[[^\]]*\])?\{[^}]*\b${pkg}\b`);
   return re.test(packagesSrc);
+}
+
+/** The preamble with `\\usepackage{pkg}`, the same one when it is loaded. */
+function withPackage(attrs: PreambleAttrs, pkg: string): PreambleAttrs {
+  const { packagesSrc } = attrs;
+  if (hasPackage(packagesSrc, pkg)) return attrs;
+  const line = `\\usepackage{${pkg}}`;
+  return {
+    ...attrs,
+    packagesSrc: packagesSrc === null ? line : `${packagesSrc}\n${line}`,
+  };
 }
 
 /**
@@ -1061,17 +1110,10 @@ export function ensurePackage(editor: Editor, pkg: string): boolean {
     void ensureInMainFile({ packages: [pkg] });
     return false;
   }
-  if (hasPackage(preamble.attrs.packagesSrc, pkg)) return false;
-  const line = `\\usepackage{${pkg}}`;
-  const next =
-    preamble.attrs.packagesSrc === null
-      ? line
-      : `${preamble.attrs.packagesSrc}\n${line}`;
+  const attrs = withPackage(preamble.attrs, pkg);
+  if (attrs === preamble.attrs) return false;
   editor.view.dispatch(
-    editor.view.state.tr.setNodeMarkup(preamble.pos, undefined, {
-      ...preamble.attrs,
-      packagesSrc: next,
-    }),
+    editor.view.state.tr.setNodeMarkup(preamble.pos, undefined, attrs),
   );
   return true;
 }
@@ -1087,43 +1129,51 @@ export function addNewtheorem(editor: Editor, env: string, name: string): boolea
   if (!/^[a-zA-Z]+$/.test(env)) return false;
   const preamble = findPreamble(editor);
   if (preamble === null) return false;
+  editor.view.dispatch(
+    editor.view.state.tr.setNodeMarkup(
+      preamble.pos,
+      undefined,
+      withNewtheorem(preamble.attrs, env, name),
+    ),
+  );
+  return true;
+}
+
+/** The preamble with amsthm and `\\newtheorem{env}{Name}`. */
+function withNewtheorem(
+  preamble: PreambleAttrs,
+  env: string,
+  name: string,
+): PreambleAttrs {
   const display =
     name.trim().length > 0 ? name.trim() : env.charAt(0).toUpperCase() + env.slice(1);
-  const attrs = { ...preamble.attrs };
-  if (!hasPackage(attrs.packagesSrc, "amsthm")) {
-    attrs.packagesSrc =
-      attrs.packagesSrc === null
-        ? "\\usepackage{amsthm}"
-        : `${attrs.packagesSrc}\n\\usepackage{amsthm}`;
-  }
+  const attrs = withPackage(preamble, "amsthm");
   // A line of its own, after everything: also after a command that the
   // layout puts back at the end of the raw source, such as \title.
   const { layout } = attrs;
   const commandAtEnd =
     layout?.slots.some(({ at }) => at === layout.src.length) ?? false;
   const fresh = /(^|\n)$/.test(attrs.src) && !commandAtEnd;
-  attrs.src = `${attrs.src}${fresh ? "" : "\n"}\\newtheorem{${env}}{${display}}`;
-  editor.view.dispatch(
-    editor.view.state.tr.setNodeMarkup(preamble.pos, undefined, attrs),
-  );
-  return true;
+  return {
+    ...attrs,
+    src: `${attrs.src}${fresh ? "" : "\n"}\\newtheorem{${env}}{${display}}`,
+  };
 }
 
 /**
- * Make sure a theorem environment from the Insert menu compiles: load
- * amsthm, and declare the environment when nothing defines it yet.
+ * The preamble with which a theorem environment from the Insert menu
+ * compiles: amsthm loaded, and the environment declared when nothing
+ * defines it yet. Null when it has all of that.
  */
-export function ensureTheorem(editor: Editor, env: string): void {
-  const preamble = findPreamble(editor);
-  if (preamble === null) {
-    void ensureInMainFile({ packages: ["amsthm"], theorem: env });
-    return;
-  }
-  const { documentclassSrc, packagesSrc, src } = preamble.attrs;
+function withTheorem(preamble: PreambleAttrs, env: string): PreambleAttrs | null {
+  const { documentclassSrc, packagesSrc, src } = preamble;
   const source = [documentclassSrc, packagesSrc, src].filter(Boolean).join("\n");
   const name = missingTheoremName(source, env);
-  if (name === null) ensurePackage(editor, "amsthm");
-  else addNewtheorem(editor, env, name);
+  const attrs =
+    name === null
+      ? withPackage(preamble, "amsthm")
+      : withNewtheorem(preamble, env, name);
+  return attrs === preamble ? null : attrs;
 }
 
 type MetaKey = "titleSrc" | "authorSrc" | "dateSrc";

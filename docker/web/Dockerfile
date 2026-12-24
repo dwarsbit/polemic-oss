@@ -17,6 +17,8 @@ COPY packages/tsconfig packages/tsconfig
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/i18n/package.json packages/i18n/
 COPY packages/diagrams/package.json packages/diagrams/
+COPY packages/formula/package.json packages/formula/
+COPY packages/formula-sheet/package.json packages/formula-sheet/
 COPY packages/words/package.json packages/words/
 COPY packages/updates/package.json packages/updates/
 COPY packages/account-menu/package.json packages/account-menu/
@@ -33,6 +35,8 @@ COPY apps/polemic/package.json apps/polemic/
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @scholarkit/polemic...
 COPY packages/i18n packages/i18n
 COPY packages/diagrams packages/diagrams
+COPY packages/formula packages/formula
+COPY packages/formula-sheet packages/formula-sheet
 COPY packages/words packages/words
 COPY packages/updates packages/updates
 COPY packages/account-menu packages/account-menu

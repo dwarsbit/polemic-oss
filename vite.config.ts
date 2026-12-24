@@ -49,7 +49,7 @@ const apiProxy = {
   },
 };
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   // The browser build names itself, for "A new version is available".
   plugins: [
     react(),
@@ -63,6 +63,10 @@ export default defineConfig(({ mode }) => ({
 
   define: {
     __APP_VERSION__: JSON.stringify(version),
+    // Formula isn't shown to readers yet: a build has it with VITE_FORMULA=on only.
+    __FORMULA__: JSON.stringify(
+      command === "serve" || process.env.VITE_FORMULA === "on",
+    ),
   },
 
   resolve: {

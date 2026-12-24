@@ -17,6 +17,7 @@ import { TableDialog } from "@/components/TableDialog";
 import { TableGridDialog } from "@/components/TableGridDialog";
 import { CsvImportDialog } from "@/components/CsvImportDialog";
 import { DiagramEditor } from "@/components/DiagramEditor";
+import { FormulaEditor } from "@/components/FormulaEditor";
 import { DocumentSettingsDialog } from "@/components/DocumentSettingsDialog";
 import { ShareDialog } from "@/components/ShareDialog";
 import { AccountProjectsDialog } from "@/components/AccountProjectsDialog";
@@ -600,6 +601,7 @@ function App() {
             <TableGridDialog />
             <CsvImportDialog />
             {hasProject && <DiagramEditor />}
+            {hasProject && <FormulaEditor />}
             <PackagesDialog
               open={packagesDialogOpen}
               onOpenChange={setPackagesDialogOpen}

@@ -5,7 +5,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { StarterKit } from "@tiptap/starter-kit";
 import { parseTex } from "./parse";
 import { serializeTex } from "./serialize";
-import { setPreambleMeta, visualTexExtensions } from "./extensions";
+import { insertTheorem, setPreambleMeta, visualTexExtensions } from "./extensions";
 import {
   changeAt,
   resolveVisualChange,
@@ -135,6 +135,21 @@ describe("suggest mode in the Visual view", () => {
     setVisualSuggestAuthor({ ...author, hasPreamble: false, preambleFile: true });
     e.commands.insertContentAt(posOf(e, "model"), "new ");
     expect(tex(e)).toBe("The new model.\n");
+  });
+
+  it("leaves the preamble alone when it refuses a theorem", () => {
+    const e = makeEditor(
+      "\\documentclass{article}\n\\begin{document}\nThe model.\n\\end{document}\n",
+    );
+    const before = tex(e);
+    e.commands.setTextSelection(posOf(e, "model"));
+    setVisualSuggestAuthor(author);
+    insertTheorem(e, "lemma");
+    expect(tex(e)).toBe(before);
+    setVisualSuggestAuthor(null);
+    insertTheorem(e, "lemma");
+    expect(tex(e)).toContain("\\newtheorem{lemma}{Lemma}");
+    expect(tex(e)).toContain("\\begin{lemma}\n  The model.\n\\end{lemma}");
   });
 
   it("marks typing as one insertion and sets the preamble up", () => {

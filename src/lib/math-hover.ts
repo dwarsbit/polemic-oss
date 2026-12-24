@@ -1,3 +1,4 @@
+import { t } from "@scholarkit/i18n";
 import { Facet, StateEffect, StateField } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { showTooltip, ViewPlugin, type ViewUpdate } from "@codemirror/view";
@@ -15,6 +16,12 @@ const HOVER_DELAY_MS = 300;
 export const mathHoverEnabled = Facet.define<boolean, boolean>({
   combine: (values) => values.length > 0 && values.every(Boolean),
 });
+
+/** What the preview offers to do with the math under it, on a button (lib/formula-offer). */
+export const mathAction = Facet.define<{
+  at: (view: EditorView, pos: number) => MathRegion | null;
+  run: (view: EditorView, pos: number) => void;
+}>();
 
 /** The math region currently previewed, if any. */
 const setPreview = StateEffect.define<MathRegion | null>();
@@ -149,7 +156,23 @@ const previewTooltip = showTooltip.compute(
         // showTooltip does not apply Tooltip.class, so the styling
         // hook lives on the dom itself (see index.css).
         dom.className = "math-hover-card";
-        dom.innerHTML = html;
+        const [action] = view.state.facet(mathAction);
+        if (action?.at(view, region.from)) {
+          const math = document.createElement("div");
+          math.className = "math-hover-math";
+          math.innerHTML = html;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = t("Solve or plot");
+          button.addEventListener("click", () => {
+            view.dispatch({ effects: setPreview.of(null) });
+            action.run(view, region.from);
+          });
+          dom.classList.add("has-action");
+          dom.append(math, button);
+        } else {
+          dom.innerHTML = html;
+        }
         // Never wider than the editor panel (wide equations scroll
         // inside the card instead of falling outside the panel).
         const maxWidth = Math.max(200, Math.min(480, view.contentDOM.clientWidth - 32));

@@ -10,7 +10,7 @@ import {
   setOptionValue,
   type OptionEntry,
 } from "@/lib/graphics-options";
-import { editDiagram } from "@/store/diagrams";
+import { editDiagram, editLabel } from "@/store/diagrams";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
 
@@ -146,7 +146,7 @@ export function GraphicsOptionsCard({
               editDiagram(diagram);
             }}
           >
-            {t("Edit diagram")}
+            {editLabel(diagram)}
           </Button>
         )}
         <button

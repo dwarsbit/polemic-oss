@@ -1,0 +1,32 @@
+{
+  "name": "@scholarkit/formula",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reading, solving, checking and plotting formulas, and the sheets that hold them. No interface text and no React, so any app can use it.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./work": "./src/work.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cortex-js/compute-engine": "catalog:",
+    "fflate": "catalog:"
+  },
+  "devDependencies": {
+    "@scholarkit/eslint-config": "workspace:*",
+    "@scholarkit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "happy-dom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "^8.4.2",
+    "vitest": "catalog:"
+  }
+}

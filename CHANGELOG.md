@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.51.0 (unreleased)
+
+- **Templates for diagrams**: a new diagram shows four more: a procedure in lanes, a class diagram, a sequence diagram and a database model.
+- **Tables and lanes in diagrams**: **More shapes** has a table, and lanes that show who does what. Double-click a cell and type: **Tab** goes on to the next one, and makes a new row at the end. Drag rows, columns and lanes to move them, or their lines to resize them.
+- **UML and databases in diagrams**: draw classes, lifelines and database tables with their keys. Click **Arrow** twice for a line for each relation, such as **Is a kind of** and **One to many**.
+- **More shapes for diagrams**: 16 new ones, in groups, such as a cloud, a cube, a speech balloon and a block arrow. **Turn** in the panel turns a shape a quarter.
+- **Tidy up a diagram**: choose **Tidy up** beside **Undo**, or press **Shift+T**. The shapes your arrows connect get even space, top to bottom or left to right, and arrows go around what is in their way. Select a few shapes to tidy up only those. Nothing moves until you ask, and **Undo** puts it back.
+- **Diagrams on a narrow screen**: **Show the whole drawing** keeps the top of your diagram clear of the bar. It could end up behind it.
+- **Formulas in diagrams**: words in a formula can have accents, as in `v_{\text{größe}}`. The drawing showed such a formula as its LaTeX.
+- **Theorems**: when **Suggest** is on and a theorem can't be inserted, its `\newtheorem` line stays out of your document too. It was added all the same.
+- **AI apps**: an AI app you connected to your account can now read the Polemic projects you choose and suggest changes to your text. Each change shows as a suggestion with the app's name, and you accept or reject it as you do anyone's. Connect the app again to allow it.
+
 ## 0.50.0 (2026-12-24)
 
 - **Templates for diagrams**: a new diagram shows eight that many papers have, such as a participant flow (CONSORT 2025), the literature selection of a review (PRISMA 2020), a path model and a concept map.

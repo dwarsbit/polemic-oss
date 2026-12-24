@@ -869,6 +869,16 @@ export async function saveDiagram(
   return invoke<string>("save_diagram", { projectDir, path, svg, pdf });
 }
 
+/** Save a plot (`….formula.svg`) and the PDF beside it that LaTeX
+ *  embeds, both or neither; returns the PDF's path. */
+export const savePlot = (
+  projectDir: string,
+  path: string,
+  svg: string,
+  pdf: Uint8Array,
+): Promise<string> =>
+  invoke<string>("save_diagram", { projectDir, path, svg, pdf: base64(pdf) });
+
 export interface ImportPick {
   multiple: boolean;
   title: string;

@@ -2,7 +2,7 @@ import { useCallback, useEffect } from "react";
 import { firstName } from "@scholarkit/collab";
 import { diagramSize, useDiagramEditor } from "@scholarkit/diagrams";
 import { collectAssetPaths } from "@/lib/assets";
-import { diagramFigure, freeDiagramPath } from "@/lib/diagrams";
+import { diagramFigure, freeDiagramPath, isPlotPath } from "@/lib/diagrams";
 import { ensurePackages } from "@/lib/editor-figure";
 import { insertAtCursor } from "@/lib/editor-insert";
 import { errorText } from "@/lib/error-text";
@@ -67,7 +67,8 @@ export function DiagramEditor() {
   });
 
   useEffect(() => {
-    if (!request) return;
+    // A plot opens in components/FormulaEditor.
+    if (!request || (request !== "new" && isPlotPath(request.path))) return;
     useDiagramsStore.getState().open(null);
     if (request === "new") void create();
     else edit(request.path);

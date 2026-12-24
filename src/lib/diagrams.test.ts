@@ -4,6 +4,8 @@ import {
   diagramOf,
   diagramPdf,
   freeDiagramPath,
+  isPlotPath,
+  PLOT,
   withoutDrawings,
 } from "./diagrams";
 
@@ -56,6 +58,22 @@ describe("freeDiagramPath", () => {
       "figures/study-flow-2.figure.svg",
     );
     expect(freeDiagramPath("Chart", files)).toBe("figures/chart-2.figure.svg");
+  });
+});
+
+describe("plots", () => {
+  const kept = ["figures/plot.formula.svg", "figures/plot.pdf"];
+
+  it("knows a plot by its PDF, as a diagram", () => {
+    expect(diagramOf("figures/plot", kept)).toBe("figures/plot.formula.svg");
+    expect(isPlotPath("figures/plot.formula.svg")).toBe(true);
+    expect(isPlotPath("figures/study-flow.figure.svg")).toBe(false);
+  });
+
+  it("gives a new one its own name", () => {
+    expect(freeDiagramPath("Plot", [], PLOT)).toBe("figures/plot.formula.svg");
+    expect(freeDiagramPath("Plot", kept, PLOT)).toBe("figures/plot-2.formula.svg");
+    expect(freeDiagramPath("Plot", kept)).toBe("figures/plot-2.figure.svg");
   });
 });
 
