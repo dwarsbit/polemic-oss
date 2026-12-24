@@ -37,6 +37,7 @@ import {
   parseAuthors,
   parseChanges,
   rejectChange,
+  titleRanges,
   type Change,
   type ChangeAuthor,
   type SourceRange,
@@ -467,7 +468,9 @@ function unprotected(
  */
 const protectMarkup = EditorState.transactionFilter.of((tr) => {
   if (!tr.docChanged || !isUserEdit(tr) || tr.annotation(suggestApplied)) return tr;
-  if (tr.startState.field(suggestField, false)?.author) return tr;
+  const mode = tr.startState.field(suggestField, false);
+  // Suggest mode keeps the markup whole itself, where it records edits.
+  if (mode?.author && scopeOf(tr, mode, mode.author) !== "direct") return tr;
   const state = tr.startState.field(changesField, false);
   if (!state || state.hidden.length === 0) return tr;
   const { hidden } = state;
@@ -539,6 +542,9 @@ export interface SuggestAuthor {
   initials: string;
   /** Whether this document holds the preamble (the main file). */
   hasPreamble: boolean;
+  /** Whether this whole file is read as part of the preamble (an
+   *  `\input` before `\begin{document}`). */
+  preambleFile?: boolean;
 }
 
 /** Turns suggest mode on (with the author) or off (null). */
@@ -581,6 +587,10 @@ type SuggestListener = {
   message: (text: string) => void;
   /** A suggestion was written in a file without the preamble. */
   needsSetup: () => void;
+  /** An edit went in directly while suggest mode is on. */
+  direct?: () => void;
+  /** An edit was recorded as a suggestion. */
+  suggested?: () => void;
 };
 
 let listener: SuggestListener | null = null;
@@ -598,6 +608,38 @@ export function reportSuggestMessage(text: string) {
 /** Sets the main file up for suggestions (a chapter got one). */
 export function requestSuggestSetup() {
   listener?.needsSetup();
+}
+
+/**
+ * What suggest mode does with a user edit: record it ("suggest"), let
+ * it change the text ("direct": the preamble, where the markup would
+ * break the compile, except in the title, author and date), or refuse
+ * it because it runs from the preamble into the text ("across").
+ */
+function scopeOf(
+  tr: Transaction,
+  mode: SuggestState,
+  author: SuggestAuthor,
+): "suggest" | "direct" | "across" {
+  const source = tr.startState.doc.toString();
+  const body = author.preambleFile ? source.length : findDocumentBegin(source);
+  if (body === -1) return "suggest";
+  let from = source.length;
+  let to = 0;
+  tr.changes.iterChangedRanges((fromA, toA) => {
+    from = Math.min(from, fromA);
+    to = Math.max(to, toA);
+  });
+  if (to > body) return from >= body ? "suggest" : "across";
+  const { pending } = mode;
+  if (pending !== null && pending.from <= from && to <= pending.to) return "suggest";
+  // A Backspace or Delete counts where the caret is: it skips the
+  // hidden markup and never takes the braces of the title.
+  const { empty, head } = tr.startState.selection.main;
+  if (empty && tr.isUserEvent("delete")) from = to = head;
+  return titleRanges(source, body).some((r) => r.from <= from && to <= r.to)
+    ? "suggest"
+    : "direct";
 }
 
 const SUGGESTED_EVENTS = [
@@ -621,7 +663,8 @@ function diff(a: string, b: string): { from: number; to: number; insert: string 
 /**
  * Suggest mode: typing, deleting and pasting become suggestions (see
  * lib/suggest.ts). A refused edit leaves the text alone and reports a
- * short message. The first suggestion sets the preamble up.
+ * short message. The first suggestion sets the preamble up. In the
+ * preamble only the title, author and date take suggestions.
  */
 const suggestFilter = EditorState.transactionFilter.of((tr) => {
   if (!tr.docChanged || tr.annotation(suggestApplied)) return tr;
@@ -640,9 +683,16 @@ const suggestFilter = EditorState.transactionFilter.of((tr) => {
   if (edits.length !== 1) return refused(t("Suggest mode edits one place at a time."));
   const [edit] = edits;
   const source = tr.startState.doc.toString();
-  // The preamble is set up, not suggested.
-  const body = findDocumentBegin(source);
-  if (body !== -1 && edit.toA <= body) return tr;
+  const scope = scopeOf(tr, mode, author);
+  if (scope === "across") {
+    return refused(
+      t("Can't suggest across \\begin{document}. Select text on one side of it."),
+    );
+  }
+  if (scope === "direct") {
+    queueMicrotask(() => listener?.direct?.());
+    return tr;
+  }
   const selection = tr.startState.selection.main;
   let result: SuggestResult;
   if (edit.text === "" && selection.empty && tr.isUserEvent("delete.backward")) {
@@ -695,6 +745,7 @@ const suggestFilter = EditorState.transactionFilter.of((tr) => {
       queueMicrotask(() => listener?.needsSetup());
     }
   }
+  queueMicrotask(() => listener?.suggested?.());
   const change = diff(source, next);
   const userEvent = tr.annotation(Transaction.userEvent);
   return {

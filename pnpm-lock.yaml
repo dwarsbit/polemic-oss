@@ -725,6 +725,9 @@ importers:
       lucide-react:
         specifier: ^1.91.0
         version: 1.91.0(@types/react@19.3.3)(react@19.3.1)
+      mathjax-full:
+        specifier: 3.2.2
+        version: 3.2.2
     devDependencies:
       '@scholarkit/eslint-config':
         specifier: workspace:*
@@ -1002,6 +1005,9 @@ importers:
       '@scholarkit/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@scholarkit/menu':
+        specifier: workspace:*
+        version: link:../menu
     devDependencies:
       '@scholarkit/eslint-config':
         specifier: workspace:*

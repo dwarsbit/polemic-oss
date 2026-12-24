@@ -5,7 +5,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { StarterKit } from "@tiptap/starter-kit";
 import { parseTex } from "./parse";
 import { serializeTex } from "./serialize";
-import { visualTexExtensions } from "./extensions";
+import { setPreambleMeta, visualTexExtensions } from "./extensions";
 import {
   changeAt,
   resolveVisualChange,
@@ -105,6 +105,37 @@ describe("suggest mode in the Visual view", () => {
     const { from } = e.state.selection;
     e.view.dispatch(e.state.tr.delete(from - 1, from));
   }
+
+  const TITLED =
+    "\\documentclass{article}\n\n\\title[Short]{Untitled Article}\n\n" +
+    "\\begin{document}\n\nThe model.\n\n\\end{document}\n";
+
+  it("suggests a new title, and sets the preamble up", () => {
+    const e = makeEditor(TITLED);
+    setVisualSuggestAuthor(author);
+    expect(setPreambleMeta(e, "titleSrc", "Untitled Book")).toBe(true);
+    expect(tex(e)).toContain(
+      "\\title[Short]{Untitled \\replaced[id=LG]{Book}{Article}}",
+    );
+    expect(tex(e)).toContain("\\usepackage{changes}");
+    // The card shows the old and the new words.
+    const card = e.view.dom.querySelector(".vis-title-edit")!;
+    expect(card.querySelector(".vis-del")?.textContent).toBe("Article");
+    expect(card.querySelector(".vis-ins")?.textContent).toBe("Book");
+  });
+
+  it("changes the title directly while suggest mode is off", () => {
+    const e = makeEditor(TITLED);
+    setPreambleMeta(e, "titleSrc", "Shade");
+    expect(tex(e)).toBe(TITLED.replace("Untitled Article", "Shade"));
+  });
+
+  it("types directly in a file the preamble reads", () => {
+    const e = makeEditor("The model.\n");
+    setVisualSuggestAuthor({ ...author, hasPreamble: false, preambleFile: true });
+    e.commands.insertContentAt(posOf(e, "model"), "new ");
+    expect(tex(e)).toBe("The new model.\n");
+  });
 
   it("marks typing as one insertion and sets the preamble up", () => {
     const e = makeEditor(

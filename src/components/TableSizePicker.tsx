@@ -30,6 +30,7 @@ export function TableSizePicker({
             <button
               key={i}
               type="button"
+              data-start={column === 3 && row === 3 ? "" : undefined}
               aria-label={t("{columns} × {rows} table", { columns: column, rows: row })}
               className={cn(
                 "size-4 rounded-[3px] border outline-none focus-visible:ring-2 focus-visible:ring-tint",

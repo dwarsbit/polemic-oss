@@ -26,6 +26,8 @@ import * as api from "@/lib/tauri";
 import { useDialogsStore } from "@/store/dialogs";
 import { useEditorStore } from "@/store/editor";
 import { useProjectStore } from "@/store/project";
+import { suggestionAuthor, useSettingsStore } from "@/store/settings";
+import { useSuggestStore } from "@/store/suggest";
 import { t, tn } from "@scholarkit/i18n";
 import { rich } from "@scholarkit/i18n/react";
 
@@ -62,6 +64,8 @@ export function DocumentSettingsDialog({
   const activeFile = useProjectStore((s) => s.activeFile);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [available, setAvailable] = useState(false);
+  /** Why a changed title, author or date can't be a suggestion. */
+  const [titleProblem, setTitleProblem] = useState<string | null>(null);
   // The compile engine is a project setting (.polemic/project.json),
   // saved alongside but independent of the main file's preamble.
   const [engine, setEngine] = useState<EngineChoice>("auto");
@@ -118,6 +122,7 @@ export function DocumentSettingsDialog({
       const settings = readDocumentSettings(content);
       setAvailable(settings !== null);
       setDraft(settings);
+      setTitleProblem(null);
     })();
     return () => {
       cancelled = true;
@@ -157,7 +162,22 @@ export function DocumentSettingsDialog({
         return;
       }
     }
-    const next = applyDocumentSettings(content, draft);
+    let refused = false;
+    const author = useSuggestStore.getState().enabled
+      ? suggestionAuthor(useSettingsStore.getState())
+      : null;
+    const next = applyDocumentSettings(
+      content,
+      draft,
+      author && {
+        author,
+        refused: (message) => {
+          refused = true;
+          setTitleProblem(message);
+        },
+      },
+    );
+    if (refused) return;
     if (next === null || next === content) {
       onOpenChange(false);
       return;
@@ -356,6 +376,11 @@ export function DocumentSettingsDialog({
                 onChange={(e) => set("date", e.target.value)}
                 placeholder={t("Date (\\date{…})")}
               />
+              {titleProblem !== null && (
+                <p role="alert" className="text-xs text-destructive">
+                  {titleProblem}
+                </p>
+              )}
             </div>
             <button
               type="button"

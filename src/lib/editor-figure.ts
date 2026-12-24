@@ -85,7 +85,12 @@ export function planWrapFigure(
   return { from, to, insert: freshLineInsert(figure, before, after) };
 }
 
-const USEPACKAGE_RE = /\\usepackage(?:\[[^\]]*\])?\{([^}]*)\}/g;
+const USEPACKAGE_RE = /\\(?:usepackage|RequirePackage)(?:\[[^\]]*\])?\{([^}]*)\}/g;
+
+/** The whole `\documentclass` command, options over several lines
+ *  included, with the rest of its line. */
+export const DOCUMENTCLASS_LINE_RE =
+  /^[^%\n]*\\documentclass\s*(?:\[[^\]]*\])?\s*\{[^}]*\}[^\n]*\n/m;
 
 /** Packages that are not \usepackage'd anywhere in the document. */
 export function missingPackages(doc: string, packages: string[]): string[] {
@@ -106,22 +111,23 @@ const PACKAGE_SETUP: Record<string, string> = {
   pgfplots: "\\pgfplotsset{compat=1.16}\n",
 };
 
-/**
- * Insert missing `\usepackage{...}` lines after the `\documentclass`
- * line. Returns the new document (the input when nothing is missing).
- */
-export function insertPackages(doc: string, packages: string[]): string {
-  const missing = missingPackages(doc, packages);
-  if (missing.length === 0) return doc;
-  const classMatch = /\\documentclass[^\n]*\n/.exec(doc);
-  const insert = missing
+/** The `\usepackage` lines for the packages `doc` doesn't load yet. */
+export function packageLines(doc: string, packages: string[]): string {
+  return missingPackages(doc, packages)
     .map((name) => `\\usepackage{${name}}\n${PACKAGE_SETUP[name] ?? ""}`)
     .join("");
-  if (classMatch === null) {
-    return doc + "\n" + insert.trimEnd();
-  }
+}
+
+/**
+ * Insert missing `\usepackage{...}` lines after the `\documentclass`
+ * line. Returns the new document: the input when nothing is missing,
+ * or when it has no `\documentclass` (see main-preamble.ts).
+ */
+export function insertPackages(doc: string, packages: string[]): string {
+  const classMatch = DOCUMENTCLASS_LINE_RE.exec(doc);
+  if (classMatch === null) return doc;
   const at = classMatch.index + classMatch[0].length;
-  return doc.slice(0, at) + insert + doc.slice(at);
+  return doc.slice(0, at) + packageLines(doc, packages) + doc.slice(at);
 }
 
 // --- Editor-served handlers -----------------------------------------------
@@ -162,7 +168,7 @@ export function wrapFigure(): boolean {
   return changed;
 }
 
-/** Add missing \usepackage lines to the open document. */
+/** Add missing \usepackage lines to the open document, or for a chapter to its main file. */
 export function ensurePackages(packages: string[]): void {
   ensureHandler?.(packages);
 }

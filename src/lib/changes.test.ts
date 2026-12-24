@@ -4,6 +4,7 @@ import {
   acceptChange,
   applyEdits,
   ensurePreamble,
+  titleRanges,
   finalText,
   originalText,
   parseAuthors,
@@ -444,6 +445,25 @@ describe("round trips", () => {
         );
       }
     }
+  });
+});
+
+describe("titleRanges", () => {
+  const found = (source: string, limit?: number) =>
+    titleRanges(source, limit).map((r) => source.slice(r.from, r.to));
+
+  it("finds the title, author and date, past their short forms", () => {
+    expect(
+      found(
+        "\\title[Short]{A \\emph{long} one}\n\\author {Ann}\n\\date{}\n\\titlepage",
+      ),
+    ).toEqual(["A \\emph{long} one", "Ann", ""]);
+  });
+
+  it("leaves out comments, macro definitions and what comes after", () => {
+    const source =
+      "% \\title{No}\n\\newcommand{\\setup}{\\title{No}}\n\\title{Yes}\n\\date{Later}";
+    expect(found(source, source.indexOf("\\date"))).toEqual(["Yes"]);
   });
 });
 

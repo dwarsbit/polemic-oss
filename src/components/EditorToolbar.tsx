@@ -4,26 +4,17 @@ import { useDialogsStore } from "@/store/dialogs";
 import { insertOrEditTable } from "@/lib/editor-table";
 import {
   Bold,
-  ChevronDown,
   Image,
   Italic,
   List,
   ListOrdered,
-  Plus,
   TableProperties,
   Underline,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
+import { InsertMenu } from "@/components/InsertMenu";
 import { NewTheoremDialog } from "@/components/NewTheoremDialog";
 import { SuggestToggle } from "@/components/SuggestToggle";
 import { wrapFigure } from "@/lib/editor-figure";
@@ -31,8 +22,13 @@ import { FIGURE_SCAFFOLD, TABLE_SCAFFOLD, insertAtCursor } from "@/lib/editor-in
 import { applyEditsInView } from "@/lib/editor-edits";
 import { findDocumentBegin } from "@/lib/document-markers";
 import { ensurePackages } from "@/lib/editor-figure";
+import { ensureInMainFile } from "@/lib/main-preamble";
 import { applyTextWrapper } from "@/lib/editor-wrappers";
-import { THEOREM_ENVS, newtheoremDeclarations } from "@/lib/visual/parse";
+import {
+  THEOREM_ENVS,
+  missingTheoremName,
+  newtheoremDeclarations,
+} from "@/lib/visual/parse";
 import { useEditorStore } from "@/store/editor";
 import { formatShortcut } from "@/lib/platform";
 import { t } from "@scholarkit/i18n";
@@ -47,6 +43,23 @@ function listSkeleton(kind: "itemize" | "enumerate") {
 function envSkeleton(env: string) {
   const text = `\\begin{${env}}\n  \n\\end{${env}}`;
   return { text, cursorOffset: text.indexOf("\n") + 3 };
+}
+
+function insertEnv(env: string) {
+  const skeleton = envSkeleton(env);
+  insertAtCursor(skeleton.text, skeleton.cursorOffset);
+}
+
+/** Declare a theorem environment on its own line before
+ *  `\begin{document}`, with amsthm loaded. False when nothing changed. */
+function declareTheorem(env: string, name: string): boolean {
+  ensurePackages(["amsthm"]);
+  // The package line may have shifted positions; re-read the doc.
+  const { content } = useEditorStore.getState();
+  const lineStart = content.lastIndexOf("\n", findDocumentBegin(content)) + 1;
+  return applyEditsInView([
+    { from: lineStart, to: lineStart, insert: `\\newtheorem{${env}}{${name}}\n` },
+  ]);
 }
 
 /**
@@ -78,19 +91,11 @@ export function EditorToolbar() {
     if (beginAt === -1) {
       return t("The file has no preamble: no \\begin{document} to declare before.");
     }
-    ensurePackages(["amsthm"]);
-    // The package line may have shifted positions; re-read the doc.
-    const after = useEditorStore.getState().content;
-    const beginAfter = findDocumentBegin(after);
-    const lineStart = after.lastIndexOf("\n", beginAfter) + 1;
-    const changed = applyEditsInView([
-      { from: lineStart, to: lineStart, insert: `\\newtheorem{${env}}{${name}}\n` },
-    ]);
+    const changed = declareTheorem(env, name);
     if (!changed)
       return t("The declaration needs the Code face with an open .tex file.");
     if (insertInstance) {
-      const skeleton = envSkeleton(env);
-      insertAtCursor(skeleton.text, skeleton.cursorOffset);
+      insertEnv(env);
     }
     return null;
   }
@@ -107,79 +112,32 @@ export function EditorToolbar() {
 
   return (
     <div className="flex h-9 shrink-0 items-center gap-2 overflow-x-auto border-b px-2 [scrollbar-width:none] *:shrink-0">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs">
-            <Plus className="size-3.5" />
-            {t("Insert")}
-            <ChevronDown className="size-3.5" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="max-h-[28rem] overflow-y-auto">
-          <DropdownMenuLabel>{t("Environments")}</DropdownMenuLabel>
-          {["quote", "quotation", "center", "abstract"].map((env) => {
-            const skeleton = envSkeleton(env);
-            return (
-              <DropdownMenuItem
-                key={env}
-                onSelect={() => insertAtCursor(skeleton.text, skeleton.cursorOffset)}
-              >
-                {env.charAt(0).toUpperCase() + env.slice(1)}
-              </DropdownMenuItem>
-            );
-          })}
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>{t("Theorem environments")}</DropdownMenuLabel>
-          {theoremEntries.map((entry) => {
-            const skeleton = envSkeleton(entry.env);
-            return (
-              <DropdownMenuItem
-                key={entry.env}
-                onSelect={() => {
-                  ensurePackages(["amsthm"]);
-                  insertAtCursor(skeleton.text, skeleton.cursorOffset);
-                }}
-              >
-                {entry.label}
-              </DropdownMenuItem>
-            );
-          })}
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>{t("Inline & floats")}</DropdownMenuLabel>
-          <DropdownMenuItem onSelect={() => insertAtCursor("\\footnote{}", 11)}>
-            {t("Footnote (\\footnote)")}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => insertAtCursor("\\[\n  \n\\]", "\\[\n  ".length)}
-          >
-            {t("Display math (\\[…\\])")}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() =>
-              insertAtCursor(FIGURE_SCAFFOLD, FIGURE_SCAFFOLD.indexOf("{}") + 1)
-            }
-          >
-            {t("Figure")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={newDiagram}>{t("Diagram…")}</DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() =>
-              insertAtCursor(TABLE_SCAFFOLD, TABLE_SCAFFOLD.indexOf("a & b"))
-            }
-          >
-            {t("Table")}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => useDialogsStore.getState().setCsvImport({ path: null })}
-          >
-            {t("Table or plot from CSV…")}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setTheoremOpen(true)}>
-            {t("New theorem environment…")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <InsertMenu
+        theorems={theoremEntries}
+        onEnv={insertEnv}
+        onTheorem={(env) => {
+          const { content } = useEditorStore.getState();
+          const begin = findDocumentBegin(content);
+          // A chapter has no preamble: its main file declares things.
+          if (begin === -1) {
+            void ensureInMainFile({ packages: ["amsthm"], theorem: env });
+          } else {
+            const name = missingTheoremName(content.slice(0, begin), env);
+            if (name === null) ensurePackages(["amsthm"]);
+            else declareTheorem(env, name);
+          }
+          insertEnv(env);
+        }}
+        onNewTheorem={() => setTheoremOpen(true)}
+        onFigure={() =>
+          insertAtCursor(FIGURE_SCAFFOLD, FIGURE_SCAFFOLD.indexOf("{}") + 1)
+        }
+        onDiagram={newDiagram}
+        onTable={() => insertAtCursor(TABLE_SCAFFOLD, TABLE_SCAFFOLD.indexOf("a & b"))}
+        onCsv={() => useDialogsStore.getState().setCsvImport({ path: null })}
+        onMath={() => insertAtCursor("\\[\n  \n\\]", "\\[\n  ".length)}
+        onFootnote={() => insertAtCursor("\\footnote{}", 11)}
+      />
       <NewTheoremDialog
         open={theoremOpen}
         onOpenChange={setTheoremOpen}

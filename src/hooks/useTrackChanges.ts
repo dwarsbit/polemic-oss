@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { ensurePreamble, parseAuthors, type ChangeAuthor } from "@/lib/changes";
 import type { SuggestAuthor } from "@/lib/changes-view";
+import { buildDocumentOrder, texPathsOf } from "@/lib/doc-structure";
+import { findDocumentBegin } from "@/lib/document-markers";
+import { currentText } from "@/lib/project-texts";
 import { readProjectFile } from "@/lib/tauri";
 import { useEditorStore } from "@/store/editor";
 import { useProjectStore } from "@/store/project";
@@ -37,6 +40,39 @@ function useMainText(): string | null {
   return disk !== null && disk.path === mainFile ? disk.text : null;
 }
 
+/**
+ * Whether the open chapter is read as part of the preamble: the main
+ * file (or a file it reads there) has its `\input` before
+ * `\begin{document}`. Null until known.
+ */
+function usePreambleFile(mainText: string | null): boolean | null {
+  const activeFile = useProjectStore((s) => s.activeFile);
+  const mainFile = useProjectStore((s) => s.mainFile);
+  const files = useProjectStore((s) => s.files);
+  const [found, setFound] = useState<{ file: string; inside: boolean } | null>(null);
+  const preamble = useMemo(() => {
+    if (mainText === null) return null;
+    const begin = findDocumentBegin(mainText);
+    return begin === -1 ? "" : mainText.slice(0, begin);
+  }, [mainText]);
+  useEffect(() => {
+    if (preamble === null || activeFile === null || mainFile === null) return;
+    let cancelled = false;
+    void buildDocumentOrder(
+      mainFile,
+      async (path) => (path === mainFile ? preamble : currentText(path)),
+      texPathsOf(files),
+    ).then((order) => {
+      if (!cancelled)
+        setFound({ file: activeFile, inside: order.includes(activeFile) });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [preamble, activeFile, mainFile, files]);
+  return found !== null && found.file === activeFile ? found.inside : null;
+}
+
 /** The suggestion authors declared in the main file, when a chapter
  *  is open (the open file's own declarations are read by the views). */
 export function useMainFileAuthors(): ChangeAuthor[] {
@@ -63,12 +99,13 @@ export function useSuggestAuthor(): SuggestAuthor | null {
   const liveId = useEditorStore((s) =>
     author !== null && tex && hasPreamble ? ensurePreamble(s.content, author).id : null,
   );
+  const preambleFile = usePreambleFile(author !== null && tex ? mainText : null);
   const id =
     author === null || !tex
       ? null
       : hasPreamble
         ? liveId
-        : mainText === null
+        : mainText === null || preambleFile === null
           ? null
           : ensurePreamble(mainText, author).id;
   const name = author?.name ?? null;
@@ -77,7 +114,7 @@ export function useSuggestAuthor(): SuggestAuthor | null {
     () =>
       id === null || name === null || initials === null
         ? null
-        : { id, name, initials, hasPreamble },
-    [id, name, initials, hasPreamble],
+        : { id, name, initials, hasPreamble, preambleFile: preambleFile === true },
+    [id, name, initials, hasPreamble, preambleFile],
   );
 }

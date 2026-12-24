@@ -6,7 +6,8 @@ import { diagramFigure, freeDiagramPath } from "@/lib/diagrams";
 import { ensurePackages } from "@/lib/editor-figure";
 import { insertAtCursor } from "@/lib/editor-insert";
 import { errorText } from "@/lib/error-text";
-import { readAsset, saveDiagram } from "@/lib/tauri";
+import { isWeb } from "@/lib/target";
+import { isTauri, readAsset, saveDiagram } from "@/lib/tauri";
 import { useDiagramsStore } from "@/store/diagrams";
 import { reportDiagram, usePresenceStore } from "@/store/presence";
 import { usePreviewStore } from "@/store/preview";
@@ -52,6 +53,13 @@ export function DiagramEditor() {
       }
       await refreshFiles();
       return target;
+    },
+    pictures: {
+      // On the desktop, the window takes dropped files itself.
+      drops: !isTauri() || isWeb,
+      list: () => collectAssetPaths(useProjectStore.getState().files),
+      read: async (path) =>
+        new Blob([(await readAsset(projectDir(), path)) as BlobPart]),
     },
     editing,
     onEditing: reportDiagram,

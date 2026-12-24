@@ -70,9 +70,9 @@ describe("insertPackages", () => {
     expect(insertPackages(doc, ["tikz", "booktabs"])).toBe(doc);
   });
 
-  it("appends at the end when there is no \\documentclass", () => {
+  it("leaves a file alone that has no \\documentclass", () => {
     const doc = "no preamble here";
-    expect(insertPackages(doc, ["tikz"])).toBe("no preamble here\n\\usepackage{tikz}");
+    expect(insertPackages(doc, ["tikz"])).toBe(doc);
   });
 });
 
@@ -80,6 +80,16 @@ describe("missingPackages", () => {
   it("detects only the missing ones", () => {
     const doc = "\\usepackage{tikz}";
     expect(missingPackages(doc, ["tikz", "pgfplots"])).toEqual(["pgfplots"]);
+  });
+});
+
+describe("insertPackages with a \\documentclass over several lines", () => {
+  it("puts the package after the whole command", () => {
+    const head =
+      "% \\documentclass{book}\n\\documentclass[\n  11pt,\n  a4paper\n]{article}\n";
+    expect(insertPackages(`${head}\\begin{document}\n`, ["tikz"])).toBe(
+      `${head}\\usepackage{tikz}\n\\begin{document}\n`,
+    );
   });
 });
 

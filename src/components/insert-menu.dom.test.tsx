@@ -12,24 +12,21 @@ async function pickMenuItem(host: HTMLElement, triggerText: string, itemText: st
     b.textContent?.includes(triggerText),
   );
   if (trigger === undefined) throw new Error("trigger not found");
-  await act(async () => {
-    trigger.dispatchEvent(
-      new PointerEvent("pointerdown", { button: 0, bubbles: true, pointerId: 1 }),
+  await act(async () => trigger.click());
+  const search = document.querySelector<HTMLInputElement>('[role="combobox"]');
+  if (search === null) throw new Error("menu did not open");
+  const row = () =>
+    [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) =>
+      [itemText, `${itemText}…`].includes(option.textContent ?? ""),
     );
-  });
-  const menu = document.querySelector('[role="menu"]');
-  if (menu === null) throw new Error("menu did not open");
-  const item = [...menu.querySelectorAll('[role="menuitem"]')].find((b) =>
-    b.textContent?.includes(itemText),
-  );
+  // The theorems have their own list, next to the row that names them.
+  if (row() === undefined) {
+    const theorems = document.querySelector<HTMLElement>('[id$="-theorems"]');
+    await act(async () => theorems?.click());
+  }
+  const item = row();
   if (item === undefined) throw new Error(`item ${itemText} not found`);
-  // Radix's item select runs through ReactDOM.flushSync; inside an
-  // act batch that breaks, so the click goes out-of-band. (Only the
-  // click: pointerup + click would make radix select twice.)
-  item.dispatchEvent(
-    new PointerEvent("click", { button: 0, bubbles: true, pointerId: 1 }),
-  );
-  await act(async () => {});
+  await act(async () => item.click());
 }
 
 describe("Insert menu interaction", () => {

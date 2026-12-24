@@ -75,6 +75,63 @@ export function newtheoremDeclarations(
   return declarations;
 }
 
+/** Classes that leave theorem environments to the document. Others
+ *  (llncs, acmart and most journals) define their own, and declaring
+ *  one twice is an error. */
+const PLAIN_CLASSES = new Set([
+  "article",
+  "report",
+  "book",
+  "letter",
+  "amsart",
+  "amsbook",
+  "amsproc",
+  "extarticle",
+  "extreport",
+  "extbook",
+  "memoir",
+  "scrartcl",
+  "scrreprt",
+  "scrbook",
+  "tufte-handout",
+  "tufte-book",
+  "IEEEtran",
+  "standalone",
+]);
+
+/** The theorem environments beamer defines itself. */
+const BEAMER_THEOREMS = new Set([
+  "theorem",
+  "lemma",
+  "corollary",
+  "definition",
+  "example",
+  "fact",
+]);
+
+/**
+ * The display name to declare a standard theorem environment with, or
+ * null when this preamble needs no declaration: `proof` comes with
+ * amsthm, and the document, its class or a file it inputs may define
+ * the environment already.
+ */
+export function missingTheoremName(preamble: string, env: string): string | null {
+  if (!THEOREM_ENVS.has(env) || env === "proof") return null;
+  const code = preamble.replace(/(^|[^\\])%.*$/gm, "$1");
+  const cls = /\\documentclass\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/.exec(code)?.[1]?.trim();
+  if (cls === undefined) return null;
+  if (cls === "beamer" ? BEAMER_THEOREMS.has(env) : !PLAIN_CLASSES.has(cls))
+    return null;
+  if (/\\(?:input|include|subfile)(?![a-zA-Z])/.test(code)) return null;
+  // \newtheorem and its relatives: \declaretheorem, \newenvironment, …
+  const declared =
+    /\\[a-zA-Z]*(?:theorem|environment)[a-zA-Z]*\*?\s*(?:\[[^\]]*\]\s*)?\{([^}]*)\}/gi;
+  for (const [, names] of code.matchAll(declared)) {
+    if (names!.split(",").some((name) => name.trim() === env)) return null;
+  }
+  return env.charAt(0).toUpperCase() + env.slice(1);
+}
+
 /** Is the position inside a `%` comment line? */
 function inCommentAt(src: string, pos: number): boolean {
   const lineStart = src.lastIndexOf("\n", pos - 1) + 1;

@@ -33,7 +33,9 @@ import {
   trackChanges,
 } from "@/lib/changes-view";
 import { ensurePreamble } from "@/lib/changes";
+import { hideDirectNote, showDirectNote } from "@/lib/direct-note";
 import { useMainFileAuthors, useSuggestAuthor } from "@/hooks/useTrackChanges";
+import { ensureInMainFile, hasDocumentclass } from "@/lib/main-preamble";
 import { currentText, writeFileEdits } from "@/lib/project-texts";
 import {
   addCommentAtCursor,
@@ -440,18 +442,8 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
     if (view) view.dispatch({ effects: refreshComments.of(null) });
   }, [comments, activeFile]);
 
-  // Suggestion colors and names come from the main file's preamble
-  // when an \input chapter is open.
   const mainAuthors = useMainFileAuthors();
-  useEffect(() => {
-    viewRef.current?.dispatch({ effects: setChangeAuthors.of(mainAuthors) });
-  }, [mainAuthors]);
-
-  // Suggest mode follows the switch, the author and the open file.
   const suggestAuthor = useSuggestAuthor();
-  useEffect(() => {
-    viewRef.current?.dispatch({ effects: setSuggestMode.of(suggestAuthor) });
-  }, [suggestAuthor]);
   useEffect(() => {
     setSuggestListener({
       message: (text) => useSuggestStore.getState().flash(text),
@@ -467,9 +459,23 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
           await writeFileEdits(main, text, edits, "input.suggestSetup");
         })();
       },
+      direct: () => {
+        const view = viewRef.current;
+        // The Visual view shows its own note.
+        if (!view || !visibleRef.current) return;
+        const at = view.state.doc.lineAt(view.state.selection.main.head).to;
+        const end = view.coordsAtPos(at);
+        if (end) showDirectNote(end, view.scrollDOM.getBoundingClientRect());
+      },
+      suggested: hideDirectNote,
     });
-    return () => setSuggestListener(null);
+    return () => {
+      setSuggestListener(null);
+      hideDirectNote();
+    };
   }, []);
+  // The note is about the open file and this view of it.
+  useEffect(() => hideDirectNote, [suggestAuthor, activeFile, visible]);
 
   // Missing-graphics hints follow the file tree (an image added,
   // renamed or removed), not only edits.
@@ -993,6 +999,10 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
     // Serve preamble management: add missing \usepackage lines.
     setEnsurePackagesHandler((packages) => {
       const doc = view.state.doc.toString();
+      if (!hasDocumentclass(doc)) {
+        void ensureInMainFile({ packages });
+        return;
+      }
       const next = insertPackages(doc, packages);
       if (next === doc) return;
       // Only the changed span: replacing the whole document would send
@@ -1013,7 +1023,8 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
           to: doc.length - end,
           insert: next.slice(start, next.length - end),
         },
-        userEvent: "input.paste",
+        // Not a user edit: Suggest leaves it alone, without a note.
+        userEvent: "input.packages",
       });
     });
     // Serve the toolbar and B/I/U shortcuts: toggle the wrapper
@@ -1106,7 +1117,7 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
       if (plan === null) return false;
       view.dispatch({
         changes: { from: plan.from, to: plan.to, insert: plan.insert },
-        userEvent: "delete",
+        userEvent: "input.packages",
       });
       return true;
     });
@@ -1331,6 +1342,18 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
     hidePathPreview,
     cancelPathPreview,
   ]);
+
+  // Both after the effect that makes the view: an editor that opens
+  // while suggest mode is on (back from a .bib file) suggests too.
+  // Suggestion colors and names come from the main file's preamble
+  // when an \input chapter is open.
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: setChangeAuthors.of(mainAuthors) });
+  }, [mainAuthors]);
+  // Suggest mode follows the switch, the author and the open file.
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: setSuggestMode.of(suggestAuthor) });
+  }, [suggestAuthor]);
 
   // Resynchronize the document when a file is loaded externally.
   useEffect(() => {

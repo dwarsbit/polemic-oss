@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   applyDocumentSettings,
   readDocumentSettings,
@@ -118,6 +118,48 @@ describe("applyDocumentSettings", () => {
     const once = applyDocumentSettings(MAIN, base);
     const twice = applyDocumentSettings(once!, base);
     expect(twice).toBe(once);
+  });
+});
+
+describe("title, author and date in suggest mode", () => {
+  const author = { name: "Leon", initials: "LG" };
+  const refused = vi.fn();
+
+  it("suggests what changed, and sets the preamble up", () => {
+    const settings = readDocumentSettings(MAIN)!;
+    const out = applyDocumentSettings(
+      MAIN,
+      { ...settings, title: "New" },
+      { author, refused },
+    )!;
+    expect(out).toContain("\\title{\\replaced[id=LG]{New}{Original}}");
+    expect(out).toContain("\\author{A.~Author}");
+    expect(out).toContain("\\usepackage{changes}");
+    // The fields show the text, not the markup, and saving keeps it.
+    const again = readDocumentSettings(out)!;
+    expect(again.title).toBe("New");
+    expect(applyDocumentSettings(out, again)).toBe(out);
+  });
+
+  it("leaves a document without changed fields without the setup", () => {
+    const settings = readDocumentSettings(MAIN)!;
+    const out = applyDocumentSettings(MAIN, settings, { author, refused })!;
+    expect(out).not.toContain("{changes}");
+  });
+
+  it("refuses a title that can't be a suggestion", () => {
+    const settings = readDocumentSettings(MAIN)!;
+    const next = { ...settings, title: "Original % x" };
+    expect(applyDocumentSettings(MAIN, next, { author, refused })).toBeNull();
+    expect(refused).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a short title", () => {
+    const main = MAIN.replace("\\title{", "\\title[Short]{");
+    const settings = readDocumentSettings(main)!;
+    expect(applyDocumentSettings(main, { ...settings, title: "New" })).toContain(
+      "\\title[Short]{New}",
+    );
   });
 });
 

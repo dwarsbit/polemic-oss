@@ -6,7 +6,14 @@
  * this, sharing `splitPreamble` / `preambleText` with the parser.
  */
 
-import { applyEdits, showSuggestionsInPdf, suggestionsShownInPdf } from "./changes";
+import {
+  applyEdits,
+  ensurePreamble,
+  showSuggestionsInPdf,
+  suggestionsShownInPdf,
+  type SuggestionAuthor,
+} from "./changes";
+import { editTitleText, titleFieldText } from "./title-edit";
 import { splitPreamble } from "./visual/parse";
 import { preambleText } from "./visual/serialize";
 import type { PreambleAttrs } from "./visual/doc-types";
@@ -84,9 +91,9 @@ export function readDocumentSettings(content: string): DocumentSettings | null {
     twoColumn: options.includes("twocolumn"),
     draft: options.includes("draft"),
     customOptions: options.filter((opt) => !MANAGED.has(opt)).join(", "),
-    title: innerOf(attrs.titleSrc),
-    author: innerOf(attrs.authorSrc),
-    date: innerOf(attrs.dateSrc),
+    title: titleFieldText(innerOf(attrs.titleSrc)),
+    author: titleFieldText(innerOf(attrs.authorSrc)),
+    date: titleFieldText(innerOf(attrs.dateSrc)),
     packageCount:
       attrs.packagesSrc === null
         ? 0
@@ -95,10 +102,21 @@ export function readDocumentSettings(content: string): DocumentSettings | null {
   };
 }
 
-/** Apply settings to a file's content; null when nothing can be applied. */
+/** Suggest mode, while it is on: who suggests, and where a title that
+ *  can't be suggested is reported. */
+export interface SuggestTitles {
+  author: SuggestionAuthor;
+  refused: (message: string) => void;
+}
+
+/**
+ * Apply settings to a file's content; null when nothing can be applied.
+ * With `suggest`, a changed title, author or date is a suggestion.
+ */
 export function applyDocumentSettings(
   content: string,
   next: Omit<DocumentSettings, "packageCount">,
+  suggest: SuggestTitles | null = null,
 ): string | null {
   const beginIdx = findDocumentBegin(content);
   if (beginIdx === -1) return null;
@@ -116,12 +134,34 @@ export function applyDocumentSettings(
   }
 
   attrs.documentclassSrc = `\\documentclass${options.length > 0 ? `[${options.join(", ")}]` : ""}{${next.className}}`;
-  attrs.titleSrc = next.title.trim().length > 0 ? `\\title{${next.title}}` : null;
-  attrs.authorSrc = next.author.trim().length > 0 ? `\\author{${next.author}}` : null;
-  attrs.dateSrc = next.date.trim().length > 0 ? `\\date{${next.date}}` : null;
+  const id = suggest === null ? null : ensurePreamble(content, suggest.author).id;
+  let suggested = false;
+  for (const name of ["title", "author", "date"] as const) {
+    const slot = `${name}Src` as const;
+    const current = innerOf(attrs[slot]);
+    const edited = editTitleText(
+      current,
+      next[name].trim() === "" ? "" : next[name],
+      id,
+    );
+    if (!edited.ok) {
+      suggest?.refused(edited.message);
+      return null;
+    }
+    if (edited.source === current) continue;
+    suggested = suggest !== null;
+    // `\title[short]{…}` keeps its short form.
+    const head =
+      (current !== "" &&
+        /^\s*\\[a-zA-Z]+\*?\s*(?:\[[^\]]*\])?\s*\{/.exec(attrs[slot] ?? "")?.[0]) ||
+      `\\${name}{`;
+    attrs[slot] = edited.source.trim() === "" ? null : `${head}${edited.source}}`;
+  }
 
   const rest = content.slice(beginIdx);
-  const out = preambleText(attrs) + rest;
+  let out = preambleText(attrs) + rest;
+  if (suggested && suggest !== null)
+    out = applyEdits(out, ensurePreamble(out, suggest.author).edits);
   if (next.suggestionsInPdf === null) return out;
   return applyEdits(out, showSuggestionsInPdf(out, next.suggestionsInPdf));
 }

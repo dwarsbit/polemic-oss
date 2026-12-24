@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.50.0 (unreleased)
+
+- **Templates for diagrams**: a new diagram shows eight that many papers have, such as a participant flow (CONSORT 2025), the literature selection of a review (PRISMA 2020), a path model and a concept map.
+- **Formulas in diagrams**: choose **Formula** in the panel to write one in LaTeX, or type it between dollar signs in the text. The drawing changes while you type, with keys for fractions, roots and Greek letters. **Superscript**, **Subscript** and **Signs** are there for R², β₁ and Greek letters.
+- **Tooltips**: the name and shortcut of a button now show in Polemic's own style, sooner than the grey ones of your system, and also when you reach the button with **Tab**.
+- **Download the apps**: the menu with the other systems shows in full. The edge of the dialog could cut off its top.
+- **Insert**: the menu has a search field, clearer groups and an icon for each entry. Next to the list you see what the highlighted entry is, how it looks in the PDF and the LaTeX it writes. It is the same menu in **Code** and **Visual**.
+- **Theorems**: inserting a theorem, lemma or similar adds its `\newtheorem` line when your document has none. Without it, the document didn't compile.
+- **Packages**: inserting a table, a figure or a theorem in a chapter adds the packages it needs to your main file. They ended up at the end of the chapter, where LaTeX refuses them.
+- **Suggest**: the title, author and date take suggestions too, in the code editor, on the title card of the visual editor and in **Document settings**. They changed directly, without a word about it.
+- **Suggest**: the rest of the preamble still changes directly, and a note next to your cursor now says so.
+- **Suggest**: a preamble in a file of its own, read with `\input` before `\begin{document}`, no longer gets suggestions. They broke the compile. **Select all** and delete no longer marks the preamble as deleted either.
+- **Suggest**: it stays on when you come back from a `.bib` file. The switch said so, but your edits went in directly.
+- **Visual editor**: **Select all** while you edit the title, author or date selects that field. It selected the whole text below it.
+- **App list**: a line sets the smaller apps, from Rapport on, apart in the list behind Polemic's icon.
+- **Pictures in diagrams**: choose **Picture** or paste one to add a photo, a graph or a scan, also from your project. Double-click it to crop it, also to a circle.
+- **Labels on a picture in a diagram**: choose **Label a spot** and click on what you want to name. Labels show with a line beside the picture, as numbers with a list below it, or on the picture itself. A picture can have a letter in its corner, a caption and a description for people who can’t see it.
+- **Diagrams**: the tools and menus in the editor have an edge and a shadow, so they stand out from the drawing below them.
+
 ## 0.49.0 (2026-12-24)
 
 - **App list**: the list behind Polemic's icon at the top left has Automata, Figure and Logic too.

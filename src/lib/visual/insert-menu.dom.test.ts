@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import { StarterKit } from "@tiptap/starter-kit";
-import { parseTex } from "./parse";
+import { missingTheoremName, parseTex } from "./parse";
 import { serializeTex } from "./serialize";
 import {
   addNewtheorem,
   ensurePackage,
+  ensureTheorem,
   insertEnvBlock,
   insertTheoremEnvEntries,
   visualTexExtensions,
@@ -116,6 +117,85 @@ describe("ensurePackage", () => {
     );
     expect(ensurePackage(editor, "amsthm")).toBe(false);
     editor.destroy();
+  });
+});
+
+describe("ensureTheorem", () => {
+  it("loads amsthm and declares the environment, once", () => {
+    const editor = makeEditor(SIMPLE);
+    ensureTheorem(editor, "lemma");
+    ensureTheorem(editor, "lemma");
+    const out = serializeTex(editor.getJSON() as never);
+    expect(out.match(/\\usepackage\{amsthm\}/g)?.length).toBe(1);
+    expect(out.match(/\\newtheorem\{lemma\}\{Lemma\}/g)?.length).toBe(1);
+    expect(out.indexOf("amsthm")).toBeLessThan(out.indexOf("\\newtheorem"));
+    editor.destroy();
+  });
+
+  it("puts each declaration on a line of its own", () => {
+    for (const preamble of [
+      "\\documentclass{article}",
+      "\\documentclass{article}\n\\usepackage{amsmath}",
+      "\\documentclass{article}\n\\usepackage{amsmath}\n\\title{A}\n\\author{B}",
+      "\\documentclass{article}\n\\newcommand{\\R}{R}\n\\title{A}",
+    ]) {
+      const editor = makeEditor(`${preamble}\n\\begin{document}\nx\n\\end{document}\n`);
+      ensureTheorem(editor, "lemma");
+      ensureTheorem(editor, "remark");
+      const out = serializeTex(editor.getJSON() as never);
+      const lines = out.slice(0, out.indexOf("\\begin{document}")).trim().split("\n");
+      expect(lines.slice(-2)).toEqual([
+        "\\newtheorem{lemma}{Lemma}",
+        "\\newtheorem{remark}{Remark}",
+      ]);
+      for (const line of [...preamble.split("\n"), "\\usepackage{amsthm}"]) {
+        expect(lines).toContain(line);
+      }
+      editor.destroy();
+    }
+  });
+
+  it("only loads amsthm for a proof", () => {
+    const editor = makeEditor(SIMPLE);
+    ensureTheorem(editor, "proof");
+    const out = serializeTex(editor.getJSON() as never);
+    expect(out).toContain("\\usepackage{amsthm}");
+    expect(out).not.toContain("\\newtheorem");
+    editor.destroy();
+  });
+});
+
+describe("missingTheoremName", () => {
+  const article = "\\documentclass[11pt]{article}\n";
+
+  it("names what the document has to declare", () => {
+    expect(missingTheoremName(article, "theorem")).toBe("Theorem");
+    expect(
+      missingTheoremName(`${article}% \\newtheorem{lemma}{Lemma}\n`, "lemma"),
+    ).toBe("Lemma");
+    expect(
+      missingTheoremName(`${article}\\newtheorem{mylemma}{Lemma}\n`, "lemma"),
+    ).toBe("Lemma");
+  });
+
+  it("leaves out what is defined already", () => {
+    for (const line of [
+      "\\newtheorem{lemma}[theorem]{Lemma}",
+      "\\newtheorem*{lemma}{Lemma}",
+      "\\declaretheorem[style=plain]{lemma}",
+      "\\declaretheorem{theorem, lemma}",
+      "\\newenvironment{lemma}{}{}",
+      "\\input{preamble}",
+    ]) {
+      expect(missingTheoremName(`${article}${line}\n`, "lemma"), line).toBeNull();
+    }
+    expect(missingTheoremName(article, "proof")).toBeNull();
+  });
+
+  it("knows which classes define their own", () => {
+    expect(missingTheoremName("\\documentclass{llncs}\n", "lemma")).toBeNull();
+    expect(missingTheoremName("\\documentclass{beamer}\n", "lemma")).toBeNull();
+    expect(missingTheoremName("\\documentclass{beamer}\n", "remark")).toBe("Remark");
   });
 });
 

@@ -36,9 +36,15 @@ import {
   type ViewMutationRecord,
 } from "@tiptap/pm/view";
 import type { PreambleAttrs } from "./doc-types";
-import { REF_CMDS, THEOREM_ENVS } from "./parse";
+import { REF_CMDS, THEOREM_ENVS, missingTheoremName } from "./parse";
+import { suggestInPreamble, visualSuggestAuthor } from "./track-changes";
+import { reportSuggestMessage } from "@/lib/changes-view";
+import { parseChanges } from "@/lib/changes";
+import { showDirectNote } from "@/lib/direct-note";
+import { editTitleText, titleFieldText } from "@/lib/title-edit";
 import { assetKind } from "@/lib/assets";
 import { includeInSnippet } from "@/lib/doc-structure";
+import { ensureInMainFile } from "@/lib/main-preamble";
 import { openIncludeTarget } from "@/lib/include-nav";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -232,10 +238,14 @@ class EditableRawView implements NodeView {
           src,
         }),
       );
+      this.sourceChanged();
     } else {
       this.render();
     }
   }
+
+  /** The raw source was edited (subclass hook). */
+  protected sourceChanged() {}
 }
 
 function nodeIsInline(node: PMNode): boolean {
@@ -824,6 +834,15 @@ class PreambleView extends EditableRawView {
     });
   }
 
+  /** Suggest mode records the title, author and date, not the rest. */
+  protected sourceChanged() {
+    if (visualSuggestAuthor() === null) return;
+    showDirectNote(
+      this.dom.getBoundingClientRect(),
+      this.editor.view.dom.getBoundingClientRect(),
+    );
+  }
+
   protected preview(): HTMLElement {
     const card = document.createElement("div");
     card.className = "vis-preamble-card";
@@ -910,7 +929,8 @@ function findPreamble(editor: Editor): { pos: number; attrs: PreambleAttrs } | n
 
 /**
  * Set one of the title metadata commands in the preamble: `value`
- * becomes `\cmd{value}`; an empty value removes the command.
+ * becomes `\cmd{value}`; an empty value removes the command. In
+ * suggest mode the change is a suggestion inside the command.
  */
 export function setPreambleMeta(
   editor: Editor,
@@ -921,13 +941,30 @@ export function setPreambleMeta(
   if (preamble === null) return false;
   const cmdName =
     key === "titleSrc" ? "title" : key === "authorSrc" ? "author" : "date";
-  const next = value.trim().length > 0 ? `\\${cmdName}{${value}}` : null;
-  if (next === preamble.attrs[key]) return true;
+  const author = visualSuggestAuthor();
+  const src = preamble.attrs[key];
+  const current = commandContent(src) ?? "";
+  const edited = editTitleText(
+    current,
+    value.trim().length > 0 ? value : "",
+    author?.id ?? null,
+  );
+  if (!edited.ok) {
+    reportSuggestMessage(edited.message);
+    return false;
+  }
+  if (edited.source === current) return true;
+  // `\title[short]{…}` keeps its short form.
+  const head =
+    (current !== "" && /^\\[a-zA-Z]+\*?\s*(?:\[[^\]]*\])?\s*\{/.exec(src ?? "")?.[0]) ||
+    `\\${cmdName}{`;
+  const next = edited.source.trim().length > 0 ? `${head}${edited.source}}` : null;
+  const attrs = { ...preamble.attrs, [key]: next };
+  const { tr } = editor.view.state;
   editor.view.dispatch(
-    editor.view.state.tr.setNodeMarkup(preamble.pos, undefined, {
-      ...preamble.attrs,
-      [key]: next,
-    }),
+    author === null
+      ? tr.setNodeMarkup(preamble.pos, undefined, attrs)
+      : suggestInPreamble(tr, preamble.pos, attrs, author),
   );
   return true;
 }
@@ -1015,11 +1052,16 @@ function hasPackage(packagesSrc: string | null, pkg: string): boolean {
 
 /**
  * Load `\\usepackage{pkg}` when it is not there yet. One undo step;
- * false when there is no preamble or it is already loaded.
+ * false when it is already loaded, or when this is a chapter: then its
+ * main file gets the package.
  */
 export function ensurePackage(editor: Editor, pkg: string): boolean {
   const preamble = findPreamble(editor);
-  if (preamble === null || hasPackage(preamble.attrs.packagesSrc, pkg)) return false;
+  if (preamble === null) {
+    void ensureInMainFile({ packages: [pkg] });
+    return false;
+  }
+  if (hasPackage(preamble.attrs.packagesSrc, pkg)) return false;
   const line = `\\usepackage{${pkg}}`;
   const next =
     preamble.attrs.packagesSrc === null
@@ -1054,12 +1096,34 @@ export function addNewtheorem(editor: Editor, env: string, name: string): boolea
         ? "\\usepackage{amsthm}"
         : `${attrs.packagesSrc}\n\\usepackage{amsthm}`;
   }
-  const rest = attrs.src.replace(/\s+$/, "");
-  attrs.src = `${rest.length > 0 ? rest + "\n" : ""}\\newtheorem{${env}}{${display}}`;
+  // A line of its own, after everything: also after a command that the
+  // layout puts back at the end of the raw source, such as \title.
+  const { layout } = attrs;
+  const commandAtEnd =
+    layout?.slots.some(({ at }) => at === layout.src.length) ?? false;
+  const fresh = /(^|\n)$/.test(attrs.src) && !commandAtEnd;
+  attrs.src = `${attrs.src}${fresh ? "" : "\n"}\\newtheorem{${env}}{${display}}`;
   editor.view.dispatch(
     editor.view.state.tr.setNodeMarkup(preamble.pos, undefined, attrs),
   );
   return true;
+}
+
+/**
+ * Make sure a theorem environment from the Insert menu compiles: load
+ * amsthm, and declare the environment when nothing defines it yet.
+ */
+export function ensureTheorem(editor: Editor, env: string): void {
+  const preamble = findPreamble(editor);
+  if (preamble === null) {
+    void ensureInMainFile({ packages: ["amsthm"], theorem: env });
+    return;
+  }
+  const { documentclassSrc, packagesSrc, src } = preamble.attrs;
+  const source = [documentclassSrc, packagesSrc, src].filter(Boolean).join("\n");
+  const name = missingTheoremName(source, env);
+  if (name === null) ensurePackage(editor, "amsthm");
+  else addNewtheorem(editor, env, name);
 }
 
 type MetaKey = "titleSrc" | "authorSrc" | "dateSrc";
@@ -1070,6 +1134,39 @@ const META_CMDS: Record<MetaKey, string> = {
   authorSrc: "author",
   dateSrc: "date",
 };
+
+/** A title field at rest: its text, with the suggestions marked. */
+function renderTitleText(into: HTMLElement, source: string) {
+  into.replaceChildren();
+  const roots = parseChanges(source).filter((c) => c.kind !== "highlight");
+  let cursor = 0;
+  const piece = (
+    from: number,
+    to: number,
+    className?: string,
+    author?: string | null,
+  ) => {
+    if (from >= to) return;
+    const text = titleFieldText(source.slice(from, to));
+    if (className === undefined) return into.append(text);
+    const span = document.createElement("span");
+    span.className = `vis-change ${className}`;
+    if (author) span.dataset.author = author;
+    span.textContent = text;
+    into.append(span);
+  };
+  for (const change of roots) {
+    // Nested in one that is already shown.
+    if (change.range.from < cursor) continue;
+    piece(cursor, change.range.from);
+    const { added, deleted, author } = change;
+    if (deleted) piece(deleted.from, deleted.to, "vis-del", author);
+    if (deleted && added) into.append(" ");
+    if (added) piece(added.from, added.to, "vis-ins", author);
+    cursor = change.range.to;
+  }
+  piece(cursor, source.length);
+}
 
 function metaPill(
   editor: Editor,
@@ -1095,7 +1192,10 @@ function metaPill(
   if (iconPaths !== null) pill.append(svgIcon(iconPaths));
   const text = document.createElement("span");
   const value = commandContent(src);
-  text.textContent = value ?? `Add ${label.toLowerCase()}`;
+  /** What is edited: the text with every suggestion accepted. */
+  const plain = value === null ? "" : titleFieldText(value);
+  if (value === null) text.textContent = `Add ${label.toLowerCase()}`;
+  else renderTitleText(text, value);
   if (value === null) text.classList.add("vis-title-pill-empty");
   pill.append(text);
 
@@ -1125,7 +1225,7 @@ function metaPill(
     // inline-edit feel, with no input metrics to fight.
     text.contentEditable = "true";
     text.spellcheck = false;
-    if (value === null) text.textContent = "";
+    text.textContent = plain;
     text.focus();
     // The caret lands after the text, like clicking into any prose.
     const range = document.createRange();
@@ -1143,12 +1243,18 @@ function metaPill(
     };
     text.addEventListener("blur", commit);
     text.addEventListener("keydown", (event) => {
+      // Select all means this field: the browser would select the
+      // whole document around it.
+      if (event.key.toLowerCase() === "a" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        window.getSelection()?.selectAllChildren(text);
+      }
       if (event.key === "Enter") {
         event.preventDefault();
         text.blur();
       }
       if (event.key === "Escape") {
-        text.textContent = value ?? "";
+        text.textContent = plain;
         text.blur();
       }
     });
@@ -1548,6 +1654,11 @@ class HeadingView implements NodeView {
   stopEvent(event: Event): boolean {
     const target = event.target as HTMLElement | null;
     return target !== null && target.closest(".vis-heading-chip") === this.chip;
+  }
+
+  ignoreMutation(mutation: ViewMutationRecord): boolean {
+    // Content mutations are ProseMirror's; chip mutations are ours.
+    return !this.contentDOM.contains(mutation.target) && mutation.type !== "selection";
   }
 
   private makeChip(): HTMLButtonElement {

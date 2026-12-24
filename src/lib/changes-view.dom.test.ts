@@ -178,6 +178,80 @@ describe("suggest mode", () => {
     expect(text(v)).toContain("The new model.");
   });
 
+  const TITLED =
+    "\\documentclass{article}\n\\usepackage{changes}\n" +
+    "\\definechangesauthor[name={Leon}, color=orange]{LG}\n" +
+    "\\title{Untitled Article}\n\\begin{document}\nThe model.\n\\end{document}\n";
+
+  /** Listens to suggest mode while `run` edits; what it reported. */
+  async function reports(run: () => void) {
+    const got = { message: vi.fn(), direct: vi.fn(), suggested: vi.fn() };
+    setSuggestListener({ ...got, needsSetup: () => {} });
+    run();
+    await Promise.resolve();
+    setSuggestListener(null);
+    return got;
+  }
+
+  it("suggests in the title, up to its braces", async () => {
+    const v = suggesting(TITLED, TITLED.indexOf("Article}") + "Article".length);
+    const got = await reports(() => typeText(v, " two"));
+    expect(v.state.doc.toString()).toBe(
+      TITLED.replace("Article}", "Article\\added[id=LG]{ two}}"),
+    );
+    expect(got.direct).not.toHaveBeenCalled();
+    // A Backspace at the start of the title leaves its brace alone.
+    const w = suggesting(TITLED, TITLED.indexOf("Untitled"));
+    deleteCharBackward(w);
+    expect(w.state.doc.toString()).toBe(TITLED);
+  });
+
+  it("changes the rest of the preamble directly, and says so", async () => {
+    const v = suggesting(TITLED, TITLED.indexOf("Article}") + "Article}".length);
+    const got = await reports(() => typeText(v, "s"));
+    expect(v.state.doc.toString()).toBe(TITLED.replace("Article}", "Article}s"));
+    expect(got.direct).toHaveBeenCalledOnce();
+    expect(got.suggested).not.toHaveBeenCalled();
+  });
+
+  it("suggests nothing but the title in a file the preamble reads", async () => {
+    const doc = "\\usepackage{amsmath}\n\\title{Notes}\n";
+    const inFile = { ...author, hasPreamble: false, preambleFile: true };
+    const v = suggesting(doc, doc.indexOf("amsmath"));
+    v.dispatch({ effects: setSuggestMode.of(inFile) });
+    const got = await reports(() => typeText(v, "x"));
+    expect(v.state.doc.toString()).toBe(doc.replace("amsmath", "xamsmath"));
+    expect(got.direct).toHaveBeenCalledOnce();
+    const w = suggesting(doc, doc.indexOf("Notes"));
+    w.dispatch({ effects: setSuggestMode.of(inFile) });
+    typeText(w, "My ");
+    expect(w.state.doc.toString()).toBe(
+      doc.replace("Notes", "\\added[id=LG]{My }Notes"),
+    );
+  });
+
+  it("refuses to delete from the preamble into the text", async () => {
+    const v = suggesting(TITLED, 0);
+    v.dispatch({ selection: { anchor: 0, head: TITLED.length } });
+    const got = await reports(() => deleteCharBackward(v));
+    expect(v.state.doc.toString()).toBe(TITLED);
+    expect(got.message).toHaveBeenCalledOnce();
+  });
+
+  it("refuses to delete part of a title's suggestion with the title's brace", () => {
+    const doc = TITLED.replace("Article}", "\\added[id=LG]{Article}}");
+    const v = suggesting(doc, 0);
+    // From inside the suggestion to past the title's brace.
+    v.dispatch({
+      selection: {
+        anchor: doc.indexOf("Article}}") + 4,
+        head: doc.indexOf("Article}}") + "Article}}".length,
+      },
+    });
+    deleteCharBackward(v);
+    expect(v.state.doc.toString()).toBe(doc);
+  });
+
   it("edits the preamble directly past a commented \\begin{document}", () => {
     const doc =
       "% \\begin{document} comes later\n\\documentclass{article}\n" +

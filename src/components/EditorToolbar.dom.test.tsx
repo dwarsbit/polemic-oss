@@ -44,22 +44,21 @@ async function pickInsertItem(host: HTMLElement, itemText: string) {
     b.textContent?.includes("Insert"),
   );
   if (trigger === undefined) throw new Error("Insert trigger not found");
-  await act(async () => {
-    trigger.dispatchEvent(
-      new PointerEvent("pointerdown", { button: 0, bubbles: true, pointerId: 1 }),
+  await act(async () => trigger.click());
+  const search = document.querySelector<HTMLInputElement>('[role="combobox"]');
+  if (search === null) throw new Error("menu did not open");
+  const row = () =>
+    [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) =>
+      [itemText, `${itemText}…`].includes(option.textContent ?? ""),
     );
-  });
-  const menu = document.querySelector('[role="menu"]');
-  if (menu === null) throw new Error("menu did not open");
-  const item = [...menu.querySelectorAll('[role="menuitem"]')].find((b) =>
-    b.textContent?.includes(itemText),
-  );
+  // The theorems have their own list, next to the row that names them.
+  if (row() === undefined) {
+    const theorems = document.querySelector<HTMLElement>('[id$="-theorems"]');
+    await act(async () => theorems?.click());
+  }
+  const item = row();
   if (item === undefined) throw new Error(`item ${itemText} not found`);
-  // Radix's select runs through ReactDOM.flushSync: out of act's band.
-  item.dispatchEvent(
-    new PointerEvent("click", { button: 0, bubbles: true, pointerId: 1 }),
-  );
-  await act(async () => {});
+  await act(async () => item.click());
 }
 
 describe("Code-face Insert menu", () => {
@@ -94,6 +93,45 @@ describe("Code-face Insert menu", () => {
     root.unmount();
   });
 
+  it("declares a theorem environment the document doesn't have yet", async () => {
+    const run = async (tex: string) => {
+      useEditorStore.getState().loadContent(tex);
+      const edits: { from: number; insert: string }[] = [];
+      const packages: string[][] = [];
+      const inserted: string[] = [];
+      setInsertHandler((text) => inserted.push(text));
+      setEnsurePackagesHandler((pkgs) => packages.push(pkgs));
+      setApplyEditsHandler((list) => {
+        edits.push(...list);
+        return true;
+      });
+      const { host, root } = await mount(<EditorToolbar />);
+      await pickInsertItem(host, "Lemma");
+      setInsertHandler(null);
+      setEnsurePackagesHandler(null);
+      setApplyEditsHandler(null);
+      root.unmount();
+      expect(inserted[0]).toContain("\\begin{lemma}");
+      return { edits, packages };
+    };
+
+    const plain = await run(TEX);
+    expect(plain.packages).toEqual([["amsthm"]]);
+    expect(plain.edits).toEqual([
+      {
+        from: TEX.indexOf("\\begin{document}"),
+        to: TEX.indexOf("\\begin{document}"),
+        insert: "\\newtheorem{lemma}{Lemma}\n",
+      },
+    ]);
+
+    const declared = await run(TEX.replace("exercise", "lemma"));
+    expect(declared).toEqual({ edits: [], packages: [["amsthm"]] });
+
+    // A chapter has no preamble to change.
+    expect(await run("\\section{One}\n")).toEqual({ edits: [], packages: [] });
+  });
+
   it("inserts footnote, display math, and float scaffolds", async () => {
     useEditorStore.getState().loadContent(TEX);
     const inserted: { text: string; offset?: number }[] = [];
@@ -107,6 +145,95 @@ describe("Code-face Insert menu", () => {
     expect(inserted[2]?.text).toContain("\\includegraphics");
     setInsertHandler(null);
     root.unmount();
+  });
+});
+
+describe("Insert menu search and keys", () => {
+  const labels = () =>
+    [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent);
+  const highlighted = () =>
+    document.querySelector('[role="option"][aria-selected="true"]')?.textContent;
+
+  async function open() {
+    useEditorStore.getState().loadContent(TEX);
+    const inserted: string[] = [];
+    setInsertHandler((text) => inserted.push(text));
+    const mounted = await mount(<EditorToolbar />);
+    const trigger = [...mounted.host.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Insert"),
+    )!;
+    await act(async () => trigger.click());
+    const input = document.querySelector<HTMLInputElement>('[role="combobox"]')!;
+    const press = (key: string) =>
+      act(async () => {
+        input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+    const type = (value: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+          input,
+          value,
+        );
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    const close = () => {
+      setInsertHandler(null);
+      mounted.root.unmount();
+    };
+    return { inserted, press, type, close };
+  }
+
+  it("finds theorems from the first field and inserts with Enter", async () => {
+    const { inserted, press, type, close } = await open();
+    expect(labels()).not.toContain("Lemma");
+    await type("lem");
+    expect(labels()).toContain("Lemma");
+    expect(highlighted()).toBe("Lemma");
+    await press("Enter");
+    expect(inserted[0]).toContain("\\begin{lemma}");
+    expect(document.querySelector('[role="combobox"]')).toBeNull();
+    close();
+  });
+
+  it("matches descriptions, but highlights the entry with that name", async () => {
+    const { type, close } = await open();
+    await type("table");
+    expect(highlighted()).toBe("Table");
+    await type("theorem");
+    expect(labels()).toEqual([
+      "Theorem",
+      "Lemma",
+      "Proposition",
+      "New theorem environment…",
+    ]);
+    await type("zzz");
+    expect(labels()).toEqual([]);
+    close();
+  });
+
+  it("opens the theorems with the arrow keys, and goes back", async () => {
+    const { inserted, press, close } = await open();
+    await press("ArrowUp");
+    expect(highlighted()).toBe("Theorems");
+    await press("ArrowRight");
+    await press("ArrowDown");
+    const selected = [...document.querySelectorAll('[aria-selected="true"]')];
+    expect(selected.map((o) => o.textContent)).toEqual(["Theorems", "Lemma"]);
+    await press("ArrowLeft");
+    await press("Enter");
+    await press("Enter");
+    expect(inserted[0]).toContain("\\begin{theorem}");
+    close();
+  });
+
+  it("describes the highlighted entry", async () => {
+    const { press, close } = await open();
+    await press("ArrowDown");
+    await press("ArrowDown");
+    const row = document.querySelector('[role="option"][aria-selected="true"]')!;
+    const about = document.getElementById(row.getAttribute("aria-describedby")!);
+    expect(about?.textContent).toBe("Rows and columns with a caption");
+    close();
   });
 });
 

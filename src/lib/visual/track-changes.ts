@@ -8,7 +8,8 @@
  * with an adjacent own deletion), typing over a selection pairs both
  * into one `\replaced`, and text that was the author's own insertion
  * is simply removed. Edits that change structure (joining paragraphs,
- * node attributes, formatting) are refused with a short message.
+ * node attributes, formatting) are refused with a short message. A
+ * file read as part of the preamble changes directly, with a note.
  */
 
 import { Extension, Mark, mergeAttributes } from "@tiptap/core";
@@ -42,6 +43,7 @@ import {
   requestSuggestSetup,
   type SuggestAuthor,
 } from "@/lib/changes-view";
+import { hideDirectNote, showDirectNote } from "@/lib/direct-note";
 import type { PreambleAttrs } from "./doc-types";
 import { splitPreamble } from "./parse";
 import { preambleText } from "./serialize";
@@ -239,6 +241,11 @@ export function setVisualSuggestAuthor(author: SuggestAuthor | null) {
   suggestAuthor = author;
 }
 
+/** Who suggests in the Visual view, null while suggest mode is off. */
+export function visualSuggestAuthor(): SuggestAuthor | null {
+  return suggestAuthor;
+}
+
 let pairSeq = 0;
 const newPair = () => `v${Date.now().toString(36)}${++pairSeq}`;
 
@@ -278,6 +285,21 @@ const ownMark = (marks: readonly PMMark[], type: MarkType, author: string) =>
     (m) => m.type === type && m.attrs.author === author && m.attrs.pair === null,
   );
 
+/**
+ * The transaction that writes a suggestion into the preamble node (its
+ * title, author or date), with the track changes setup.
+ */
+export function suggestInPreamble(
+  tr: Transaction,
+  pos: number,
+  attrs: PreambleAttrs,
+  author: SuggestAuthor,
+): Transaction {
+  const next = author.hasPreamble ? (setUpPreamble(attrs, author) ?? attrs) : attrs;
+  if (!author.hasPreamble) queueMicrotask(requestSuggestSetup);
+  return tr.setNodeMarkup(pos, undefined, next).setMeta(SKIP, true);
+}
+
 /** The preamble node's attrs with the track changes setup added. */
 function setUpPreamble(
   attrs: PreambleAttrs,
@@ -297,7 +319,7 @@ function appendSuggestions(
   newState: EditorState,
 ): Transaction | null {
   const author = suggestAuthor;
-  if (author === null || !trs.some(isUserEdit)) return null;
+  if (author === null || author.preambleFile || !trs.some(isUserEdit)) return null;
   const schema = newState.schema;
   const insertion = schema.marks.insertion;
   const deletion = schema.marks.deletion;
@@ -341,8 +363,12 @@ function appendSuggestions(
           if (!own && node.isInline) removed.push(node);
         });
       }
-      const typed =
-        slice.content.textBetween(0, slice.content.size, "", "\ufffc").length > 0;
+      // A block that carries its own source (the preamble, a figure) has
+      // no text to mark.
+      let typed = false;
+      slice.content.descendants((node) => {
+        if (node.isInline) typed = true;
+      });
       // Typing over a selection: one replacement.
       const pair =
         typed && removed.some((n) => !deletion.isInSet(n.marks)) ? newPair() : null;
@@ -444,13 +470,24 @@ export const VisualSuggest = Extension.create({
       new Plugin({
         key: suggestKey,
         filterTransaction(tr) {
-          if (suggestAuthor === null || !isUserEdit(tr)) return true;
+          if (suggestAuthor === null || suggestAuthor.preambleFile || !isUserEdit(tr))
+            return true;
           const problem = problemWith(tr);
           if (problem === null) return true;
           queueMicrotask(() => reportSuggestMessage(problem));
           return false;
         },
         appendTransaction: appendSuggestions,
+        view: () => ({
+          update(view, before) {
+            if (before.doc.eq(view.state.doc)) return;
+            hideDirectNote();
+            if (!suggestAuthor?.preambleFile || !view.hasFocus()) return;
+            const at = view.coordsAtPos(view.state.selection.head);
+            showDirectNote(at, view.dom.getBoundingClientRect());
+          },
+          destroy: hideDirectNote,
+        }),
       }),
     ];
   },

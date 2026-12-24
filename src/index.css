@@ -118,6 +118,8 @@
   --tint-foreground: oklch(35% 0.065 325); /* primary-dark: tinted text */
   --tint-soft: oklch(42% 0.075 325 / 8%);
   --tint-edge: oklch(42% 0.075 325 / 25%);
+  /* What floats in the diagram editor: its tools, menus and fields. */
+  --pop-shadow: 0 8px 24px oklch(14.5% 0.008 326 / 12%), 0 0 0 1px var(--border);
   --success: oklch(59.6% 0.145 163.225); /* emerald-600 */
   --warning: oklch(66.6% 0.179 58.318); /* amber-600 */
   --info: oklch(58.8% 0.158 241.966); /* sky-600 */
@@ -178,6 +180,7 @@ html.mac.dark body {
   --tint-foreground: oklch(78% 0.07 325);
   --tint-soft: oklch(68% 0.08 325 / 15%);
   --tint-edge: oklch(68% 0.08 325 / 35%);
+  --pop-shadow: 0 8px 24px oklch(0 0 0 / 40%), 0 0 0 1px var(--border);
   --success: oklch(76.5% 0.177 163.223); /* emerald-400 */
   --warning: oklch(82.8% 0.189 84.429); /* amber-400 */
   --info: oklch(74.6% 0.16 232.661); /* sky-400 */
@@ -487,6 +490,38 @@ body {
 
 .cm-change-bar:hover {
   opacity: 1;
+}
+
+/* Suggest mode: the note next to an edit that changed the text
+   directly (lib/direct-note.ts). */
+.suggest-direct-note {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--popover);
+  color: var(--muted-foreground);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.suggest-direct-note strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.suggest-direct-note svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  color: var(--warning);
 }
 
 /* The Code face's offer under cells pasted from a spreadsheet. */

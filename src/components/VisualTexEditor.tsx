@@ -12,7 +12,6 @@ import {
   List,
   ListOrdered,
   Pi,
-  Plus,
   Redo2,
   Sigma,
   Type,
@@ -32,21 +31,17 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { TableSizePicker } from "@/components/TableSizePicker";
 import { setEnsurePackagesHandler } from "@/lib/editor-figure";
 import { emptyTable } from "@/lib/table-generate";
 import { newDiagram } from "@/store/diagrams";
 import { useDialogsStore } from "@/store/dialogs";
 import { Separator } from "@/components/ui/separator";
+import { InsertMenu } from "@/components/InsertMenu";
 import { NewTheoremDialog } from "@/components/NewTheoremDialog";
 import { SuggestToggle } from "@/components/SuggestToggle";
 import { VisualChangeCard } from "@/components/VisualChangeCard";
@@ -60,9 +55,9 @@ import {
 import { FIGURE_SCAFFOLD, insertAtCursor, setInsertHandler } from "@/lib/editor-insert";
 import {
   HEADING_KINDS,
-  INSERT_QUOTE_ENVS,
   addNewtheorem,
   ensurePackage,
+  ensureTheorem,
   focusNextInsertedTable,
   noteNextPastedTable,
   insertEnvBlock,
@@ -180,10 +175,6 @@ function VisualToolbar({ editor }: { editor: Editor }) {
 
   // The New theorem environment dialog.
   const [theoremOpen, setTheoremOpen] = useState(false);
-  // The Insert menu stays open while the table size picker is used.
-  const [insertMenuOpen, setInsertMenuOpen] = useState(false);
-  // A table just inserted keeps the focus in its first cell when the menu closes.
-  const tableInserted = useRef(false);
 
   const toggle = (fn: () => void) => () => {
     fn();
@@ -226,86 +217,32 @@ function VisualToolbar({ editor }: { editor: Editor }) {
 
   return (
     <div className="flex h-9 shrink-0 items-center gap-2 overflow-x-auto border-b px-2 [scrollbar-width:none] *:shrink-0">
-      <DropdownMenu open={insertMenuOpen} onOpenChange={setInsertMenuOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs">
-            <Plus className="size-3.5" />
-            {t("Insert")}
-            <ChevronDown className="size-3.5" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="start"
-          className="max-h-[28rem] overflow-y-auto"
-          onCloseAutoFocus={(event) => {
-            if (!tableInserted.current) return;
-            tableInserted.current = false;
-            event.preventDefault();
-          }}
-        >
-          <DropdownMenuLabel>{t("Environments")}</DropdownMenuLabel>
-          {INSERT_QUOTE_ENVS.map((entry) => (
-            <DropdownMenuItem
-              key={entry.env}
-              onSelect={toggle(() => insertEnvMenuEntry(editor, entry.env))}
-            >
-              {entry.label}
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>{t("Theorem environments")}</DropdownMenuLabel>
-          {(theoremEnvs ?? []).map((entry) => (
-            <DropdownMenuItem
-              key={entry.env}
-              onSelect={toggle(() => {
-                ensurePackage(editor, "amsthm");
-                insertEnvMenuEntry(editor, entry.env);
-              })}
-            >
-              {entry.label}
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>{t("Inline & floats")}</DropdownMenuLabel>
-          <DropdownMenuItem onSelect={toggle(insertFootnote)}>
-            {t("Footnote (\\footnote)")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={toggle(insertDisplayMath)}>
-            {t("Display math (\\[…\\])")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={toggle(() => insertAtCursor(FIGURE_SCAFFOLD))}>
-            {t("Figure")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={newDiagram}>{t("Diagram…")}</DropdownMenuItem>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>{t("Table")}</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <TableSizePicker
-                onPick={(columns, rows) => {
-                  tableInserted.current = true;
-                  setInsertMenuOpen(false);
-                  ensurePackage(editor, "booktabs");
-                  focusNextInsertedTable();
-                  // No editor focus: the table's first cell takes it.
-                  editor
-                    .chain()
-                    .insertContent(fragmentToContent(emptyTable(columns, rows)))
-                    .run();
-                }}
-              />
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          <DropdownMenuItem
-            onSelect={() => useDialogsStore.getState().setCsvImport({ path: null })}
-          >
-            {t("Table from a CSV file…")}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setTheoremOpen(true)}>
-            {t("New theorem environment…")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <InsertMenu
+        theorems={theoremEnvs ?? []}
+        onEnv={(env) => toggle(() => insertEnvMenuEntry(editor, env))()}
+        onTheorem={(env) =>
+          toggle(() => {
+            // Inside that environment the entry takes it away.
+            if (!editor.isActive("envBlock", { env })) ensureTheorem(editor, env);
+            insertEnvMenuEntry(editor, env);
+          })()
+        }
+        onNewTheorem={() => setTheoremOpen(true)}
+        onFigure={toggle(() => insertAtCursor(FIGURE_SCAFFOLD))}
+        onDiagram={newDiagram}
+        onTableSize={(columns, rows) => {
+          ensurePackage(editor, "booktabs");
+          focusNextInsertedTable();
+          // No editor focus: the table's first cell takes it.
+          editor
+            .chain()
+            .insertContent(fragmentToContent(emptyTable(columns, rows)))
+            .run();
+        }}
+        onCsv={() => useDialogsStore.getState().setCsvImport({ path: null })}
+        onMath={toggle(insertDisplayMath)}
+        onFootnote={toggle(insertFootnote)}
+      />
       <NewTheoremDialog
         open={theoremOpen}
         onOpenChange={setTheoremOpen}
