@@ -44,6 +44,7 @@ import {
 import { TableSizePicker } from "@/components/TableSizePicker";
 import { setEnsurePackagesHandler } from "@/lib/editor-figure";
 import { emptyTable } from "@/lib/table-generate";
+import { newDiagram } from "@/store/diagrams";
 import { useDialogsStore } from "@/store/dialogs";
 import { Separator } from "@/components/ui/separator";
 import { NewTheoremDialog } from "@/components/NewTheoremDialog";
@@ -275,6 +276,7 @@ function VisualToolbar({ editor }: { editor: Editor }) {
           <DropdownMenuItem onSelect={toggle(() => insertAtCursor(FIGURE_SCAFFOLD))}>
             {t("Figure")}
           </DropdownMenuItem>
+          <DropdownMenuItem onSelect={newDiagram}>{t("Diagram…")}</DropdownMenuItem>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>{t("Table")}</DropdownMenuSubTrigger>
             <DropdownMenuSubContent>

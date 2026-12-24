@@ -4,6 +4,7 @@ import type { PublishedSnapshot } from "@/lib/share";
 import { t } from "@scholarkit/i18n";
 import { errorFromServer } from "@scholarkit/assistant";
 import { isWeb } from "@/lib/target";
+import { base64, drawingIn, isDiagramPath, toPdf } from "@scholarkit/diagrams";
 
 /**
  * Commands that change a project's files. A linked project syncs after
@@ -835,9 +836,37 @@ export async function readAsset(projectDir: string, path: string): Promise<Uint8
   return new Uint8Array(res);
 }
 
-/** Copy files into the project's assets/ folder; returns the relative paths. */
-export function importAssets(projectDir: string, sources: string[]): Promise<string[]> {
-  return invoke<string[]>("import_assets", { projectDir, sources });
+/** Copy files into the project's assets/ folder; returns the relative
+ *  paths. A diagram gets its PDF, which is what LaTeX embeds. */
+export async function importAssets(
+  projectDir: string,
+  sources: string[],
+): Promise<string[]> {
+  const paths = await invoke<string[]>("import_assets", { projectDir, sources });
+  return Promise.all(
+    paths.map(async (path) => {
+      if (!isDiagramPath(path)) return path;
+      const svg = new TextDecoder().decode(await readAsset(projectDir, path));
+      // Without its PDF the file is still in the project, to open and save again.
+      return saveDiagram(projectDir, path, svg).catch(() => path);
+    }),
+  );
+}
+
+/** Save a diagram (`….figure.svg`) and the PDF beside it that LaTeX
+ *  embeds, both or neither; returns the PDF's path. */
+export async function saveDiagram(
+  projectDir: string,
+  path: string,
+  svg: string,
+): Promise<string> {
+  const drawing = drawingIn(svg);
+  if (!drawing)
+    throw t("This picture has no drawing inside, so it can’t be changed here.");
+  const pdf = await toPdf(drawing).then(base64, () => {
+    throw t("The diagram’s PDF couldn’t be made, so nothing is saved yet. Try again.");
+  });
+  return invoke<string>("save_diagram", { projectDir, path, svg, pdf });
 }
 
 export interface ImportPick {

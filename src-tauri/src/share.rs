@@ -160,6 +160,7 @@ const MEDIA_TYPES: &[(&str, &str)] = &[
     ("jpeg", "image/jpeg"),
     ("gif", "image/gif"),
     ("webp", "image/webp"),
+    ("svg", "image/svg+xml"),
     ("bmp", "image/bmp"),
     ("tif", "image/tiff"),
     ("tiff", "image/tiff"),
@@ -181,7 +182,9 @@ fn extension(path: &str) -> String {
 }
 
 fn is_binary_extension(path: &str) -> bool {
+    // A diagram is text, but two saves merged as text would break it.
     BINARY_EXTENSIONS.contains(&extension(path).as_str())
+        || crate::assets::diagram_stem(path).is_some()
 }
 
 /// The media type for an asset path (project-doc's `mediaType`).

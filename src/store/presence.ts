@@ -17,6 +17,8 @@ export interface Peer {
   selection: { anchor: number; head: number } | null;
   /** The file's text the offsets point into. */
   text: string | null;
+  /** The diagram they have open in the diagram editor, by its path. */
+  diagram?: string | null;
 }
 
 interface PresenceState {
@@ -49,4 +51,16 @@ export function reportPresence(
   selection: { anchor: number; head: number; text: string } | null,
 ): void {
   reporter?.(file, selection);
+}
+
+let diagramReporter: ((path: string | null) => void) | null = null;
+
+/** Set while presence is shared (src/lib/live-presence.ts). */
+export function setDiagramReporter(r: ((path: string | null) => void) | null): void {
+  diagramReporter = r;
+}
+
+/** Which diagram is open in this window's diagram editor; null when none. */
+export function reportDiagram(path: string | null): void {
+  diagramReporter?.(path);
 }

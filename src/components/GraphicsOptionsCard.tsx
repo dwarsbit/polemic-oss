@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { AssetThumb } from "@/components/AssetThumb";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { assetKind } from "@/lib/assets";
 import {
@@ -9,6 +10,7 @@ import {
   setOptionValue,
   type OptionEntry,
 } from "@/lib/graphics-options";
+import { editDiagram } from "@/store/diagrams";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
 
@@ -75,6 +77,7 @@ export function GraphicsOptionsCard({
   anchorBottom,
   path,
   previewPath,
+  diagram,
   entries,
   onChange,
   onClose,
@@ -87,6 +90,8 @@ export function GraphicsOptionsCard({
   path: string;
   /** The concrete asset file behind the (often extension-less) path. */
   previewPath: string | null;
+  /** The diagram the image is made from, when it can be edited here. */
+  diagram: string | null;
   entries: OptionEntry[];
   onChange: (entries: OptionEntry[]) => void;
   onClose: () => void;
@@ -131,6 +136,19 @@ export function GraphicsOptionsCard({
         >
           {path || t("(no file)")}
         </p>
+        {diagram !== null && (
+          <Button
+            variant="outline"
+            size="xs"
+            className="shrink-0 self-center"
+            onClick={() => {
+              onClose();
+              editDiagram(diagram);
+            }}
+          >
+            {t("Edit diagram")}
+          </Button>
+        )}
         <button
           type="button"
           title={t("Close")}

@@ -97,6 +97,7 @@ import {
 } from "@/lib/editor-edits";
 import { carryOffset, textEdits } from "@/lib/project-doc";
 import { remoteCursors, setRemoteCursors } from "@scholarkit/collab/codemirror";
+import { editableDiagram, editDiagram } from "@/store/diagrams";
 import { reportPresence, usePresenceStore } from "@/store/presence";
 import { askAboutSelection } from "@/lib/assistant/entry";
 import { planUsepackageRemoval } from "@/lib/packages";
@@ -149,7 +150,7 @@ import { useProjectStore } from "@/store/project";
 import { useSuggestStore } from "@/store/suggest";
 import { suggestionAuthor, useCloudCompile } from "@/store/settings";
 import { t } from "@scholarkit/i18n";
-import { editEntries, openContextMenu } from "@scholarkit/menu";
+import { editEntries, openContextMenu, type MenuItem } from "@scholarkit/menu";
 
 interface SpellPopover {
   issue: WritingIssue;
@@ -191,6 +192,14 @@ const graphicsCard = spanHighlightField("cm-graphics-assist");
 const graphicsHover = spanHighlightField("cm-graphics-hover");
 // The subtle background while hovering a path argument.
 const graphicsPath = spanHighlightField("cm-graphics-path");
+
+/** Edit diagram, for an \includegraphics at `pos` that shows one. */
+function diagramEntries(source: string, pos: number): MenuItem[] {
+  const span = findGraphicsSpanAt(source, pos);
+  const diagram = span && editableDiagram(span.path);
+  if (!diagram) return [];
+  return [{ label: t("Edit diagram"), onSelect: () => editDiagram(diagram) }];
+}
 
 export function LatexEditor({ visible = true }: { visible?: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -808,6 +817,7 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
                       },
                     },
                     "separator",
+                    ...diagramEntries(view.state.doc.toString(), pos),
                     ...(hasTableAt(view, pos)
                       ? [
                           {
@@ -1555,6 +1565,7 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
           anchorBottom={graphicsAssist.bottom}
           path={graphicsAssist.span.path}
           previewPath={resolveAssetRef(graphicsAssist.span.path, imageAssets)}
+          diagram={editableDiagram(graphicsAssist.span.path)}
           entries={
             graphicsAssist.span.options !== null
               ? parseOptionEntries(

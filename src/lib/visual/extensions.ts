@@ -46,6 +46,12 @@ import { VisualTable } from "@/components/VisualTable";
 import { tableIn } from "@/lib/table-float";
 import { runPanelCommand } from "@/lib/panel-commands";
 import { readAsset, readProjectFile, type FileEntry } from "@/lib/tauri";
+import {
+  diagramBehind,
+  editableDiagram,
+  editDiagram,
+  useDiagramsStore,
+} from "@/store/diagrams";
 import { useEditorStore } from "@/store/editor";
 import { useProjectStore } from "@/store/project";
 import { useUiStore } from "@/store/ui";
@@ -328,6 +334,7 @@ export function captionText(src: string): string | null {
 
 class FigureView extends EditableRawView {
   private objectUrl: string | null = null;
+  private unfollow: () => void;
 
   constructor(editor: Editor, node: PMNode, getPos: () => number | undefined) {
     super(editor, node, getPos, {
@@ -335,9 +342,28 @@ class FigureView extends EditableRawView {
       editText: (src) => src,
       buildSrc: (_old, text) => text,
     });
+    // A diagram that is drawn or saved again: the same path, a new picture.
+    const show = () => {
+      if (graphicsPath(this.node.attrs.src) !== null) this.refresh();
+    };
+    const stops = [
+      useDiagramsStore.subscribe((now, before) => now.saves !== before.saves && show()),
+      useProjectStore.subscribe((now, before) => {
+        if (now.files === before.files) return;
+        const path = graphicsPath(this.node.attrs.src);
+        if (path !== null && (diagramBehind(path) === null) === this.isDiagram) show();
+      }),
+    ];
+    this.unfollow = () => stops.forEach((stop) => stop());
+  }
+
+  /** Whether the picture on show is a diagram's. */
+  private get isDiagram(): boolean {
+    return this.dom.querySelector(".vis-figure-diagram") !== null;
   }
 
   destroy() {
+    this.unfollow();
     if (this.objectUrl !== null) URL.revokeObjectURL(this.objectUrl);
   }
 
@@ -360,7 +386,11 @@ class FigureView extends EditableRawView {
       img.className = "vis-figure-img";
       frame.replaceChildren(img);
       card.append(frame);
-      void this.loadThumb(path, img);
+      const diagram = diagramBehind(path);
+      const editable = editableDiagram(path);
+      if (editable !== null) frame.append(this.editButton(editable));
+      frame.classList.toggle("vis-figure-diagram", diagram !== null);
+      void this.loadThumb(path, img, diagram);
     }
     const meta = document.createElement("figcaption");
     const badge = document.createElement("span");
@@ -377,12 +407,27 @@ class FigureView extends EditableRawView {
     return card;
   }
 
-  private async loadThumb(path: string, img: HTMLImageElement) {
+  private editButton(diagram: string): HTMLButtonElement {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "vis-figure-edit";
+    button.textContent = t("Edit diagram");
+    // The figure stays as it is: no selection, no source on a double click.
+    for (const type of ["mousedown", "dblclick"])
+      button.addEventListener(type, (event) => event.stopPropagation());
+    button.addEventListener("click", () => editDiagram(diagram));
+    return button;
+  }
+
+  private async loadThumb(path: string, img: HTMLImageElement, diagram: string | null) {
     const { project } = useProjectStore.getState();
-    if (project === null || assetKind(path) !== "raster") return;
+    if (project === null || (diagram === null && assetKind(path) !== "raster")) return;
     try {
-      const bytes = await readAsset(project.path, path);
-      const url = URL.createObjectURL(new Blob([bytes.slice().buffer as ArrayBuffer]));
+      const bytes = await readAsset(project.path, diagram ?? path);
+      const type = diagram === null ? undefined : "image/svg+xml";
+      const url = URL.createObjectURL(
+        new Blob([bytes.slice().buffer as ArrayBuffer], { type }),
+      );
       if (this.objectUrl !== null) URL.revokeObjectURL(this.objectUrl);
       this.objectUrl = url;
       // The view may have moved on while loading.

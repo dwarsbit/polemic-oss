@@ -2,6 +2,12 @@
   "comment": "Which project files sync as text and which as assets, with the asset's media type: decodeText and mediaType in project-doc.ts, decode_text and media_type in src-tauri/src/share.rs. Both test suites run these cases. Bytes are given as utf8 or as hex.",
   "cases": [
     {
+      "path": "figures/study-design.figure.svg",
+      "utf8": "<svg/>",
+      "text": false,
+      "type": "image/svg+xml"
+    },
+    {
       "path": "main.tex",
       "utf8": "\\documentclass{article}",
       "text": true,

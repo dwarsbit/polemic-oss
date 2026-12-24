@@ -48,6 +48,7 @@ import {
   textAt,
   type FolderEntry,
 } from "@/lib/project-doc";
+import { diagramPdf } from "@/lib/diagrams";
 import { forward, parseSyncTex, sourceAt, type SyncTex } from "@/lib/synctex";
 import { TEMPLATES, templateInfos, type Template } from "@/lib/templates";
 import { dropStart, readStart } from "@scholarkit/account-menu/starts";
@@ -62,6 +63,7 @@ import {
 import { loadSettings, updateSettings } from "@/web/settings";
 import { pickedFile } from "@/web/uploads";
 import type { Channel } from "@/web/core";
+import { fromBase64 } from "@/lib/share";
 import { t } from "@scholarkit/i18n";
 
 const PATH_PREFIX = "/projects/";
@@ -1155,6 +1157,18 @@ export const projectCommands: Record<string, (args: Args) => unknown> = {
     const open = project(args);
     requireWritable(open);
     return importAssets(open, (args.sources as string[]) ?? []);
+  },
+
+  save_diagram: async (args) => {
+    const open = project(args);
+    requireWritable(open);
+    const path = cleanPath(args.path);
+    const pdf = diagramPdf(path);
+    await addFiles(open, [
+      { path, bytes: encoder.encode(args.svg as string) },
+      { path: pdf, bytes: fromBase64(args.pdf as string) },
+    ]);
+    return pdf;
   },
 
   get_project_config: (args) => ({

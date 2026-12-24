@@ -33,6 +33,7 @@ import {
   UserRound,
   WandSparkles,
   Zap,
+  Workflow,
 } from "lucide-react";
 import { exportPdfAs } from "@/lib/pdf-export";
 import { formatDocument } from "@/lib/editor-format";
@@ -50,6 +51,7 @@ import {
   revealBuildFolder,
   type FileEntry,
 } from "@/lib/tauri";
+import { newDiagram } from "@/store/diagrams";
 import { useDialogsStore } from "@/store/dialogs";
 import { usePreviewStore } from "@/store/preview";
 import { useProjectStore } from "@/store/project";
@@ -327,6 +329,13 @@ export function CommandPalette() {
         shortcut: formatShortcut("Mod+Alt+G"),
         keywords: t("wrap includegraphics caption float graphic"),
         run: () => wrapFigure(),
+      },
+      {
+        id: "insert-diagram",
+        title: t("Insert diagram…"),
+        icon: Workflow,
+        keywords: t("draw flowchart boxes arrows figure"),
+        run: () => newDiagram(),
       },
       {
         id: "insert-citation",

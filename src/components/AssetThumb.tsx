@@ -4,6 +4,7 @@ import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { File as FileIcon, Film, Image as ImageIcon } from "lucide-react";
 import type { AssetKind } from "@/lib/assets";
 import { readAsset } from "@/lib/tauri";
+import { useDiagramsStore } from "@/store/diagrams";
 import { useProjectStore } from "@/store/project";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -32,6 +33,8 @@ export function AssetThumb({
   fit?: "fill" | "shrink";
 }) {
   const [src, setSrc] = useState<string | null>(null);
+  // A diagram that is saved again keeps its path.
+  const saves = useDiagramsStore((s) => s.saves);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +72,7 @@ export function AssetThumb({
       cancelled = true;
       if (objectUrl !== null) URL.revokeObjectURL(objectUrl);
     };
-  }, [path, kind]);
+  }, [path, kind, saves]);
 
   if (src === null) {
     return <KindIcon kind={kind} />;

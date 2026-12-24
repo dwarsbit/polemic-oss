@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import {
+  diagramFigure,
+  diagramOf,
+  diagramPdf,
+  freeDiagramPath,
+  withoutDrawings,
+} from "./diagrams";
+
+const files = [
+  "main.tex",
+  "figures/study-flow.figure.svg",
+  "figures/study-flow.pdf",
+  "figures/chart.pdf",
+];
+
+describe("a diagram and its PDF", () => {
+  it("lie side by side under one name", () => {
+    expect(diagramPdf("figures/study-flow.figure.svg")).toBe("figures/study-flow.pdf");
+  });
+
+  it("are found from the path LaTeX includes, with or without the extension", () => {
+    const diagram = "figures/study-flow.figure.svg";
+    expect(diagramOf("figures/study-flow", files)).toBe(diagram);
+    expect(diagramOf(" figures/study-flow.pdf ", files)).toBe(diagram);
+    expect(diagramOf(diagram, files)).toBe(diagram);
+  });
+
+  it("are not made up for another PDF", () => {
+    expect(diagramOf("figures/chart.pdf", files)).toBeNull();
+    expect(diagramOf("figures/study", files)).toBeNull();
+  });
+
+  it("show once among the assets, and a drawing without a PDF still shows", () => {
+    expect(withoutDrawings(files)).toEqual([
+      "main.tex",
+      "figures/study-flow.pdf",
+      "figures/chart.pdf",
+    ]);
+    expect(withoutDrawings(["figures/new.figure.svg"])).toEqual([
+      "figures/new.figure.svg",
+    ]);
+  });
+});
+
+describe("freeDiagramPath", () => {
+  it("makes a name LaTeX takes as it is", () => {
+    expect(freeDiagramPath("Étude 1: flow & design_v2", [])).toBe(
+      "figures/etude-1-flow-design-v2.figure.svg",
+    );
+    expect(freeDiagramPath("研究", [])).toBe("figures/diagram.figure.svg");
+  });
+
+  it("never lands on a file that is there, a chart's PDF included", () => {
+    expect(freeDiagramPath("Study flow", files)).toBe(
+      "figures/study-flow-2.figure.svg",
+    );
+    expect(freeDiagramPath("Chart", files)).toBe("figures/chart-2.figure.svg");
+  });
+});
+
+describe("diagramFigure", () => {
+  const path = "figures/study-flow.figure.svg";
+
+  it("includes the PDF, with the name as the caption", () => {
+    const figure = diagramFigure(path, "Costs & 50% off", 200);
+    expect(figure).toContain("\\includegraphics{figures/study-flow}");
+    expect(figure).toContain("\\caption{Costs \\& 50\\% off}");
+    expect(figure).toContain("\\label{fig:study-flow}");
+  });
+
+  it("keeps a wide diagram within the text", () => {
+    expect(diagramFigure(path, "Study flow", 900)).toContain(
+      "\\includegraphics[width=\\linewidth]{figures/study-flow}",
+    );
+  });
+});

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { newDiagram } from "@/store/diagrams";
 import { useDialogsStore } from "@/store/dialogs";
 import { insertOrEditTable } from "@/lib/editor-table";
 import {
@@ -160,6 +161,7 @@ export function EditorToolbar() {
           >
             {t("Figure")}
           </DropdownMenuItem>
+          <DropdownMenuItem onSelect={newDiagram}>{t("Diagram…")}</DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() =>
               insertAtCursor(TABLE_SCAFFOLD, TABLE_SCAFFOLD.indexOf("a & b"))

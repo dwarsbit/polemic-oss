@@ -2,6 +2,7 @@
 
 ## 0.48.0 (unreleased)
 
+- **Diagrams**: **Insert**, **Diagram…** opens an editor for boxes, arrows and shapes, such as a study design or a flowchart. Polemic adds the figure with its caption and label, and makes a sharp PDF for LaTeX next to the drawing. Change it later with **Edit diagram**, on the figure, in **Assets** or with a right-click on its `\includegraphics`. It works on every plan, and offline in the desktop app. Our app Figure opens the drawing too.
 - **Loading screen**: the four shapes of the Scholarkit icon go round while Polemic opens. A ring turned there. They stand still when your device asks for less motion.
 
 ## 0.47.0 (2026-12-23)

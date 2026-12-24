@@ -16,6 +16,7 @@ import { ComponentGallery } from "@/components/ComponentGallery";
 import { TableDialog } from "@/components/TableDialog";
 import { TableGridDialog } from "@/components/TableGridDialog";
 import { CsvImportDialog } from "@/components/CsvImportDialog";
+import { DiagramEditor } from "@/components/DiagramEditor";
 import { DocumentSettingsDialog } from "@/components/DocumentSettingsDialog";
 import { ShareDialog } from "@/components/ShareDialog";
 import { AccountProjectsDialog } from "@/components/AccountProjectsDialog";
@@ -68,6 +69,7 @@ import { saveAsYouType } from "@/lib/save-as-you-type";
 import { startPresenceReporter } from "@/lib/live-presence";
 import { usePreviewStore } from "@/store/preview";
 import { applySettingsSideEffects, useSettingsStore } from "@/store/settings";
+import { newDiagram } from "@/store/diagrams";
 import { useDialogsStore } from "@/store/dialogs";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
@@ -443,6 +445,7 @@ function App() {
           // Insert
           ["menu://insert-table", () => insertOrEditTable()],
           ["menu://wrap-figure", () => wrapFigure()],
+          ["menu://insert-diagram", () => newDiagram()],
           ["menu://insert-tikz", () => insertTikzSnippet("scaffold")],
           ["menu://insert-csv", () => dialogs().setCsvImport({ path: null })],
           ["menu://insert-citation", () => insertWithCompletion("\\cite{}", 6)],
@@ -596,6 +599,7 @@ function App() {
             <TableDialog open={tableDialogOpen} onOpenChange={setTableDialogOpen} />
             <TableGridDialog />
             <CsvImportDialog />
+            {hasProject && <DiagramEditor />}
             <PackagesDialog
               open={packagesDialogOpen}
               onOpenChange={setPackagesDialogOpen}

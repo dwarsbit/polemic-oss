@@ -63,6 +63,32 @@ pub fn svg_to_pdf(svg: &Path, pdf: &Path) -> Result<(), String> {
         .map_err(|e| crate::errors::failed(format_args!("Could not save {}", pdf.display()), &e))
 }
 
+/// Saves a diagram: its file (`svg`), which opens again in the diagram
+/// editor, and the PDF beside it that LaTeX embeds. The PDF goes first: when
+/// that fails, the diagram is still the one its PDF shows.
+pub fn save_diagram(file: &Path, svg: &[u8], pdf: &Path, bytes: &[u8]) -> Result<(), String> {
+    if let Some(parent) = file.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| crate::errors::failed("Could not create the folder", &e))?;
+    }
+    for (path, bytes) in [(pdf, bytes), (file, svg)] {
+        crate::files::write_atomic(path, bytes).map_err(|e| {
+            crate::errors::failed(format_args!("Could not save {}", path.display()), &e)
+        })?;
+    }
+    Ok(())
+}
+
+/// The path without a diagram's ending; None for any other file.
+pub fn diagram_stem(path: &str) -> Option<&str> {
+    let at = path.len().checked_sub(".figure.svg".len())?;
+    let ending = path.get(at..)?;
+    ending
+        .eq_ignore_ascii_case(".figure.svg")
+        .then(|| &path[..at])
+        .filter(|stem| !stem.is_empty() && !stem.ends_with('/'))
+}
+
 /// Whether a path names an SVG file (by extension).
 pub fn is_svg(path: &Path) -> bool {
     path.extension()
@@ -88,6 +114,25 @@ mod tests {
         assert!(fs::read(&pdf).unwrap().starts_with(b"%PDF"));
         assert!(svg_to_pdf(&dir.join("missing.svg"), &pdf).is_err());
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn saves_a_diagram_beside_its_pdf() {
+        let dir = std::env::temp_dir().join(format!("polemic-diagram-{}", std::process::id()));
+        let file = dir.join("figures/model.figure.svg");
+        let pdf = dir.join("figures/model.pdf");
+        save_diagram(&file, b"drawn", &pdf, b"%PDF").unwrap();
+        assert_eq!(fs::read(&file).unwrap(), b"drawn");
+        assert_eq!(fs::read(&pdf).unwrap(), b"%PDF");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn knows_a_diagram_by_its_name() {
+        assert_eq!(diagram_stem("figures/a.b.figure.SVG"), Some("figures/a.b"));
+        assert_eq!(diagram_stem("figures/a.svg"), None);
+        assert_eq!(diagram_stem("figures/.figure.svg"), None);
+        assert_eq!(diagram_stem("é.svg"), None);
     }
 
     #[test]

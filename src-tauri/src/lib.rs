@@ -1359,12 +1359,31 @@ fn import_assets(project_dir: String, sources: Vec<String>) -> Result<Vec<String
     Ok(imported)
 }
 
+/// Saves a diagram as `path` (`….figure.svg`) with a PDF beside it for
+/// `\includegraphics`, which the editor made (base64); returns the PDF's path.
+#[tauri::command]
+async fn save_diagram(
+    project_dir: String,
+    path: String,
+    svg: String,
+    pdf: String,
+) -> Result<String, String> {
+    let bytes = share::decode_base64(&pdf).map_err(|e| e.message)?;
+    let stem = assets::diagram_stem(&path).ok_or("This isn't a diagram.")?;
+    let beside = format!("{stem}.pdf");
+    let file = project_file(&project_dir, &path)?;
+    let target = project_file(&project_dir, &beside)?;
+    assets::save_diagram(&file, svg.as_bytes(), &target, &bytes)?;
+    Ok(beside)
+}
+
 /// The file LaTeX can embed for an asset: the asset itself, or for an
 /// SVG a PDF converted beside it. A PDF already there is reused unless
 /// `fresh` asks for a new one (a fresh import never overwrites a file).
 /// When conversion fails the SVG is returned as it is.
 fn usable_graphic(path: &std::path::Path, fresh: bool) -> std::path::PathBuf {
-    if !assets::is_svg(path) {
+    // A diagram's PDF comes from `save_diagram`.
+    if !assets::is_svg(path) || assets::diagram_stem(&path.to_string_lossy()).is_some() {
         return path.to_path_buf();
     }
     let mut pdf = path.with_extension("pdf");
@@ -2446,7 +2465,7 @@ fn reveal_build_folder(app: tauri::AppHandle, project_dir: String) -> Result<(),
 pub struct MenuState(pub std::sync::Mutex<Option<tauri::menu::Menu<tauri::Wry>>>);
 
 /// Menu items that only make sense with a project open.
-const PROJECT_MENU_ITEMS: [&str; 30] = [
+const PROJECT_MENU_ITEMS: [&str; 31] = [
     "new_project",
     "save",
     "compile",
@@ -2459,6 +2478,7 @@ const PROJECT_MENU_ITEMS: [&str; 30] = [
     "add_comment",
     "insert_table",
     "wrap_figure",
+    "insert_diagram",
     "insert_tikz",
     "insert_csv",
     "insert_citation",
@@ -2490,7 +2510,7 @@ const PROJECT_MENU_ITEMS_MORE: [&str; 5] = [
 ];
 
 /// Menu item id → the frontend event it emits.
-const MENU_EVENTS: [(&str, &str); 44] = [
+const MENU_EVENTS: [(&str, &str); 45] = [
     ("new_project", "menu://new-project"),
     ("open_project", "menu://open-project"),
     ("save", "menu://save"),
@@ -2505,6 +2525,7 @@ const MENU_EVENTS: [(&str, &str); 44] = [
     ("toggle_comment", "menu://toggle-comment"),
     ("insert_table", "menu://insert-table"),
     ("wrap_figure", "menu://wrap-figure"),
+    ("insert_diagram", "menu://insert-diagram"),
     ("insert_tikz", "menu://insert-tikz"),
     ("insert_csv", "menu://insert-csv"),
     ("insert_citation", "menu://insert-citation"),
@@ -2682,6 +2703,7 @@ fn build_app_menu(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // Insert
     let insert_table = item("insert_table", "Table…", Some("CmdOrCtrl+Shift+T"))?;
     let wrap_figure = item("wrap_figure", "Figure from image…", Some("CmdOrCtrl+Alt+G"))?;
+    let insert_diagram = item("insert_diagram", "Diagram…", None)?;
     let insert_tikz = item("insert_tikz", "TikZ picture…", Some("CmdOrCtrl+Alt+T"))?;
     let insert_csv = item("insert_csv", "Table or plot from CSV…", None)?;
     let insert_citation = item("insert_citation", "Citation…", Some("CmdOrCtrl+Shift+C"))?;
@@ -2763,6 +2785,7 @@ fn build_app_menu(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let insert_menu = SubmenuBuilder::with_id(handle, "menu_insert", "Insert")
         .item(&insert_table)
         .item(&wrap_figure)
+        .item(&insert_diagram)
         .item(&insert_tikz)
         .item(&insert_csv)
         .separator()
@@ -3103,6 +3126,7 @@ pub fn run() {
             delete_entry,
             read_asset,
             import_assets,
+            save_diagram,
             pick_import_files,
             list_asset_meta,
             save_asset_meta,

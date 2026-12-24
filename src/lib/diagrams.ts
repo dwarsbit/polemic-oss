@@ -1,0 +1,61 @@
+import { diagramName, isDiagramPath } from "@scholarkit/diagrams/svg";
+import { wrapIncludeFigure } from "@/lib/editor-figure";
+import { escapeLatex } from "@/lib/table-grid";
+
+/**
+ * Diagrams in a LaTeX project are two files side by side: the drawing,
+ * `figures/study-design.figure.svg`, and the PDF `\includegraphics`
+ * embeds, `figures/study-design.pdf`, made again at every save.
+ */
+
+/** The PDF beside a diagram. */
+export const diagramPdf = (path: string): string =>
+  path.replace(/\.figure\.svg$/i, ".pdf");
+
+/**
+ * The diagram behind an `\includegraphics` path, with or without the
+ * extension, or behind an asset; null when there is none.
+ */
+export function diagramOf(ref: string, files: Iterable<string>): string | null {
+  const pdf = ref.trim().replace(/(?:\.figure\.svg|\.pdf)$/i, "") + ".pdf";
+  for (const file of files)
+    if (isDiagramPath(file) && diagramPdf(file) === pdf) return file;
+  return null;
+}
+
+/** The assets as the panel lists them: a diagram once, as its PDF. */
+export function withoutDrawings(paths: string[]): string[] {
+  const all = new Set(paths);
+  return paths.filter((path) => !isDiagramPath(path) || !all.has(diagramPdf(path)));
+}
+
+/** Where a new diagram goes: a name LaTeX takes as it is, that no file has yet. */
+export function freeDiagramPath(name: string, files: Iterable<string>): string {
+  const taken = new Set([...files].map((file) => file.toLowerCase()));
+  const slug =
+    name
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "diagram";
+  for (let n = 1; ; n++) {
+    const stem = `figures/${n === 1 ? slug : `${slug}-${n}`}`;
+    if (!taken.has(`${stem}.figure.svg`) && !taken.has(`${stem}.pdf`))
+      return `${stem}.figure.svg`;
+  }
+}
+
+/** The text column of an article on A4 or Letter, in CSS pixels (345 pt). */
+const COLUMN = 460;
+
+/** The figure a new diagram becomes: at its own size, or as wide as the text when it is wider. */
+export function diagramFigure(path: string, name: string, width: number): string {
+  const stem = diagramPdf(path).replace(/\.pdf$/, "");
+  const options = width > COLUMN ? "[width=\\linewidth]" : "";
+  return wrapIncludeFigure(
+    `\\includegraphics${options}{${stem}}`,
+    diagramPdf(path),
+    escapeLatex(name.trim() || diagramName(path)),
+  );
+}

@@ -33,6 +33,7 @@ export const MENU_LABELS: Record<string, string> = {
   toggle_comment: msg("Toggle line comment"),
   insert_table: msg("Table…"),
   wrap_figure: msg("Figure from image…"),
+  insert_diagram: msg("Diagram…"),
   insert_tikz: msg("TikZ picture…"),
   insert_csv: msg("Table or plot from CSV…"),
   insert_citation: msg("Citation…"),

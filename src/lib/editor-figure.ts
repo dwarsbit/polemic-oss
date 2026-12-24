@@ -43,12 +43,16 @@ export function figureLabel(path: string): string {
 }
 
 /** Wrap the include command in a figure environment. */
-export function wrapIncludeFigure(include: string, path: string): string {
+export function wrapIncludeFigure(
+  include: string,
+  path: string,
+  caption = "Caption",
+): string {
   return [
     "\\begin{figure}[htbp]",
     "  \\centering",
     `  ${include}`,
-    "  \\caption{Caption}",
+    `  \\caption{${caption}}`,
     `  \\label{${figureLabel(path)}}`,
     "\\end{figure}",
   ].join("\n");

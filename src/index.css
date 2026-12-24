@@ -5,6 +5,7 @@
 @import "@scholarkit/account-menu/account-menu.css";
 @import "@scholarkit/settings/settings.css";
 @import "@scholarkit/menu/menu.css";
+@import "@scholarkit/diagrams/diagrams.css";
 @import "@scholarkit/collab/collab.css";
 @import "@scholarkit/assistant/assistant.css";
 @import "@scholarkit/illustrations/kit-loader.css";
@@ -1105,6 +1106,31 @@ html.caret-style-block .cm-editor .cm-focused > .cm-scroller > .cm-cursorLayer {
   border-radius: 0.5rem;
   padding: 0.75rem;
   min-height: 3rem;
+}
+/* A diagram on white, as the PDF has it. */
+.visual-editor .vis-figure-frame.vis-figure-diagram {
+  position: relative;
+  background: #fff;
+}
+.visual-editor .vis-figure-edit {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  opacity: 0;
+}
+.visual-editor .vis-figure:hover .vis-figure-edit,
+.visual-editor .vis-selected .vis-figure-edit,
+.visual-editor .vis-figure-edit:focus-visible {
+  opacity: 1;
 }
 .visual-editor .vis-figure-img {
   max-width: 100%;

@@ -222,8 +222,9 @@ export function createExcluder(
 // --- text or binary ----------------------------------------------------
 
 /** Always assets, even when the bytes happen to decode. */
+// A diagram's file is kept whole: two saves at once merged as text would break it.
 const BINARY_EXTENSIONS =
-  /\.(png|jpe?g|gif|webp|bmp|tiff?|ico|heic|pdf|zip|gz|tgz|bz2|xz|7z|docx?|xlsx?|pptx?|odt|ods|odp|otf|ttf|woff2?|mp3|mp4|mov|wav|ogg|webm|xcf|psd|ai)$/i;
+  /\.(figure\.svg|png|jpe?g|gif|webp|bmp|tiff?|ico|heic|pdf|zip|gz|tgz|bz2|xz|7z|docx?|xlsx?|pptx?|odt|ods|odp|otf|ttf|woff2?|mp3|mp4|mov|wav|ogg|webm|xcf|psd|ai)$/i;
 
 const MEDIA_TYPES: Record<string, string> = {
   png: "image/png",
@@ -231,6 +232,7 @@ const MEDIA_TYPES: Record<string, string> = {
   jpeg: "image/jpeg",
   gif: "image/gif",
   webp: "image/webp",
+  svg: "image/svg+xml",
   bmp: "image/bmp",
   tif: "image/tiff",
   tiff: "image/tiff",

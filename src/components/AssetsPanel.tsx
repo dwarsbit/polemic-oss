@@ -26,6 +26,7 @@ import {
   type AssetFilter,
   type AssetKind,
 } from "@/lib/assets";
+import { diagramOf, withoutDrawings } from "@/lib/diagrams";
 import { ensurePackages } from "@/lib/editor-figure";
 import { insertAtCursor } from "@/lib/editor-insert";
 import { startAssetDrag, wasDragged } from "@/lib/editor-drag";
@@ -46,6 +47,7 @@ import {
 import { useAssetsStore } from "@/store/assets";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+import { editDiagram } from "@/store/diagrams";
 import { useEditorStore } from "@/store/editor";
 import { useProjectStore } from "@/store/project";
 import { cn } from "cn";
@@ -218,7 +220,7 @@ export function AssetsPanel() {
 
   const filtered = useMemo(() => {
     const q = query.trim();
-    return paths.filter((path) => {
+    return withoutDrawings(paths).filter((path) => {
       if (typeFilter !== "all" && assetFilterOf(path) !== typeFilter) {
         return false;
       }
@@ -385,6 +387,14 @@ export function AssetsPanel() {
                   onContextMenu={(event) =>
                     openContextMenu(event, [
                       { label: t("Insert"), onSelect: () => insert(path) },
+                      ...(diagramOf(path, paths) && !project?.readOnly
+                        ? [
+                            {
+                              label: t("Edit diagram"),
+                              onSelect: () => editDiagram(diagramOf(path, paths)!),
+                            },
+                          ]
+                        : []),
                       "separator",
                       {
                         label: t("Delete…"),
@@ -400,7 +410,11 @@ export function AssetsPanel() {
                               },
                             ).catch(() => false);
                             if (!confirmed) return;
-                            await useProjectStore.getState().deleteEntry(path);
+                            const { deleteEntry } = useProjectStore.getState();
+                            const drawing = diagramOf(path, paths);
+                            await deleteEntry(path);
+                            // A diagram is its PDF and its drawing.
+                            if (drawing && drawing !== path) await deleteEntry(drawing);
                           })().catch(setImportError);
                         },
                       },
@@ -489,6 +503,7 @@ export function AssetsPanel() {
               <AssetThumb path={selected} kind={assetKind(selected)} />
             </div>
             <InspectorDetails
+              diagram={project?.readOnly ? null : diagramOf(selected, paths)}
               key={selected}
               path={selected}
               entry={selectedEntry}
@@ -540,11 +555,14 @@ export function AssetsPanel() {
 /** The metadata column of the inspector. Remounts per asset (key), so
  *  its dimensions effect runs once per selection. */
 function InspectorDetails({
+  diagram,
   path,
   entry,
   kind,
   usageCount,
 }: {
+  /** The diagram the asset is made from, when it can be edited here. */
+  diagram: string | null;
   path: string;
   entry: FileEntry;
   kind: AssetKind;
@@ -613,6 +631,16 @@ function InspectorDetails({
           ? t("Unused")
           : tn(usageCount, "Used once", "Used {count} times")}
       </p>
+      {diagram && (
+        <Button
+          variant="outline"
+          size="xs"
+          className="mt-1"
+          onClick={() => editDiagram(diagram)}
+        >
+          {t("Edit diagram")}
+        </Button>
+      )}
     </div>
   );
 }

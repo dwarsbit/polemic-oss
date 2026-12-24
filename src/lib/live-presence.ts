@@ -12,6 +12,7 @@ import type { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import { carryOffset, textAt } from "@/lib/project-doc";
 import {
+  setDiagramReporter,
   setPresenceReporter,
   usePresenceStore,
   type Peer,
@@ -32,6 +33,8 @@ export interface LiveProject {
 interface LocalPresence {
   file: string | null;
   cursor: { anchor: unknown; head: unknown } | null;
+  /** The diagram open in the diagram editor. */
+  diagram?: string;
 }
 
 function resolve(doc: Y.Doc, ytext: Y.Text, json: unknown): number | null {
@@ -83,6 +86,7 @@ export function peersOf(
       file,
       selection,
       text,
+      diagram: typeof state.diagram === "string" ? state.diagram : null,
     });
   }
   return peers.sort((a, b) => a.name.localeCompare(b.name) || a.clientId - b.clientId);
@@ -94,6 +98,8 @@ let target: { open: LiveProject; awareness: Awareness } | null = null;
 let sent = "";
 /** The editor's last report, shared again on a connection opened after it. */
 let last: Report = [null, null];
+/** The diagram open in this window's diagram editor. */
+let drawing: string | null = null;
 
 /**
  * Shares this window's presence on `open` and follows the others';
@@ -149,7 +155,14 @@ export function startPresenceReporter(): () => void {
     last = report;
     share(...report);
   });
-  return () => setPresenceReporter(null);
+  setDiagramReporter((path) => {
+    drawing = path;
+    share(...last);
+  });
+  return () => {
+    setPresenceReporter(null);
+    setDiagramReporter(null);
+  };
 }
 
 /** Shares the file and cursor on the attached connection. */
@@ -157,6 +170,7 @@ function share(...[file, selection]: Report) {
   if (!target) return;
   const { open, awareness } = target;
   const state: LocalPresence = { file, cursor: null };
+  if (drawing) state.diagram = drawing;
   const ytext = file ? textAt(open.doc, file) : null;
   if (ytext && selection) {
     // The editor may hold edits the document doesn't have yet.
