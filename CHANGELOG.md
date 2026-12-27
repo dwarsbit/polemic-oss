@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.52.0 (unreleased)
+## 0.52.0 (2026-12-27)
 
 - **Find a symbol**: search over 800 symbols in the **Symbols** panel by name or by what they mean, such as "element of", or click **Draw a symbol** and draw the one you're after. It reads your drawing on your own device. It works on every plan, and offline in the desktop app.
 - **Symbols from a package**: pick a symbol that needs one, such as `\leqq`, and Polemic adds the package to your preamble. A note in the panel says so, with **Undo**.
