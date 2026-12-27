@@ -15,6 +15,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { ComponentGallery } from "@/components/ComponentGallery";
 import { TableDialog } from "@/components/TableDialog";
 import { TableGridDialog } from "@/components/TableGridDialog";
+import { ChartEditor } from "@/components/ChartEditor";
 import { CsvImportDialog } from "@/components/CsvImportDialog";
 import { DiagramEditor } from "@/components/DiagramEditor";
 import { FormulaEditor } from "@/components/FormulaEditor";
@@ -602,6 +603,7 @@ function App() {
             <CsvImportDialog />
             {hasProject && <DiagramEditor />}
             {hasProject && <FormulaEditor />}
+            {hasProject && <ChartEditor />}
             <PackagesDialog
               open={packagesDialogOpen}
               onOpenChange={setPackagesDialogOpen}

@@ -1,12 +1,17 @@
 import { create } from "zustand";
 import { collectAssetPaths } from "@/lib/assets";
 import { t } from "@scholarkit/i18n";
-import { diagramOf, isPlotPath } from "@/lib/diagrams";
+import { hasChart } from "@/lib/chart";
+import { diagramOf, isChartPath, isPlotPath } from "@/lib/diagrams";
 import { hasFormula } from "@/lib/formula";
 import { useProjectStore } from "@/store/project";
 
-/** What to open the diagram editor for: a diagram of the project, or a new one. */
-export type DiagramRequest = { path: string } | "new";
+/**
+ * What to open the diagram editor for: a diagram of the project, a new one, or a text to draw. Or
+ * a new chart, of the table in a file of the project.
+ */
+export type DiagramRequest =
+  { path: string } | { text: string } | "new" | { chart: string | null };
 
 interface DiagramsState {
   request: DiagramRequest | null;
@@ -27,6 +32,16 @@ export const useDiagramsStore = create<DiagramsState>((set) => ({
 /** Draws a new diagram and puts it at the cursor, as a figure. */
 export const newDiagram = () => useDiagramsStore.getState().open("new");
 
+/** The files that Chart can read a table from. */
+export const DATA_FILE = /\.(?:csv|tsv|xlsx)$/i;
+
+/** Makes a chart and puts it at the cursor, as a figure: of a data file, or of any table. */
+export const newChart = (file: string | null = null) =>
+  useDiagramsStore.getState().open({ chart: file });
+
+/** Has the assistant draw a text, and puts the diagram under the paragraph that is selected. */
+export const drawText = (text: string) => useDiagramsStore.getState().open({ text });
+
 /** Opens the diagram at `path` (`….figure.svg`) in the editor. */
 export const editDiagram = (path: string) => useDiagramsStore.getState().open({ path });
 
@@ -38,9 +53,15 @@ export const diagramBehind = (ref: string): string | null =>
 export function editableDiagram(ref: string): string | null {
   if (useProjectStore.getState().project?.readOnly) return null;
   const path = diagramBehind(ref);
-  return path && isPlotPath(path) && !hasFormula ? null : path;
+  if (!path || (isPlotPath(path) && !hasFormula) || (isChartPath(path) && !hasChart))
+    return null;
+  return path;
 }
 
 /** What the button for it says. */
 export const editLabel = (path: string): string =>
-  isPlotPath(path) ? t("Edit plot") : t("Edit diagram");
+  isChartPath(path)
+    ? t("Edit chart")
+    : isPlotPath(path)
+      ? t("Edit plot")
+      : t("Edit diagram");

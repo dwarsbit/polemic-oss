@@ -3,14 +3,19 @@
 
 import {
   ASKS,
+  FITS,
   MAX_TEX,
+  MOST_ROWS,
   mathBlock,
   newId,
   type Ask,
   type Axis,
   type Block,
+  type Extra,
+  type Shade,
   type Sheet,
   type Slider,
+  type Table,
 } from "./model";
 
 type Fields = Record<string, unknown>;
@@ -78,10 +83,13 @@ function readBlock(value: unknown): Block | null {
     }
     case "plot": {
       const curves = list(value.curves, 8).map((one) => line(one, MAX_TEX));
+      const table = readTable(value.table);
       return {
         id,
         kind: "plot",
-        curves: curves.length ? curves : [""],
+        curves: curves.length || table ? curves : [""],
+        table,
+        extras: list(value.extras, 8).map(readExtra),
         x: readAxis(value.x),
         y: readAxis(value.y),
         sliders: list(value.sliders, 12).flatMap(readSlider),
@@ -103,11 +111,63 @@ function readAsk(value: unknown): Ask | null {
     : { do: what };
 }
 
+function readRange(value: unknown): [number, number] | null {
+  const [from, to] = list(value, 2).map(number);
+  return from != null && to != null && from < to ? [from, to] : null;
+}
+
+const readExtra = (value: unknown, own: number): Extra => ({
+  range: isRecord(value) ? readRange(value.range) : null,
+  shade: isRecord(value) ? readShade(value.shade, own) : null,
+});
+
+/** A shade down to a curve that isn't there is only not drawn. */
+function readShade(value: unknown, own: number): Shade | null {
+  if (!isRecord(value)) return null;
+  const ends = readRange([value.from, value.till]);
+  if (!ends) return null;
+  const to = value.to;
+  if (
+    to !== null &&
+    !(Number.isInteger(to) && (to as number) >= 0 && (to as number) < 8)
+  )
+    return null;
+  return to === own ? null : { to: to as number | null, from: ends[0], till: ends[1] };
+}
+
+const isName = (value: unknown): value is string =>
+  typeof value === "string" && NAME.test(value);
+
+function readTable(value: unknown): Table | null {
+  if (!isRecord(value)) return null;
+  const { x, y, fit } = value;
+  const kind = isRecord(fit) && FITS.find((one) => one === fit.kind);
+  return {
+    x: isName(x) ? x : "x",
+    y: isName(y) ? y : "y",
+    rows: list(value.rows, MOST_ROWS).map((row) => {
+      const [a, b] = list(row, 2).map((cell) => line(cell, 40));
+      return [a ?? "", b ?? ""];
+    }),
+    fit:
+      isRecord(fit) && kind
+        ? {
+            kind,
+            tex: line(fit.tex, MAX_TEX),
+            start: Object.fromEntries(
+              Object.entries(isRecord(fit.start) ? fit.start : {})
+                .slice(0, 20)
+                .filter(([name, at]) => isName(name) && number(at) !== null),
+            ) as Record<string, number>,
+          }
+        : null,
+  };
+}
+
 function readAxis(value: unknown): Axis {
   if (!isRecord(value)) return { range: null, label: "" };
-  const [from, to] = list(value.range, 2).map(number);
   return {
-    range: from != null && to != null && from < to ? [from, to] : null,
+    range: readRange(value.range),
     label: line(value.label, 60),
   };
 }

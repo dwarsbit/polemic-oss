@@ -10,7 +10,10 @@ import { useProjectStore } from "@/store/project";
 import { MATH_SYMBOL_CATEGORIES } from "@/lib/math-symbols";
 import { highlightedPassages, latexPassage, passageAt } from "@/lib/passages";
 import { projectBibEntry } from "@/lib/project-bib";
+import { definesCommand } from "@/lib/symbols";
+import { ensurePackages } from "@/lib/editor-figure";
 import type { FileEntry } from "@/lib/tauri";
+import { SYMBOLS } from "@scholarkit/symbols";
 import { t } from "@scholarkit/i18n";
 
 export interface CommandSpec {
@@ -225,7 +228,7 @@ function commandOptions(): Completion[] {
 
 /** Completions for math symbols from the symbols panel data. */
 function mathCommandOptions(): Completion[] {
-  const seen = new Set<string>();
+  const seen = new Set(COMMANDS.map(({ label }) => label));
   const out: Completion[] = [];
   for (const category of MATH_SYMBOL_CATEGORIES) {
     for (const symbol of category.symbols) {
@@ -236,7 +239,7 @@ function mathCommandOptions(): Completion[] {
         label: cmd,
         type: "constant",
         detail: symbol.glyph,
-        apply: snippet(`${cmd} `),
+        apply: withPackage(snippet(`${cmd} `), cmd, symbol.package),
       });
     }
   }
@@ -265,10 +268,40 @@ function mathCommandOptions(): Completion[] {
       label,
       type: "function",
       detail: t("Math"),
-      apply: snippet(template),
+      apply: withPackage(
+        snippet(template),
+        label,
+        label === "\\binom" ? "amsmath" : label === "\\mathbb" ? "amssymb" : undefined,
+      ),
+    });
+  }
+  // Every other symbol, below the common ones; those of a package last.
+  for (const { command, package: pkg } of SYMBOLS) {
+    if (!/^\\[A-Za-z]+$/.test(command) || seen.has(command)) continue;
+    out.push({
+      label: command,
+      type: "constant",
+      detail: pkg ?? t("Symbol"),
+      boost: pkg === undefined ? -10 : -20,
+      apply: withPackage(snippet(`${command} `), command, pkg),
     });
   }
   return out;
+}
+
+/** Applies a completion, and adds the package its command comes from. */
+function withPackage(
+  apply: ReturnType<typeof snippet>,
+  command: string,
+  pkg: string | undefined,
+): ReturnType<typeof snippet> {
+  if (pkg === undefined) return apply;
+  return (editor, completion, from, to) => {
+    apply(editor, completion, from, to);
+    if (!definesCommand(editor.state.doc.toString(), command)) {
+      void ensurePackages([pkg]);
+    }
+  };
 }
 
 /** Extensions \includegraphics accepts (and our path completion offers). */

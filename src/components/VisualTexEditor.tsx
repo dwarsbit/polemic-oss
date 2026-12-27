@@ -36,9 +36,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { setEnsurePackagesHandler } from "@/lib/editor-figure";
+import { missingPackages, setEnsurePackagesHandler } from "@/lib/editor-figure";
+import { ensureInMainFile } from "@/lib/main-preamble";
 import { emptyTable } from "@/lib/table-generate";
-import { newDiagram } from "@/store/diagrams";
+import { hasChart } from "@/lib/chart";
+import { newChart, newDiagram } from "@/store/diagrams";
 import { useDialogsStore } from "@/store/dialogs";
 import { Separator } from "@/components/ui/separator";
 import { InsertMenu } from "@/components/InsertMenu";
@@ -57,6 +59,7 @@ import {
   HEADING_KINDS,
   addNewtheorem,
   ensurePackage,
+  hasPreamble,
   focusNextInsertedTable,
   noteNextPastedTable,
   insertEnvBlock,
@@ -226,6 +229,7 @@ function VisualToolbar({ editor }: { editor: Editor }) {
         onNewTheorem={() => setTheoremOpen(true)}
         onFigure={toggle(() => insertAtCursor(FIGURE_SCAFFOLD))}
         onDiagram={newDiagram}
+        onChart={hasChart ? () => newChart() : undefined}
         onTableSize={(columns, rows) => {
           ensurePackage(editor, "booktabs");
           focusNextInsertedTable();
@@ -629,6 +633,12 @@ export function VisualTexEditor() {
         editor.chain().focus().insertContent(text).run();
         return;
       }
+      if (opts?.below) {
+        const { $to } = editor.state.selection;
+        const after = $to.depth > 0 ? $to.after(1) : $to.pos;
+        editor.chain().focus().insertContentAt(after, fragmentToContent(text)).run();
+        return;
+      }
       editor.chain().focus().insertContent(fragmentToContent(text)).run();
     });
     return () => {
@@ -640,7 +650,11 @@ export function VisualTexEditor() {
   useEffect(() => {
     if (editor === null) return;
     const previous = setEnsurePackagesHandler((packages) => {
-      for (const pkg of packages) ensurePackage(editor, pkg);
+      if (!hasPreamble(editor)) return ensureInMainFile({ packages });
+      flushPendingSerialize();
+      const missing = missingPackages(useEditorStore.getState().content, packages);
+      for (const pkg of missing) ensurePackage(editor, pkg);
+      return missing.length > 0 ? useProjectStore.getState().activeFile : null;
     });
     return () => {
       setEnsurePackagesHandler(previous);

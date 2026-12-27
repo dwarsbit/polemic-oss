@@ -57,6 +57,8 @@ export function problemWords(problem: ReadProblem): ReactNode {
             name: writeName(problem.name),
             count: problem.wants,
           });
+    case "nowhere":
+      return t("The function has no value there: none of its pieces covers it.");
     case "unsupported":
       return t("Formula can’t work this out yet. You can still use it in your text.");
     case "tooLong":

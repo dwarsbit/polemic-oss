@@ -1,3 +1,5 @@
+import { chartShown } from "@scholarkit/chart-editor/shown";
+import { formulaShown } from "@scholarkit/formula-sheet/shown";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -63,10 +65,9 @@ export default defineConfig(({ mode, command }) => ({
 
   define: {
     __APP_VERSION__: JSON.stringify(version),
-    // Formula isn't shown to readers yet: a build has it with VITE_FORMULA=on only.
-    __FORMULA__: JSON.stringify(
-      command === "serve" || process.env.VITE_FORMULA === "on",
-    ),
+    // Formula and Chart: in a build once their packages say so, always while developing.
+    __FORMULA__: JSON.stringify(command === "serve" || formulaShown),
+    __CHART__: JSON.stringify(command === "serve" || chartShown),
   },
 
   resolve: {

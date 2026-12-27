@@ -103,6 +103,13 @@ describe("insertPackages setup lines", () => {
     const loaded = "\\documentclass{article}\n\\usepackage{pgfplots}\n";
     expect(insertPackages(loaded, ["pgfplots"])).toBe(loaded);
   });
+
+  it("loads wasysym without its integrals, which amsmath would trip over", () => {
+    const doc = "\\documentclass{article}\n\\usepackage{amsmath}\n";
+    expect(insertPackages(doc, ["wasysym"])).toBe(
+      "\\documentclass{article}\n\\usepackage[nointegrals]{wasysym}\n\\usepackage{amsmath}\n",
+    );
+  });
 });
 
 describe("planWrapFigure", () => {

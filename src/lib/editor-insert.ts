@@ -2,6 +2,8 @@ export interface InsertOptions {
   /** The snippet is a math-mode symbol: the visual face wraps it in
    *  inline math ($…$) instead of inserting raw TeX. */
   asMath?: boolean;
+  /** Under the paragraph the selection ends in, which stays as it is. */
+  below?: boolean;
 }
 
 type InsertHandler = (
@@ -44,6 +46,22 @@ export function freshLineInsert(text: string, before: string, after: string): st
   if (before.trim().length > 0) out = "\n" + out;
   if (after.trim().length > 0) out += "\n";
   return out;
+}
+
+/** Where the paragraph around `at` ends: before an empty line, or what starts or closes a block. */
+export function paragraphEnd(source: string, at: number): number {
+  const lineEnd = (from: number) => {
+    const end = source.indexOf("\n", from);
+    return end < 0 ? source.length : end;
+  };
+  let end = lineEnd(at);
+  while (end < source.length) {
+    const next = source.slice(end + 1, lineEnd(end + 1));
+    if (/^\s*($|\\(begin|end|item|part|chapter|(sub)*section|paragraph)\b)/.test(next))
+      break;
+    end = lineEnd(end + 1);
+  }
+  return end;
 }
 
 /** Float scaffolds shared by the Insert menus of both faces. */

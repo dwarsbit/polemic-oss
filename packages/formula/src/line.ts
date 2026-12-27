@@ -1,7 +1,9 @@
 // What one line of a sheet asks for, given what the lines above it define.
 
 import { settleCalls } from "./work";
+import { test } from "./evaluate";
 import { definitionIn, ReadError, readTex, unfold, type ReadProblem } from "./read";
+import { limitsOf } from "./limits";
 import type { Ask } from "./model";
 import type { Scope, Value } from "./scope";
 import type { Task } from "./task";
@@ -14,6 +16,7 @@ import {
   minus,
   names,
   parts,
+  piecesOf,
   rowsOf,
   type Tree,
 } from "./tree";
@@ -38,7 +41,9 @@ export type Line =
       used: string[];
       /** What else could be asked: the names to solve for. */
       unknowns: string[];
-    };
+    }
+  /** Nothing to work out, only something to look at in a plot. */
+  | { kind: "drawn"; tree: Tree };
 
 /** The name people mean when an equation has several. */
 export function likeliest(all: string[]): string {
@@ -88,7 +93,7 @@ function read(tex: string, scope: Scope, ask: Ask | null): Line {
       !names(body).includes(defined.name) &&
       (head(body) === "Matrix" || !hasHead(body, "Prime", "Or", "List"))
     ) {
-      const { tree } = filled(body, written(scope), defined.takes);
+      const tree = chosen(filled(body, written(scope), defined.takes).tree);
       return {
         kind: "defines",
         name: defined.name,
@@ -98,6 +103,7 @@ function read(tex: string, scope: Scope, ask: Ask | null): Line {
           defined.takes.length === 0 &&
           typeof tree !== "number" &&
           head(tree) !== "Matrix" &&
+          head(tree) !== "Point" &&
           names(tree).length === 0
             ? { do: "calculate", tree }
             : null,
@@ -152,7 +158,15 @@ function asked(plain: Tree, scope: Scope, ask: Ask | null): Line {
       ? ["Determinant", parts(at)[0]]
       : at,
   );
+  tree = chosen(tree);
   const unknowns = names(tree);
+  // A point or a path, or a function in pieces that stays one: solving with those isn't there yet.
+  if (head(tree) === "Point") return { kind: "drawn", tree };
+  if (hasHead(tree, "Which")) {
+    if (ask || isAsking || hasHead(tree, "D", "Integrate", "Sum", "Product", "Limit"))
+      throw new ReadError({ why: "unsupported", what: "\\{" });
+    return { kind: "drawn", tree };
+  }
   const line = (task: Task): Line => ({ kind: "task", task, tree, used, unknowns });
   const name = ask?.name ?? likeliest(unknowns);
 
@@ -164,6 +178,7 @@ function asked(plain: Tree, scope: Scope, ask: Ask | null): Line {
         equations,
         names: systemNames(unknowns, equations.length),
       });
+    if (isInPlane(tree)) return { kind: "drawn", tree };
     // Several inequalities hold together.
     if (equations.every(isRelation) && unknowns.length === 1)
       return line({ do: "inequality", relation: ["And", ...equations], name });
@@ -193,6 +208,7 @@ function asked(plain: Tree, scope: Scope, ask: Ask | null): Line {
     });
   }
   if (isAsking) {
+    if (isInPlane(tree)) return { kind: "drawn", tree };
     if (unknowns.length !== 1)
       throw new ReadError({ why: "unsupported", what: unknowns.length ? "<" : "" });
     return line({ do: "inequality", relation: tree, name });
@@ -217,6 +233,23 @@ function asked(plain: Tree, scope: Scope, ask: Ask | null): Line {
       ? { do: "simplify", tree }
       : { do: "calculate", tree },
   );
+}
+
+/** Inequalities about both x and y: part of a plane, and nothing to solve. */
+const isInPlane = (tree: Tree): boolean =>
+  ["x", "y"].every((name) => names(tree).includes(name)) && limitsOf(tree) !== null;
+
+/** f(3) of a function in pieces is about one piece: the one that holds at 3. */
+export function chosen(tree: Tree): Tree {
+  return mapTree(tree, (at) => {
+    if (head(at) !== "Which") return at;
+    const all = piecesOf(at);
+    if (all.some(({ where }) => where !== null && names(where).length > 0)) return at;
+    const found = all.find(({ where }) => where === null || test(where)({}));
+    // Outside all of them it has no value.
+    if (!found) throw new ReadError({ why: "nowhere" });
+    return found.is;
+  });
 }
 
 /** What is 0 for an eigenvalue λ: the determinant of A − λI, along the first row. */

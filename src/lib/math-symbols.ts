@@ -1,4 +1,8 @@
 import { t } from "@scholarkit/i18n";
+import { SYMBOLS } from "@scholarkit/symbols";
+
+const PACKAGES = new Map(SYMBOLS.map((symbol) => [symbol.command, symbol.package]));
+
 export interface MathSymbol {
   /** LaTeX inserted at the cursor. */
   insert: string;
@@ -8,6 +12,8 @@ export interface MathSymbol {
   cursorOffset?: number;
   /** Human-readable name for the tooltip (defaults to the LaTeX code). */
   label?: string;
+  /** The package that has the command, when LaTeX itself doesn't. */
+  package?: string;
 }
 
 export interface MathSymbolCategory {
@@ -16,13 +22,28 @@ export interface MathSymbolCategory {
   symbols: MathSymbol[];
 }
 
-const greek = (glyph: string, insert: string): MathSymbol => ({ glyph, insert });
+const greek = (glyph: string, insert: string): MathSymbol => ({
+  glyph,
+  insert,
+  package: PACKAGES.get(insert),
+});
 
 /** Construct from a template where "|" marks where the cursor lands. */
-const construct = (glyph: string, template: string, label: string): MathSymbol => {
+const construct = (
+  glyph: string,
+  template: string,
+  label: string,
+  pkg?: string,
+): MathSymbol => {
   const at = template.indexOf("|");
   const insert = template.split("|").join("");
-  return { glyph, insert, cursorOffset: at === -1 ? undefined : at, label };
+  return {
+    glyph,
+    insert,
+    cursorOffset: at === -1 ? undefined : at,
+    label,
+    package: pkg,
+  };
 };
 
 export const MATH_SYMBOL_CATEGORIES: MathSymbolCategory[] = [
@@ -50,8 +71,8 @@ export const MATH_SYMBOL_CATEGORIES: MathSymbolCategory[] = [
       greek("σ", "\\sigma"),
       greek("τ", "\\tau"),
       greek("υ", "\\upsilon"),
-      greek("φ", "\\phi"),
-      greek("ϕ", "\\varphi"),
+      greek("ϕ", "\\phi"),
+      greek("φ", "\\varphi"),
       greek("χ", "\\chi"),
       greek("ψ", "\\psi"),
       greek("ω", "\\omega"),
@@ -182,8 +203,8 @@ export const MATH_SYMBOL_CATEGORIES: MathSymbolCategory[] = [
       construct("x̃", "\\tilde{|}", "tilde"),
       construct("‾", "\\overline{|}", "overline"),
       construct("＿", "\\underline{|}", "underline"),
-      construct("n k", "\\binom{|}{}", "binomial"),
-      construct("ℝ", "\\mathbb{|}", "blackboard"),
+      construct("n k", "\\binom{|}{}", "binomial", "amsmath"),
+      construct("ℝ", "\\mathbb{|}", "blackboard", "amssymb"),
       construct("𝒳", "\\mathcal{|}", "calligraphic"),
       construct("x", "\\mathrm{|}", "roman"),
     ],

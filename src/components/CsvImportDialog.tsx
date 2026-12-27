@@ -32,6 +32,7 @@ import {
   type Delimiter,
   type PlotKind,
 } from "@/lib/csv";
+import { hasChart } from "@/lib/chart";
 import { ensurePackages } from "@/lib/editor-figure";
 import { insertAtCursor } from "@/lib/editor-insert";
 import { importAssets, pickImportFiles, readProjectFile } from "@/lib/tauri";
@@ -174,7 +175,9 @@ function CsvImport({ initialPath }: { initialPath: string | null }) {
     <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col">
         <DialogHeader>
-          <DialogTitle>{t("Table or plot from CSV")}</DialogTitle>
+          <DialogTitle>
+            {hasChart ? t("Table from a CSV file") : t("Table or plot from CSV")}
+          </DialogTitle>
         </DialogHeader>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-sm">
           <div className="flex items-center gap-2">
@@ -272,7 +275,8 @@ function CsvImport({ initialPath }: { initialPath: string | null }) {
                   </p>
                 )}
               </div>
-              <div className="flex gap-1">
+              {/* Chart makes the plots, once it is on. */}
+              <div className={cn("flex gap-1", hasChart && "hidden")}>
                 {(["table", "plot"] as const).map((m) => (
                   <Button
                     key={m}

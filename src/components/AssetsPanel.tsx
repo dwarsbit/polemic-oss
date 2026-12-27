@@ -47,7 +47,14 @@ import {
 import { useAssetsStore } from "@/store/assets";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-import { editableDiagram, editDiagram, editLabel } from "@/store/diagrams";
+import { hasChart } from "@/lib/chart";
+import {
+  DATA_FILE,
+  editableDiagram,
+  editDiagram,
+  editLabel,
+  newChart,
+} from "@/store/diagrams";
 import { useEditorStore } from "@/store/editor";
 import { useProjectStore } from "@/store/project";
 import { cn } from "cn";
@@ -387,6 +394,14 @@ export function AssetsPanel() {
                   onContextMenu={(event) =>
                     openContextMenu(event, [
                       { label: t("Insert"), onSelect: () => insert(path) },
+                      ...(hasChart && DATA_FILE.test(path)
+                        ? [
+                            {
+                              label: t("Make a chart…"),
+                              onSelect: () => newChart(path),
+                            },
+                          ]
+                        : []),
                       ...(editableDiagram(path)
                         ? [
                             {

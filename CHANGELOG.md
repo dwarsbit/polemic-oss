@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.52.0 (unreleased)
+
+- **Find a symbol**: search over 800 symbols in the **Symbols** panel by name or by what they mean, such as "element of", or click **Draw a symbol** and draw the one you're after. It reads your drawing on your own device. It works on every plan, and offline in the desktop app.
+- **Symbols from a package**: pick a symbol that needs one, such as `\leqq`, and Polemic adds the package to your preamble. A note in the panel says so, with **Undo**.
+- **Completion**: every symbol in the panel shows up as you type its command, with the package it needs. **Issues** knows them too when it suggests a fix for a mistyped command.
+- **Symbols**: `\phi` and `\varphi` show their own signs in the panel. They were swapped.
+- **Draw a diagram from text**: select your method and choose **Draw a diagram** in the assistant's menu. The diagram editor opens with a first drawing of it, and the assistant marks every number that isn't in your text. In every diagram, the bar at the bottom changes the drawing when you ask. It comes with Plus and Pro, or works with your own provider.
+- **Diagrams in Firefox**: **Ctrl+C**, **Ctrl+X** and **Ctrl+V** copy, cut and paste the shapes you selected. They did nothing.
+- **Reference check**: the key of a paper that was retracted, or that its journal has published an expression of concern about, is marked where you cite it and in your `.bib` files. **Check** in the right column now has two tabs: **Citations**, as before, and **References**. There you see when and why a paper was retracted, and look up missing DOIs and the published version of a preprint. You see what changes in the entry before you choose **Use published version**, and its key stays the same.
+- **Bibliography**: an entry you edit in the dialog keeps its layout. New fields line up with the others, and a field you remove leaves no empty line.
+- **App list**: Automata, Figure and Logic have new icons, with a white page like the other apps, in the list behind Polemic's icon.
+
 ## 0.51.0 (2026-12-27)
 
 - **Templates for diagrams**: a new diagram shows four more: a procedure in lanes, a class diagram, a sequence diagram and a database model.

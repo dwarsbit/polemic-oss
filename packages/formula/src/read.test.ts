@@ -60,6 +60,14 @@ describe("reading", () => {
     });
     expect(definitionIn("a=b=c")).toBeNull();
   });
+
+  it("knows an equation about sin or ln from a function of that name", () => {
+    expect(definitionIn("\\sin\\left(x\\right)=\\frac12")).toBeNull();
+    expect(definitionIn("\\arctan(x)=1")).toBeNull();
+    expect(definitionIn("\\ln(x)=2")).toBeNull();
+    expect(definitionIn("\\log_{2}(x)=3")).toBeNull();
+    expect(definitionIn("\\theta(t)=2t")).toMatchObject({ name: "theta" });
+  });
 });
 
 describe("writing", () => {

@@ -28,6 +28,7 @@ import { applyEditsInView } from "@/lib/editor-edits";
 import type { SourceEdit } from "@/lib/label-index";
 import { fuzzyMatch } from "@/lib/fuzzy";
 import { useEditorStore } from "@/store/editor";
+import { EntryNotice } from "@/components/References";
 import { useProjectStore } from "@/store/project";
 import { useUiStore } from "@/store/ui";
 import { cn } from "cn";
@@ -246,6 +247,7 @@ export function BibFileEditor() {
           )}
         </button>
         <div className="flex shrink-0 items-center gap-1 self-center">
+          <EntryNotice entry={entry} />
           {missing.length > 0 && (
             <Badge
               variant="outline"

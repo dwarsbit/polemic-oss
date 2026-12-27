@@ -1,9 +1,8 @@
 // A sheet as LaTeX for a paper: text, formulas with their answers, and plots with pgfplots.
 
-import type { Curve } from "./curve";
-import type { Look } from "./draw";
+import { pictureTex, textTex, type Look } from "@scholarkit/plots";
 import type { PlotBlock, Sheet } from "./model";
-import { picture, plainOf } from "./plot";
+import { namesIn, picture, plainOf, type Shown } from "./plot";
 import type { Results } from "./run";
 import { rangeTree } from "./ranges";
 import type { Answer } from "./task";
@@ -79,26 +78,6 @@ export function approxTex(value: number): string {
   return writeNumber(Number(value.toFixed(size < 10 ? 4 : size < 1000 ? 2 : 1)));
 }
 
-const SPECIAL: Record<string, string> = {
-  "\\": "\\textbackslash{}",
-  "~": "\\textasciitilde{}",
-  "^": "\\textasciicircum{}",
-};
-/** Plain text for LaTeX. What stands between dollar signs is a formula already. */
-export const textTex = (text: string): string =>
-  text
-    .split(/(\$[^$\n]+\$)/)
-    .map((part, n) =>
-      n % 2 === 1
-        ? part
-        : part.replace(/[\\~^&%$#_{}]/g, (sign) => SPECIAL[sign] ?? `\\${sign}`),
-    )
-    .join("");
-
-/** Signs in our own labels that a font for text may lack. */
-const labelTex = (text: string): string =>
-  textTex(text).replace(/[−π]/g, (sign) => (sign === "−" ? "$-$" : "$\\pi$"));
-
 export function sheetTex(sheet: Sheet, results: Results, look: Look): string {
   const out: string[] = [];
   for (const block of sheet.blocks) {
@@ -124,69 +103,16 @@ export function sheetTex(sheet: Sheet, results: Results, look: Look): string {
       if (lines.length)
         out.push(`\\begin{gather*}\n  ${lines.join(" \\\\\n  ")}\n\\end{gather*}`);
     } else if (result?.kind === "plot") {
-      out.push(plotTex(block, result.curves, result.marks, look));
+      out.push(plotTex(block, result, look));
     }
   }
   return `${out.join("\n\n")}\n`;
 }
 
 /** A plot in pgfplots, from the same points that the page shows. */
-export function plotTex(
-  block: PlotBlock,
-  curves: (Curve | null)[],
-  marks: number[],
-  look: Look,
-): string {
-  const {
-    x,
-    y,
-    lines,
-    marks: points,
-    area,
-    equal,
-  } = picture(block, curves, marks, {
-    width: 720,
-    height: 300,
-  });
-  const asX = (at: number) =>
-    x.from + ((at - area.left) / (area.right - area.left)) * (x.to - x.from);
-  const asY = (at: number) =>
-    y.from + ((area.bottom - at) / (area.bottom - area.top)) * (y.to - y.from);
-  const number = (value: number) => String(Number(value.toPrecision(5)));
-  const { colors } = look;
-  const colorOf = (curve: number) => `curve${(curve % colors.length) + 1}`;
-  const used = [...new Set([0, ...lines.map(({ curve }) => curve % colors.length)])];
-  const several = lines.length > 1;
-  // Under the axis, where it covers no curve.
-  const legend = several
-    ? `, legend style={at={(0.5,${x.label ? -0.24 : -0.14})}, anchor=north, draw=none, legend columns=-1, /tikz/every even column/.append style={column sep=1em}}`
-    : "";
-  const out = [
-    "% \\usepackage{pgfplots} \\pgfplotsset{compat=1.18}",
-    "\\begin{tikzpicture}",
-    ...used.map(
-      (curve) =>
-        `  \\definecolor{${colorOf(curve)}}{HTML}{${colors[curve].slice(1).toUpperCase()}}`,
-    ),
-    `  \\begin{axis}[width=\\linewidth, height=0.5\\linewidth, xmin=${number(x.from)}, xmax=${number(x.to)}, ymin=${number(y.from)}, ymax=${number(y.to)}${x.label ? `, xlabel={${labelTex(x.label)}}` : ""}${y.label ? `, ylabel={${labelTex(y.label)}}` : ""}, grid=major, no marks${equal ? ", axis equal image" : ""}${legend}]`,
-  ];
-  for (const { curve, dashed, pieces } of lines)
-    for (const [n, piece] of pieces.entries()) {
-      // Every third point is plenty on paper.
-      const kept = piece.filter((_, i) => i % 3 === 0 || i === piece.length - 1);
-      const style = `thick, ${colorOf(curve)}${dashed ? ", dashed" : ""}${several && n > 0 ? ", forget plot" : ""}`;
-      out.push(
-        `    \\addplot[${style}] coordinates {${kept.map((at) => `(${number(asX(at.x))},${number(asY(at.y))})`).join(" ")}};`,
-      );
-      if (several && n === 0)
-        out.push(`    \\addlegendentry{$${block.curves[curve].trim()}$}`);
-    }
-  for (const { at, label, left } of points)
-    out.push(
-      `    \\addplot[only marks, mark=*, ${colorOf(0)}${several ? ", forget plot" : ""}] coordinates {(${number(asX(at.x))},${number(asY(at.y))})} node[black, above ${left ? "left" : "right"}] {${labelTex(label)}};`,
-    );
-  out.push("  \\end{axis}", "\\end{tikzpicture}");
-  return out.join("\n");
+export function plotTex(block: PlotBlock, shown: Shown, look: Look): string {
+  const own = picture(block, shown, { width: 720, height: 300 });
+  return pictureTex(own, look, namesIn(own, block, shown));
 }
 
 /** What a curve is called in a list of them, when it is short. */

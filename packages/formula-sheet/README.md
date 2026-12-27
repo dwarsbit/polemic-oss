@@ -12,6 +12,8 @@ change to all three.
   formulas above it count
 - `sharedSolver()`: one engine for the whole page. It asks `POST /api/math` what the browser can't
   work out
+- `serverThrough(post)`: our server for a desktop app, whose Rust side sends the question
+- `src/shown.ts`: whether readers see Formula in Cursive and Polemic, in every build
 - `src/words.tsx`: every answer, problem and step in words
 
 Import `@scholarkit/formula-sheet/formula.css` in the app's CSS, after KaTeX's. It uses the app's own

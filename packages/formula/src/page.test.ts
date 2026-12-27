@@ -1,8 +1,8 @@
+import { lookOf, type Outline } from "@scholarkit/plots";
 import { expect, it } from "vitest";
-import { lookOf, sheetIn } from "./draw";
+import { sheetIn } from "./kept";
 import { checkBlock, mathBlock, newSheet, plotBlock, textBlock } from "./model";
 import { toPageSvg } from "./page";
-import type { Outline } from "./plot";
 import type { Results } from "./run";
 
 const box: Outline = {

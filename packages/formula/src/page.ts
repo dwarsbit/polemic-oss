@@ -1,12 +1,22 @@
 // A whole sheet as one picture, for a page in Cursive or Binder: its text, its formulas with their
 // answers and its plots. Formulas come in as outlines, so the picture needs no fonts for them.
 
-import { escaped, placed, svgMarks, svgStart, type Look } from "./draw";
+import {
+  escaped,
+  placed,
+  svgMarks,
+  svgStart,
+  wideOf,
+  withLegend,
+  type Look,
+  type Outline,
+  type Setter,
+} from "@scholarkit/plots";
+import { keptOf } from "./kept";
 import { answerTex } from "./latex";
 import type { Sheet } from "./model";
-import { picture, withLegend, type Outline, type Setter } from "./plot";
+import { namesIn, picture } from "./plot";
 import type { Results } from "./run";
-import { wideOf } from "./times";
 
 const WIDTH = 720;
 const EDGE = 16;
@@ -104,12 +114,8 @@ export function toPageSvg(
         y += 9;
       }
     else if (result?.kind === "plot") {
-      const own = withLegend(
-        picture(block, result.curves, result.marks, PLOT),
-        block,
-        result.curves,
-        set,
-      );
+      const bare = picture(block, result, PLOT);
+      const own = withLegend(bare, namesIn(bare, block, result), set);
       out.push(
         `<g transform="translate(${EDGE} ${round(y)})">${svgMarks(own, look, `area-${block.id}`)}</g>`,
       );
@@ -118,5 +124,5 @@ export function toPageSvg(
     if (y > before) y += GAP;
   }
   const height = Math.ceil(y - (out.length ? GAP : 0) + EDGE);
-  return `${svgStart(WIDTH, height, sheet)}\n${out.join("\n")}\n</svg>`;
+  return `${svgStart(WIDTH, height, keptOf(sheet))}\n${out.join("\n")}\n</svg>`;
 }

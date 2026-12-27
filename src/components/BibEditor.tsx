@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { isolateHistory } from "@codemirror/commands";
 import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, basicSetup } from "codemirror";
 import { keymap } from "@codemirror/view";
+import { useDrawnCitationFlags } from "@/hooks/useDrawnCitationFlags";
 import { bibSyntax } from "@/lib/bib-syntax";
+import { citationFlagField } from "@/lib/citation-marks";
 import { setApplyEditsHandler } from "@/lib/editor-edits";
 import { editorHighlightExtension } from "@/lib/editor-themes";
 import { useEditorStore } from "@/store/editor";
@@ -54,6 +57,7 @@ export function BibEditor({ visible = true }: { visible?: boolean }) {
             Boolean(useProjectStore.getState().project?.readOnly),
           ),
           bibSyntax,
+          citationFlagField,
           highlightCompartment.of(
             editorHighlightExtension(
               useSettingsStore.getState().syntaxTheme,
@@ -92,13 +96,14 @@ export function BibEditor({ visible = true }: { visible?: boolean }) {
 
     // Serve edit requests (the References side) as one undoable
     // transaction.
-    setApplyEditsHandler((edits) => {
+    setApplyEditsHandler((edits, _userEvent, options) => {
       if (edits.length === 0) return false;
       const length = view.state.doc.length;
       if (edits.some((edit) => edit.from > edit.to || edit.to > length)) return false;
       view.dispatch({
         changes: [...edits].sort((a, b) => a.from - b.from),
         userEvent: "input.editEntry",
+        ...(options?.isolate ? { annotations: isolateHistory.of("full") } : {}),
       });
       return true;
     });
@@ -131,6 +136,9 @@ export function BibEditor({ visible = true }: { visible?: boolean }) {
       });
     }
   }, [docVersion]);
+
+  const activeFile = useProjectStore((s) => s.activeFile);
+  useDrawnCitationFlags(viewRef, activeFile, docVersion);
 
   // Re-measure when shown again after being hidden.
   useEffect(() => {

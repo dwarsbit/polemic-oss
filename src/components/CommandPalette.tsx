@@ -33,6 +33,7 @@ import {
   UserRound,
   WandSparkles,
   Zap,
+  ChartColumn,
   Workflow,
 } from "lucide-react";
 import { exportPdfAs } from "@/lib/pdf-export";
@@ -51,7 +52,8 @@ import {
   revealBuildFolder,
   type FileEntry,
 } from "@/lib/tauri";
-import { newDiagram } from "@/store/diagrams";
+import { hasChart } from "@/lib/chart";
+import { newChart, newDiagram } from "@/store/diagrams";
 import { useDialogsStore } from "@/store/dialogs";
 import { usePreviewStore } from "@/store/preview";
 import { useProjectStore } from "@/store/project";
@@ -309,7 +311,7 @@ export function CommandPalette() {
       },
       {
         id: "csv-import",
-        title: t("Table or plot from CSV…"),
+        title: hasChart ? t("Table from a CSV file…") : t("Table or plot from CSV…"),
         icon: TableProperties,
         keywords: t("csv data import spreadsheet pgfplots plot chart booktabs"),
         run: () => useDialogsStore.getState().setCsvImport({ path: null }),
@@ -337,6 +339,17 @@ export function CommandPalette() {
         keywords: t("draw flowchart boxes arrows figure"),
         run: () => newDiagram(),
       },
+      ...(hasChart
+        ? [
+            {
+              id: "insert-chart",
+              title: t("Insert chart…"),
+              icon: ChartColumn,
+              keywords: t("plot graph bars box histogram scatter data csv excel"),
+              run: () => newChart(),
+            },
+          ]
+        : []),
       {
         id: "insert-citation",
         title: t("Insert citation…"),
@@ -389,9 +402,11 @@ export function CommandPalette() {
       },
       {
         id: "check-citations",
-        title: t("Check citations"),
+        title: t("Check citations and references"),
         icon: BookOpenCheck,
-        keywords: t("citation check sources binder quotes paraphrase"),
+        keywords: t(
+          "citation check sources binder quotes paraphrase retracted doi preprint",
+        ),
         run: () => runPanelCommand("show-citation-check"),
       },
       ...TIKZ_SNIPPETS.map((snippet) => ({

@@ -6,14 +6,18 @@ import { escapeLatex } from "@/lib/table-grid";
  * Diagrams in a LaTeX project are two files side by side: the drawing,
  * `figures/study-design.figure.svg`, and the PDF `\includegraphics`
  * embeds, `figures/study-design.pdf`, made again at every save. A plot
- * made with Formula, `figures/cooling.formula.svg`, does the same.
+ * made with Formula, `figures/cooling.formula.svg`, does the same, and
+ * so does a chart, `figures/mass.chart.svg`.
  */
 
 /** The end of a plot's name. */
 export const PLOT = ".formula.svg";
-const DRAWN = /\.(?:figure|formula)\.svg$/i;
+/** The end of a chart's name. */
+export const CHART = ".chart.svg";
+const DRAWN = /\.(?:figure|formula|chart)\.svg$/i;
 
 export const isPlotPath = (path: string): boolean => /\.formula\.svg$/i.test(path);
+export const isChartPath = (path: string): boolean => /\.chart\.svg$/i.test(path);
 const isDrawingPath = (path: string): boolean => DRAWN.test(path);
 
 /** The PDF beside a diagram. */
@@ -24,7 +28,8 @@ export const diagramPdf = (path: string): string => path.replace(DRAWN, ".pdf");
  * extension, or behind an asset; null when there is none.
  */
 export function diagramOf(ref: string, files: Iterable<string>): string | null {
-  const pdf = ref.trim().replace(/(?:\.(?:figure|formula)\.svg|\.pdf)$/i, "") + ".pdf";
+  const pdf =
+    ref.trim().replace(/(?:\.(?:figure|formula|chart)\.svg|\.pdf)$/i, "") + ".pdf";
   for (const file of files)
     if (isDrawingPath(file) && diagramPdf(file) === pdf) return file;
   return null;
@@ -52,7 +57,7 @@ export function freeDiagramPath(
       .replace(/^-+|-+$/g, "") || "diagram";
   for (let n = 1; ; n++) {
     const stem = `figures/${n === 1 ? slug : `${slug}-${n}`}`;
-    if (![ENDING, PLOT, ".pdf"].some((one) => taken.has(`${stem}${one}`)))
+    if (![ENDING, PLOT, CHART, ".pdf"].some((one) => taken.has(`${stem}${one}`)))
       return `${stem}${ending}`;
   }
 }
@@ -70,3 +75,11 @@ export function diagramFigure(path: string, name: string, width: number): string
     escapeLatex(name.trim() || diagramName(path)),
   );
 }
+
+/** The figure of a chart that goes in as code. */
+export const codeFigure = (code: string, path: string, name: string): string =>
+  wrapIncludeFigure(
+    code.trim().replaceAll("\n", "\n  "),
+    diagramPdf(path),
+    escapeLatex(name),
+  );

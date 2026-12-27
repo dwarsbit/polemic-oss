@@ -19,6 +19,10 @@ COPY packages/i18n/package.json packages/i18n/
 COPY packages/diagrams/package.json packages/diagrams/
 COPY packages/formula/package.json packages/formula/
 COPY packages/formula-sheet/package.json packages/formula-sheet/
+COPY packages/plots/package.json packages/plots/
+COPY packages/chart/package.json packages/chart/
+COPY packages/chart-editor/package.json packages/chart-editor/
+COPY packages/symbols/package.json packages/symbols/
 COPY packages/words/package.json packages/words/
 COPY packages/updates/package.json packages/updates/
 COPY packages/account-menu/package.json packages/account-menu/
@@ -37,6 +41,10 @@ COPY packages/i18n packages/i18n
 COPY packages/diagrams packages/diagrams
 COPY packages/formula packages/formula
 COPY packages/formula-sheet packages/formula-sheet
+COPY packages/plots packages/plots
+COPY packages/chart packages/chart
+COPY packages/chart-editor packages/chart-editor
+COPY packages/symbols packages/symbols
 COPY packages/words packages/words
 COPY packages/updates packages/updates
 COPY packages/account-menu packages/account-menu

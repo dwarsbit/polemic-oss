@@ -21,11 +21,7 @@ import type { DecorationSet } from "@codemirror/view";
 import { latexAutocompletion } from "@/lib/completion";
 import { lineAnchor } from "@/lib/comment-anchor";
 import { commentGutter, refreshComments } from "@/lib/comment-gutter";
-import {
-  citationFlagField,
-  setCitationFlags,
-  useCitationFlags,
-} from "@/lib/citation-marks";
+import { citationFlagField } from "@/lib/citation-marks";
 import {
   setChangeAuthors,
   setSuggestListener,
@@ -70,7 +66,8 @@ import { lineStatus } from "@/lib/git-line-status";
 import { lineOps } from "@/lib/line-ops";
 import { tabIndent } from "@/lib/tab-indent";
 import { mathPairing } from "@/lib/math-pairing";
-import { freshLineInsert, setInsertHandler } from "@/lib/editor-insert";
+import { freshLineInsert, paragraphEnd, setInsertHandler } from "@/lib/editor-insert";
+import { apart } from "@scholarkit/symbols";
 import {
   ensurePackages,
   insertPackages,
@@ -149,6 +146,7 @@ import { useEditorStore } from "@/store/editor";
 import { usePreviewStore } from "@/store/preview";
 import { useCommentsStore } from "@/store/comments";
 import { setEditorCommandHandler } from "@/lib/editor-commands";
+import { useDrawnCitationFlags } from "@/hooks/useDrawnCitationFlags";
 import { useProjectStore } from "@/store/project";
 import { useSuggestStore } from "@/store/suggest";
 import { suggestionAuthor, useCloudCompile } from "@/store/settings";
@@ -973,14 +971,32 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
       if (command === "toggle-comment") return toggleComment(view);
       return startCompletion(view);
     });
-    setInsertHandler((text, cursorOffset) => {
+    setInsertHandler((text, cursorOffset, opts) => {
       const range = view.state.selection.main;
       const doc = view.state.doc;
+      if (opts?.below) {
+        const at = paragraphEnd(doc.toString(), range.to);
+        const insert = `\n\n${text}`;
+        view.dispatch({
+          changes: { from: at, insert },
+          selection: { anchor: at + insert.length },
+          scrollIntoView: true,
+          userEvent: "input.paste",
+        });
+        view.focus();
+        return;
+      }
       const before = doc.sliceString(doc.lineAt(range.from).from, range.from);
       const after = doc.sliceString(range.to, doc.lineAt(range.to).to);
-      const insert = freshLineInsert(text, before, after);
+      const insert = opts?.asMath
+        ? apart(text, after)
+        : freshLineInsert(text, before, after);
+      // A symbol's caret goes past the space after it too.
+      const caret = cursorOffset ?? text.length;
       const anchor =
-        range.from + insert.length - text.length + (cursorOffset ?? text.length);
+        range.from +
+        (opts?.asMath && caret === 0 ? 0 : insert.length - text.length) +
+        caret;
       view.dispatch({
         changes: { from: range.from, to: range.to, insert },
         selection: { anchor },
@@ -1010,11 +1026,10 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
     setEnsurePackagesHandler((packages) => {
       const doc = view.state.doc.toString();
       if (!hasDocumentclass(doc)) {
-        void ensureInMainFile({ packages });
-        return;
+        return ensureInMainFile({ packages });
       }
       const next = insertPackages(doc, packages);
-      if (next === doc) return;
+      if (next === doc) return null;
       // Only the changed span: replacing the whole document would send
       // the cursor to the start, and the insert that follows with it.
       let start = 0;
@@ -1036,6 +1051,7 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
         // Not a user edit: Suggest leaves it alone, without a note.
         userEvent: "input.packages",
       });
+      return useProjectStore.getState().activeFile;
     });
     // Serve the toolbar and B/I/U shortcuts: toggle the wrapper
     // around the selection, caret inside when nothing is selected.
@@ -1393,16 +1409,7 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
       reportPresence(useProjectStore.getState().activeFile, null);
   }, [docVersion]);
 
-  // The citation check's marks, for the open file: set again when the
-  // file's text is loaded anew, after which the editor carries them along.
-  const citationFlags = useCitationFlags((s) =>
-    activeFile === null ? undefined : s.flags[activeFile],
-  );
-  useEffect(() => {
-    const view = viewRef.current;
-    if (!view || view.state.field(citationFlagField, false) === undefined) return;
-    view.dispatch({ effects: setCitationFlags.of(citationFlags ?? []) });
-  }, [citationFlags, docVersion]);
+  useDrawnCitationFlags(viewRef, activeFile, docVersion);
 
   // Git change bars: the HEAD version comes through react-query (so
   // git actions can invalidate it); the diff against the live content

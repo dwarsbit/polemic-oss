@@ -107,6 +107,34 @@ describe("planFix rules", () => {
     ]);
   });
 
+  it("suggests a symbol of the longer list, but a common command first", () => {
+    const fix = (typed: string, doc = DOC) =>
+      planFix(
+        issue({
+          line: 6,
+          message: "Undefined control sequence.",
+          detail: [`l.6 ${typed}`],
+        }),
+        ctx(doc.replace("\\frrac", typed)),
+      );
+    expect(fix("\\sqsubsteq")!.title).toContain("\\sqsubseteq");
+    expect(fix("\\lable")!.title).toContain("\\label");
+  });
+
+  it("loads the package of a symbol that LaTeX doesn't have", () => {
+    const doc = DOC.replace("\\frrac", "\\llbracket");
+    const result = planFix(
+      issue({
+        line: 6,
+        message: "Undefined control sequence.",
+        detail: ["l.6 \\llbracket"],
+      }),
+      ctx(doc),
+    );
+    expect(result!.title).toBe("Load stmaryrd for \\llbracket");
+    expect(apply(doc, result!.edits)).toContain("\n\\usepackage{stmaryrd}\n");
+  });
+
   it("declines an undefined command that is not a typo", () => {
     const result = planFix(
       issue({

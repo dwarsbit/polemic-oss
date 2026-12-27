@@ -29,6 +29,7 @@ import { BibFileEditor } from "@/components/BibFileEditor";
 import { LeftRail } from "@/components/LeftRail";
 import { PreviewPane } from "@/components/PreviewPane";
 import { PropertiesPanel } from "@/components/PropertiesPanel";
+import { ReferenceAlert, ReferencesProvider } from "@/components/References";
 import { RightRail } from "@/components/RightRail";
 import { SearchPanel } from "@/components/SearchPanel";
 import { Sidebar } from "@/components/Sidebar";
@@ -174,7 +175,12 @@ export function EditorView() {
     ...(assistantLayout === "docked"
       ? [{ id: "assistant" as const, label: t("Assistant"), icon: Sparkles }]
       : []),
-    { id: "citations" as const, label: t("Check citations"), icon: BookOpenCheck },
+    {
+      id: "citations" as const,
+      label: t("Check"),
+      icon: BookOpenCheck,
+      badge: <ReferenceAlert />,
+    },
     { id: "properties" as const, label: t("Properties"), icon: Info },
   ];
 
@@ -366,152 +372,157 @@ export function EditorView() {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex min-h-0 flex-1">
-        <LeftRail
-          navigatorTab={navigatorTab}
-          navigatorOpen={navigatorOpen}
-          onSelectNavigatorTab={selectNavigatorTab}
-          issuesTool={issuesTool}
-          issuesOpen={issuesOpen}
-          onSelectIssuesTool={selectIssuesTool}
-        />
-        <div className="flex min-w-0 flex-1 flex-col p-2">
-          <Group
-            orientation="vertical"
-            className="flex min-h-0 flex-1"
-            defaultLayout={pickLayout(panelLayout, ROW_PANEL_IDS)}
-            onLayoutChanged={(layout) => persistPanelLayout(layout)}
-          >
-            <Panel id="columns" defaultSize="80%" minSize="25%">
-              <Group
-                orientation="horizontal"
-                className="flex h-full"
-                defaultLayout={pickLayout(panelLayout, COLUMN_PANEL_IDS)}
-                onLayoutChanged={(layout) => persistPanelLayout(layout)}
-              >
-                <Panel
-                  id="navigator"
-                  defaultSize="17%"
-                  minSize="176px"
-                  collapsible
-                  collapsedSize="0px"
-                  panelRef={navigatorRef}
-                  onResize={(size) => setNavigatorOpen(size.inPixels > 60)}
+    <ReferencesProvider>
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="flex min-h-0 flex-1">
+          <LeftRail
+            navigatorTab={navigatorTab}
+            navigatorOpen={navigatorOpen}
+            onSelectNavigatorTab={selectNavigatorTab}
+            issuesTool={issuesTool}
+            issuesOpen={issuesOpen}
+            onSelectIssuesTool={selectIssuesTool}
+          />
+          <div className="flex min-w-0 flex-1 flex-col p-2">
+            <Group
+              orientation="vertical"
+              className="flex min-h-0 flex-1"
+              defaultLayout={pickLayout(panelLayout, ROW_PANEL_IDS)}
+              onLayoutChanged={(layout) => persistPanelLayout(layout)}
+            >
+              <Panel id="columns" defaultSize="80%" minSize="25%">
+                <Group
+                  orientation="horizontal"
+                  className="flex h-full"
+                  defaultLayout={pickLayout(panelLayout, COLUMN_PANEL_IDS)}
+                  onLayoutChanged={(layout) => persistPanelLayout(layout)}
                 >
-                  <div className={cn(CARD, "flex")}>
-                    <Sidebar activeTab={navigatorTab} />
-                  </div>
-                </Panel>
-                {navigatorOpen && <Separator className={HANDLE_X} />}
-                <Panel id="editor" defaultSize="42%" minSize="25%">
-                  <div
-                    // The editors read the project's read-only state when they mount.
-                    key={projectPath ?? ""}
-                    className="relative flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm"
+                  <Panel
+                    id="navigator"
+                    defaultSize="17%"
+                    minSize="176px"
+                    collapsible
+                    collapsedSize="0px"
+                    panelRef={navigatorRef}
+                    onResize={(size) => setNavigatorOpen(size.inPixels > 60)}
                   >
-                    {readOnly && (
-                      <p className="border-b bg-muted px-3 py-1.5 text-xs text-muted-foreground">
-                        {readOnly}
-                      </p>
-                    )}
-                    <TabsBar />
-                    <IncludeBreadcrumbs />
-                    {!activeFileIsBib && !texVisual && !readOnly && <EditorToolbar />}
-                    <div className="min-h-0 flex-1">
-                      {activeFileIsBib ? (
-                        <BibFileEditor />
-                      ) : (
-                        <div className="flex h-full flex-col">
-                          {/* The CodeMirror view stays mounted across the
+                    <div className={cn(CARD, "flex")}>
+                      <Sidebar activeTab={navigatorTab} />
+                    </div>
+                  </Panel>
+                  {navigatorOpen && <Separator className={HANDLE_X} />}
+                  <Panel id="editor" defaultSize="42%" minSize="25%">
+                    <div
+                      // The editors read the project's read-only state when they mount.
+                      key={projectPath ?? ""}
+                      className="relative flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm"
+                    >
+                      {readOnly && (
+                        <p className="border-b bg-muted px-3 py-1.5 text-xs text-muted-foreground">
+                          {readOnly}
+                        </p>
+                      )}
+                      <TabsBar />
+                      <IncludeBreadcrumbs />
+                      {!activeFileIsBib && !texVisual && !readOnly && <EditorToolbar />}
+                      <div className="min-h-0 flex-1">
+                        {activeFileIsBib ? (
+                          <BibFileEditor />
+                        ) : (
+                          <div className="flex h-full flex-col">
+                            {/* The CodeMirror view stays mounted across the
                               Visual/Code toggle so undo history survives. */}
-                          <div className={cn("min-h-0 flex-1", texVisual && "hidden")}>
-                            <LatexEditor visible={!texVisual} />
+                            <div
+                              className={cn("min-h-0 flex-1", texVisual && "hidden")}
+                            >
+                              <LatexEditor visible={!texVisual} />
+                            </div>
+                            {texVisual && <VisualTexEditor />}
                           </div>
-                          {texVisual && <VisualTexEditor />}
+                        )}
+                      </div>
+                      <DraftBanner />
+                      <AssistantFloatingLayer />
+                    </div>
+                  </Panel>
+                  {previewVisible && (
+                    <>
+                      <Separator className={HANDLE_X} />
+                      <Panel id="preview" defaultSize="28%" minSize="15%">
+                        <div className={CARD}>
+                          <PreviewPane />
+                        </div>
+                      </Panel>
+                    </>
+                  )}
+                  {propertiesOpen && <Separator className={HANDLE_X} />}
+                  <Panel
+                    id="properties"
+                    defaultSize="13%"
+                    minSize="200px"
+                    collapsible
+                    collapsedSize="0px"
+                    panelRef={propertiesRef}
+                    onResize={(size) => setPropertiesOpen(size.inPixels > 60)}
+                  >
+                    <div className={cn(CARD, "flex")}>
+                      {propertiesOpen && (
+                        <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
+                          {shownRightTab === "online-snapshots" && onlineSnapshots ? (
+                            <OnlineSnapshotsPanel label={onlineSnapshots} />
+                          ) : shownRightTab === "comments" ? (
+                            <CommentsPanel />
+                          ) : shownRightTab === "suggestions" ? (
+                            <SuggestionsPanel />
+                          ) : shownRightTab === "assistant" ? (
+                            <AssistantDock />
+                          ) : shownRightTab === "citations" ? (
+                            <CitationCheckDock />
+                          ) : shownRightTab === "properties" ? (
+                            <PropertiesPanel />
+                          ) : shownRightTab === "history" &&
+                            versionControl === "git" ? (
+                            <HistoryPanel />
+                          ) : versionControl === "git" ? (
+                            <GitPanel />
+                          ) : (
+                            <SnapshotsPanel />
+                          )}
                         </div>
                       )}
                     </div>
-                    <DraftBanner />
-                    <AssistantFloatingLayer />
-                  </div>
-                </Panel>
-                {previewVisible && (
-                  <>
-                    <Separator className={HANDLE_X} />
-                    <Panel id="preview" defaultSize="28%" minSize="15%">
-                      <div className={CARD}>
-                        <PreviewPane />
-                      </div>
-                    </Panel>
-                  </>
+                  </Panel>
+                </Group>
+              </Panel>
+              {issuesOpen && <Separator className={HANDLE_Y} />}
+              <Panel
+                id="issues"
+                defaultSize="20%"
+                minSize="96px"
+                collapsible
+                collapsedSize="0px"
+                panelRef={issuesRef}
+                onResize={(size) => setIssuesOpen(size.inPixels > 40)}
+              >
+                {issuesTool === "search" ? (
+                  <SearchPanel onToggle={toggleIssues} />
+                ) : (
+                  <IssuesPanel tool={issuesTool} onToggle={toggleIssues} />
                 )}
-                {propertiesOpen && <Separator className={HANDLE_X} />}
-                <Panel
-                  id="properties"
-                  defaultSize="13%"
-                  minSize="200px"
-                  collapsible
-                  collapsedSize="0px"
-                  panelRef={propertiesRef}
-                  onResize={(size) => setPropertiesOpen(size.inPixels > 60)}
-                >
-                  <div className={cn(CARD, "flex")}>
-                    {propertiesOpen && (
-                      <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
-                        {shownRightTab === "online-snapshots" && onlineSnapshots ? (
-                          <OnlineSnapshotsPanel label={onlineSnapshots} />
-                        ) : shownRightTab === "comments" ? (
-                          <CommentsPanel />
-                        ) : shownRightTab === "suggestions" ? (
-                          <SuggestionsPanel />
-                        ) : shownRightTab === "assistant" ? (
-                          <AssistantDock />
-                        ) : shownRightTab === "citations" ? (
-                          <CitationCheckDock />
-                        ) : shownRightTab === "properties" ? (
-                          <PropertiesPanel />
-                        ) : shownRightTab === "history" && versionControl === "git" ? (
-                          <HistoryPanel />
-                        ) : versionControl === "git" ? (
-                          <GitPanel />
-                        ) : (
-                          <SnapshotsPanel />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </Panel>
-              </Group>
-            </Panel>
-            {issuesOpen && <Separator className={HANDLE_Y} />}
-            <Panel
-              id="issues"
-              defaultSize="20%"
-              minSize="96px"
-              collapsible
-              collapsedSize="0px"
-              panelRef={issuesRef}
-              onResize={(size) => setIssuesOpen(size.inPixels > 40)}
-            >
-              {issuesTool === "search" ? (
-                <SearchPanel onToggle={toggleIssues} />
-              ) : (
-                <IssuesPanel tool={issuesTool} onToggle={toggleIssues} />
-              )}
-            </Panel>
-          </Group>
+              </Panel>
+            </Group>
+          </div>
+          <RightRail
+            tabs={rightTabs}
+            activeTab={shownRightTab}
+            panelOpen={propertiesOpen}
+            onSelect={selectRightTab}
+          />
         </div>
-        <RightRail
-          tabs={rightTabs}
-          activeTab={shownRightTab}
-          panelOpen={propertiesOpen}
-          onSelect={selectRightTab}
-        />
+        <StatusBar />
+        <CommentDialog target={commentTarget} onClose={() => setCommentTarget(null)} />
+        <AssistantMenuLayer />
       </div>
-      <StatusBar />
-      <CommentDialog target={commentTarget} onClose={() => setCommentTarget(null)} />
-      <AssistantMenuLayer />
-    </div>
+    </ReferencesProvider>
   );
 }

@@ -58,11 +58,20 @@ async function lookup(args: Record<string, unknown>): Promise<LookupAnswer> {
   return { status: response.status, body };
 }
 
-/** Citations to check against Binder, with the status and body as the desktop command answers them. */
-async function citationCheck(args: Record<string, unknown>): Promise<LookupAnswer> {
+/** What a lookup may be asked with a body, as the desktop command allows it. */
+const LOOKUP_POSTS = [
+  "/api/lookup/binders/citations/check",
+  "/api/lookup/notices",
+  "/api/lookup/references",
+];
+
+/** A lookup with a body, with the status and body as the desktop command answers them. */
+async function lookupPost(args: Record<string, unknown>): Promise<LookupAnswer> {
+  const path = String(args.path ?? "");
+  if (!LOOKUP_POSTS.includes(path)) throw new Error("Only lookups go through here.");
   let response: Response;
   try {
-    response = await fetch("/api/lookup/binders/citations/check", {
+    response = await fetch(path, {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
@@ -174,7 +183,7 @@ export const accountCommands = {
   account_status: status,
   account_usage: usage,
   account_lookup: lookup,
-  account_citation_check: citationCheck,
+  account_lookup_post: lookupPost,
   account_memory: memory,
   account_feedback: feedback,
   account_support: support,

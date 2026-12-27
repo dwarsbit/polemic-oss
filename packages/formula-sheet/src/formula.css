@@ -5,21 +5,22 @@
 :root {
   --fs-good: oklch(50% 0.13 158);
   --fs-bad: oklch(54% 0.19 25);
+  /* The curves of a plot: as lookOf in @scholarkit/plots, which says how they were picked. */
   --fs-1: var(--tint);
-  --fs-2: #b64466;
-  --fs-3: #2c7899;
-  --fs-4: #a97a16;
-  --fs-5: #6c5bb3;
-  --fs-6: #4e6b2a;
+  --fs-2: #2454a5;
+  --fs-3: #c58d04;
+  --fs-4: #6397ee;
+  --fs-5: #bc6ea3;
+  --fs-6: #7c271c;
 }
 .dark {
   --fs-good: oklch(78% 0.14 160);
   --fs-bad: oklch(74% 0.15 25);
-  --fs-2: #ed98ab;
-  --fs-3: #75bfe3;
-  --fs-4: #e2b65c;
-  --fs-5: #b3a9f3;
-  --fs-6: #9dbe6e;
+  --fs-2: #3d73b6;
+  --fs-3: #f2cd64;
+  --fs-4: #9bbbdd;
+  --fs-5: #a26f82;
+  --fs-6: #b84f40;
 }
 
 /* ---------- Controls ---------- */
@@ -569,6 +570,13 @@
   stroke: var(--muted-foreground);
   opacity: 0.55;
 }
+.fs-shade {
+  fill-opacity: 0.16;
+  fill-rule: evenodd;
+}
+.dark .fs-shade {
+  fill-opacity: 0.24;
+}
 .fs-curve {
   fill: none;
   stroke-linecap: round;
@@ -578,6 +586,16 @@
 .fs-curve[data-dashed] {
   stroke-dasharray: 5 4;
   stroke-width: 1.5;
+}
+.fs-dot {
+  fill: var(--fs-own);
+  stroke: var(--background);
+  stroke-width: 1.5;
+}
+.fs-dot[data-open] {
+  fill: var(--background);
+  stroke: var(--fs-own);
+  stroke-width: 2.25;
 }
 .fs-guide {
   fill: none;
@@ -640,11 +658,18 @@
   min-width: 0;
 }
 .fs-legend i,
+.fs-line-sign,
 .fs-plot-curve > i {
   flex: none;
   width: 14px;
   height: 3px;
   border-radius: 2px;
+}
+.fs-line-sign[data-dot] {
+  width: 8px;
+  height: 8px;
+  margin: 0 3px;
+  border-radius: 50%;
 }
 .fs-slider {
   display: grid;
@@ -703,6 +728,7 @@
   outline: 2px solid var(--ring);
 }
 .fs-slider-value,
+.fs-ends input,
 .fs-axis-fields input {
   min-width: 0;
   height: 26px;
@@ -717,6 +743,7 @@
   background: var(--muted);
 }
 .fs-slider-value:focus,
+.fs-ends input:focus,
 .fs-axis-fields input:focus {
   border-color: var(--ring);
 }
@@ -729,6 +756,124 @@
   padding: 10px 6px 4px 8px;
   border-top: 1px solid var(--border);
 }
+.fs-points {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 18px;
+  width: 100%;
+  font-size: 13px;
+}
+.fs-points header {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+}
+.fs-points header b {
+  flex: 1;
+  font-weight: 500;
+}
+.fs-points header span,
+.fs-fit {
+  color: var(--muted-foreground);
+}
+.fs-cells {
+  align-self: start;
+  max-height: 308px;
+  margin-left: 24px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  overflow-y: auto;
+}
+.fs-cells table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.fs-cells th,
+.fs-cells td {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+.fs-cells :is(th, td) + :is(th, td) {
+  border-left: 1px solid var(--border);
+}
+.fs-cells tr:last-child td {
+  border-bottom: 0;
+}
+.fs-cells th {
+  position: sticky;
+  top: 0;
+  background: var(--muted);
+}
+.fs-cells input {
+  display: block;
+  width: 72px;
+  height: 27px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+}
+.fs-cells th input {
+  font-family: KaTeX_Math, "Times New Roman", serif;
+  font-size: 16px;
+  font-style: italic;
+  font-weight: 400;
+  text-align: center;
+}
+.fs-cells input:focus {
+  box-shadow: inset 0 0 0 2px var(--tint);
+}
+.fs-cells input[aria-invalid] {
+  color: var(--fs-bad);
+}
+.fs-fit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.fs-fit > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fs-fit > .fs-tex {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  color: var(--foreground);
+  font-size: 15px;
+}
+.fs-fit .fs-ends {
+  padding: 0;
+}
+.fs-fit .fs-ends legend {
+  float: left;
+  margin-right: 10px;
+}
+.fs-plot-adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.fs-fit > .fs-problem {
+  margin: 0;
+}
+.fs-fit > .fs-host,
+.fs-fit > .fs-field {
+  width: 100%;
+}
+.fs-plot-item {
+  width: 100%;
+  min-width: 0;
+}
 .fs-plot-curve {
   display: flex;
   align-items: center;
@@ -740,17 +885,38 @@
   flex: 1;
   min-width: 0;
 }
+.fs-fit .fs-field,
 .fs-plot-curve .fs-field {
   padding: 1px 9px;
   border: 1px solid var(--border);
   border-radius: 7px;
   font-size: 16px;
 }
+.fs-fit .fs-field:focus-within,
 .fs-plot-curve .fs-field:focus-within {
   border-color: var(--ring);
 }
 .fs-plot-curve .fs-problem {
   margin: 4px 0;
+}
+.fs-ends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 0 4px 24px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.fs-ends output {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.fs-plot-curve .fs-button[aria-pressed="true"],
+.fs-plot-curve .fs-button[aria-pressed="true"]:hover:not(:disabled) {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--foreground);
 }
 .fs-axis-fields {
   display: flex;
@@ -762,16 +928,19 @@
 }
 .fs-axis-fields legend {
   float: left;
-  width: 52px;
+  min-width: 68px;
+  margin-right: 6px;
   font-weight: 500;
 }
-.fs-axis-fields label {
+.fs-axis-fields label,
+.fs-ends label {
   display: flex;
   align-items: center;
   gap: 7px;
   color: var(--muted-foreground);
 }
-.fs-axis-fields input {
+.fs-axis-fields input,
+.fs-ends input {
   width: 72px;
   border-color: var(--border);
   color: var(--foreground);
@@ -779,7 +948,8 @@
 .fs-axis-fields .is-wide input {
   width: 130px;
 }
-.fs-axis-fields input::placeholder {
+.fs-axis-fields input::placeholder,
+.fs-ends input::placeholder {
   color: var(--muted-foreground);
   opacity: 0.65;
 }
@@ -984,6 +1154,15 @@
 
 /* ---------- Narrow ---------- */
 @container (max-width: 560px) {
+  .fs-points {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fs-cells {
+    justify-self: start;
+  }
+  .fs-fit {
+    margin-left: 24px;
+  }
   .fs-steps li {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;

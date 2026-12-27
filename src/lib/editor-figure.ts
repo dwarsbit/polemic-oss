@@ -92,6 +92,28 @@ const USEPACKAGE_RE = /\\(?:usepackage|RequirePackage)(?:\[[^\]]*\])?\{([^}]*)\}
 export const DOCUMENTCLASS_LINE_RE =
   /^[^%\n]*\\documentclass\s*(?:\[[^\]]*\])?\s*\{[^}]*\}[^\n]*\n/m;
 
+/** Packages and classes that bring another package's commands themselves.
+ *  Loading that one too stops the compile: a command is defined twice. */
+const BRINGS_AMSSYMB = [
+  "newtxmath",
+  "newpxmath",
+  "newtx",
+  "newpx",
+  "txfonts",
+  "pxfonts",
+  "unicode-math",
+  "stix",
+  "stix2",
+  "mathabx",
+  "MnSymbol",
+  "fdsymbol",
+  "mathdesign",
+  "acmart",
+  "beamer",
+];
+
+const CLASS_RE = /\\documentclass\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/;
+
 /** Packages that are not \usepackage'd anywhere in the document. */
 export function missingPackages(doc: string, packages: string[]): string[] {
   const loaded = new Set<string>();
@@ -102,6 +124,9 @@ export function missingPackages(doc: string, packages: string[]): string[] {
       loaded.add(name.trim());
     }
   }
+  const documentclass = CLASS_RE.exec(doc)?.[1];
+  if (documentclass) loaded.add(documentclass.trim());
+  if (BRINGS_AMSSYMB.some((name) => loaded.has(name))) loaded.add("amssymb");
   return packages.filter((name) => !loaded.has(name));
 }
 
@@ -111,10 +136,22 @@ const PACKAGE_SETUP: Record<string, string> = {
   pgfplots: "\\pgfplotsset{compat=1.16}\n",
 };
 
+/** Options a package needs when the app adds it: wasysym's integrals stop a
+ *  document from compiling when amsmath comes after it. */
+const PACKAGE_OPTIONS: Record<string, string> = {
+  wasysym: "nointegrals",
+};
+
+/** The `\usepackage` command the app adds for a package. */
+export function usepackage(name: string): string {
+  const options = PACKAGE_OPTIONS[name];
+  return `\\usepackage${options === undefined ? "" : `[${options}]`}{${name}}`;
+}
+
 /** The `\usepackage` lines for the packages `doc` doesn't load yet. */
 export function packageLines(doc: string, packages: string[]): string {
   return missingPackages(doc, packages)
-    .map((name) => `\\usepackage{${name}}\n${PACKAGE_SETUP[name] ?? ""}`)
+    .map((name) => `${usepackage(name)}\n${PACKAGE_SETUP[name] ?? ""}`)
     .join("");
 }
 
@@ -133,7 +170,10 @@ export function insertPackages(doc: string, packages: string[]): string {
 // --- Editor-served handlers -----------------------------------------------
 
 type WrapFigureHandler = () => boolean;
-type EnsurePackagesHandler = (packages: string[]) => void;
+/** Gives the path of the file that got the lines, or null when none was missing. */
+type EnsurePackagesHandler = (
+  packages: string[],
+) => string | null | Promise<string | null>;
 
 let wrapHandler: WrapFigureHandler | null = null;
 let ensureHandler: EnsurePackagesHandler | null = null;
@@ -168,7 +208,10 @@ export function wrapFigure(): boolean {
   return changed;
 }
 
-/** Add missing \usepackage lines to the open document, or for a chapter to its main file. */
-export function ensurePackages(packages: string[]): void {
-  ensureHandler?.(packages);
+/**
+ * Add missing \usepackage lines to the open document, or for a chapter to its main file.
+ * Gives the path of the file that got them, or null when none was missing.
+ */
+export async function ensurePackages(packages: string[]): Promise<string | null> {
+  return (await ensureHandler?.(packages)) ?? null;
 }

@@ -7,6 +7,7 @@ export type Field = HTMLElement & {
   readOnly: boolean;
   placeholder: string;
   menuItems: unknown[];
+  inlineShortcuts: Record<string, unknown>;
   mathVirtualKeyboardPolicy: string;
   setValue: (latex: string, options?: { silenceNotifications?: boolean }) => void;
   insert: (

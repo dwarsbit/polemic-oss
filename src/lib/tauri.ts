@@ -869,7 +869,7 @@ export async function saveDiagram(
   return invoke<string>("save_diagram", { projectDir, path, svg, pdf });
 }
 
-/** Save a plot (`….formula.svg`) and the PDF beside it that LaTeX
+/** Save a plot (`….formula.svg`) or a chart (`….chart.svg`) and the PDF beside it that LaTeX
  *  embeds, both or neither; returns the PDF's path. */
 export const savePlot = (
   projectDir: string,
@@ -1293,9 +1293,26 @@ export function accountLookup(path: string): Promise<LookupAnswer> {
   return invoke<LookupAnswer>("account_lookup", { path });
 }
 
-/** POST citations to /api/lookup/binders/citations/check through the account's server, signed in. */
-export function accountCitationCheck(json: string): Promise<LookupAnswer> {
-  return invoke<LookupAnswer>("account_citation_check", { json });
+/** POST a question of Formula's to /api/math through the account's server, signed in. */
+export function accountMath(json: string): Promise<LookupAnswer> {
+  return invoke<LookupAnswer>("account_math", { json });
+}
+
+/**
+ * POST a question to the account's server, signed in: citations to check
+ * against Binder, or the notices, DOIs and published versions of references.
+ */
+export function accountLookupPost(
+  path:
+    | "/api/lookup/binders/citations/check"
+    | "/api/lookup/notices"
+    | "/api/lookup/references",
+  question: unknown,
+): Promise<LookupAnswer> {
+  return invoke<LookupAnswer>("account_lookup_post", {
+    path,
+    json: JSON.stringify(question),
+  });
 }
 
 /** A request of the assistant's memory through the account's server, signed in. */

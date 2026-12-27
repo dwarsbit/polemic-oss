@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  CHART,
+  codeFigure,
   diagramFigure,
   diagramOf,
   diagramPdf,
@@ -90,6 +92,36 @@ describe("diagramFigure", () => {
   it("keeps a wide diagram within the text", () => {
     expect(diagramFigure(path, "Study flow", 900)).toContain(
       "\\includegraphics[width=\\linewidth]{figures/study-flow}",
+    );
+  });
+});
+
+describe("a chart", () => {
+  it("lies beside its PDF as a diagram does", () => {
+    const path = freeDiagramPath("Body mass", ["figures/body-mass.pdf"], CHART);
+    expect(path).toBe("figures/body-mass-2.chart.svg");
+    expect(diagramOf("figures/body-mass-2", [path])).toBe(path);
+    expect(isPlotPath(path)).toBe(false);
+  });
+
+  it("goes in as code too, with a caption and a label", () => {
+    expect(
+      codeFigure(
+        "\\begin{tikzpicture}\n  a\n\\end{tikzpicture}",
+        "figures/mass.chart.svg",
+        "Mass & height",
+      ),
+    ).toBe(
+      [
+        "\\begin{figure}[htbp]",
+        "  \\centering",
+        "  \\begin{tikzpicture}",
+        "    a",
+        "  \\end{tikzpicture}",
+        "  \\caption{Mass \\& height}",
+        "  \\label{fig:mass}",
+        "\\end{figure}",
+      ].join("\n"),
     );
   });
 });

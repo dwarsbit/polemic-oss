@@ -590,6 +590,21 @@ export function newEntryDraft(
   };
 }
 
+/** How an entry's fields are set: what stands before a name, and how wide the names are. */
+function fieldLayout(source: string, entry: BibEntry) {
+  const plain = { indent: "  ", width: 0 };
+  const first = entry.fields[0];
+  if (!first) return plain;
+  const lead = /\n([ \t]*)$/.exec(source.slice(entry.keyTo, first.nameFrom));
+  if (!lead) return plain;
+  const widths = entry.fields.map(
+    (field) => /^[^=]*/.exec(source.slice(field.nameFrom, field.from))![0].length - 1,
+  );
+  // The equals signs stand below each other only where the names are padded.
+  const aligned = widths.length > 1 && widths.every((width) => width === widths[0]);
+  return { indent: lead[1], width: aligned ? widths[0] : 0 };
+}
+
 /**
  * Edits that turn the entry `originalKey` into the draft: value
  * replacements in place, removed fields deleted, new fields inserted
@@ -618,28 +633,51 @@ export function planEntryEdits(
     });
   }
   const byName = new Map(draft.fields.map((field) => [field.name, field.value]));
+  const before = source.slice(entry.keyTo, entry.bodyEnd).trimEnd();
+  const end = entry.keyTo + before.length;
   for (const field of entry.fields) {
     const next = byName.get(field.name);
     if (next === undefined) {
-      // Removed: drop the name, value, and trailing comma.
-      let to = field.to;
+      // Removed: drop the name, value, and trailing comma, and its line when it has one.
+      let to = Math.min(field.to, end);
       const comma = source.slice(to, entry.bodyEnd).match(/^\s*,/);
       if (comma !== null) to += comma[0].length;
-      edits.push({ from: field.nameFrom, to, insert: "" });
+      const lead = /\r?\n[ \t]*$/.exec(source.slice(entry.keyTo, field.nameFrom));
+      const alone = lead !== null && /^[ \t]*(?:\r?\n|$)/.test(source.slice(to));
+      edits.push({
+        from: alone ? field.nameFrom - lead[0].length : field.nameFrom,
+        to,
+        insert: "",
+      });
     } else if (next !== field.value) {
-      edits.push({ from: field.from, to: field.to, insert: `{${next}}` });
+      edits.push({
+        from: field.from,
+        to: Math.min(field.to, end),
+        insert: `{${next}}`,
+      });
     }
   }
-  const before = source.slice(entry.keyTo, entry.bodyEnd).trimEnd();
-  const needsComma = !before.endsWith(",");
-  for (const [name, value] of byName) {
-    if (entry.fields.some((field) => field.name === name)) continue;
-    if (value.trim().length === 0) continue;
+  // New fields follow the last one, set like the others.
+  const last = entry.fields.at(-1);
+  // Without its last field, the entry ends with the comma of the one before it.
+  const lastGoes = last !== undefined && !byName.has(last.name);
+  const needsComma = !before.endsWith(",") && !lastGoes;
+  const { indent, width } = fieldLayout(source, entry);
+  const added = [...byName].filter(
+    ([name, value]) =>
+      value.trim().length > 0 && !entry.fields.some((field) => field.name === name),
+  );
+  if (added.length > 0)
     edits.push({
-      from: entry.bodyEnd,
-      to: entry.bodyEnd,
-      insert: `${needsComma ? "," : ""}\n  ${name} = {${value.trim()}},`,
+      from: end,
+      to: end,
+      insert:
+        (needsComma ? "," : "") +
+        added
+          .map(
+            ([name, value]) => `\n${indent}${name.padEnd(width)} = {${value.trim()}},`,
+          )
+          .join(""),
     });
-  }
   return edits;
 }

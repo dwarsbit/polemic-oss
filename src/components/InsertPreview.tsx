@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import katex from "katex";
+import { hasChart } from "@/lib/chart";
 
 /**
  * What an entry of the Insert menu looks like in the PDF: a small piece
@@ -180,8 +181,15 @@ function paper(id: string, name: string): ReactNode {
           <Caption name="Table 1:" />
         </div>
       );
+    case "chart":
+      return (
+        <div className="flex flex-col gap-2.5">
+          <Plot />
+          <Caption name="Figure 1:" />
+        </div>
+      );
     case "csv":
-      return <Plot />;
+      return hasChart ? <Rows /> : <Plot />;
     case "math":
       return (
         <div>

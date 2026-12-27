@@ -105,45 +105,43 @@ function allPaths(entries: FileEntry[]): string[] {
   );
 }
 
-async function ensure(needs: PreambleNeeds): Promise<void> {
+/** The path of the file that got what was missing, or null when nothing was. */
+async function ensure(needs: PreambleNeeds): Promise<string | null> {
   const { mainFile, activeFile, files } = useProjectStore.getState();
-  if (mainFile === null || activeFile === null || mainFile === activeFile) return;
+  if (mainFile === null || activeFile === null || mainFile === activeFile) return null;
   const main = await currentText(mainFile);
-  if (main === null || findDocumentBegin(main) === -1) return;
+  if (main === null || findDocumentBegin(main) === -1) return null;
   const preamble = await readPreamble(main, mainFile, allPaths(files), currentText);
   // A file that is part of the preamble holds the lines itself.
   if (preamble.files.has(activeFile)) {
     const text = await currentText(activeFile);
     const lines = packageLines(preamble.source, needs.packages);
-    if (text === null || lines === "") return;
+    if (text === null || lines === "") return null;
     const insert = (text === "" || text.endsWith("\n") ? "" : "\n") + lines;
     const at = text.length;
-    await writeFileEdits(
+    const written = await writeFileEdits(
       activeFile,
       text,
       [{ from: at, to: at, insert }],
       "input.paste",
     );
-    return;
+    return written ? activeFile : null;
   }
   // Someone may have changed the file while the others were read.
   const now = await currentText(mainFile);
   if (now !== main) return ensure(needs);
-  await writeFileEdits(
-    mainFile,
-    main,
-    planPreamble(main, preamble.source, needs),
-    "input.paste",
-  );
+  const edits = planPreamble(main, preamble.source, needs);
+  return (await writeFileEdits(mainFile, main, edits, "input.paste")) ? mainFile : null;
 }
 
-let queue: Promise<void> = Promise.resolve();
+let queue: Promise<string | null> = Promise.resolve(null);
 
 /**
  * Give the main file's preamble what an insert into the open chapter
- * needs. One at a time: each reads what the one before it wrote.
+ * needs. One at a time: each reads what the one before it wrote. Gives
+ * the path of the file that got it, or null when nothing was missing.
  */
-export function ensureInMainFile(needs: PreambleNeeds): Promise<void> {
-  queue = queue.then(() => ensure(needs)).catch(() => undefined);
+export function ensureInMainFile(needs: PreambleNeeds): Promise<string | null> {
+  queue = queue.then(() => ensure(needs)).catch(() => null);
   return queue;
 }

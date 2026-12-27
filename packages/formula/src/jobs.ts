@@ -2,6 +2,7 @@
 
 import { readCurve } from "./curve";
 import { sameValue } from "./check";
+import { fitTable } from "./fitting";
 import { readLine } from "./line";
 import { RULES, stepsHere, type Step } from "./steps";
 import type { Answer, Reply, Task } from "./task";
@@ -18,6 +19,7 @@ import { checkLines } from "./verify";
 export const JOBS = {
   line: readLine,
   curve: readCurve,
+  fit: fitTable,
   check: checkLines,
   here: answerHere,
   from: answerFrom,

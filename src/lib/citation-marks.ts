@@ -2,7 +2,8 @@
  * The citation check's marks in the code editor: a citation the check
  * flagged is underlined in its tone, and its line gets a bar at the left.
  * The panel sets them through the store; the editor shows those of the
- * open file.
+ * open file. The key of a retracted work is marked as well, also without
+ * the panel.
  */
 
 import { StateEffect, StateField, type Range } from "@codemirror/state";
@@ -10,7 +11,7 @@ import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 import { create } from "zustand";
 
 export interface CitationFlag {
-  /** The \cite command, [from, to). */
+  /** The \cite command, or one key in it or in a .bib file: [from, to). */
   from: number;
   to: number;
   tone: "bad" | "warn" | "gray";
@@ -18,14 +19,19 @@ export interface CitationFlag {
 }
 
 interface CitationFlags {
-  /** By project file. */
+  /** By project file: what the panel flags. */
   flags: Record<string, CitationFlag[]>;
   setFlags: (flags: Record<string, CitationFlag[]>) => void;
+  /** The keys of works with a notice, by project file. */
+  keys: Record<string, CitationFlag[]>;
+  setKeys: (keys: Record<string, CitationFlag[]>) => void;
 }
 
 export const useCitationFlags = create<CitationFlags>((set) => ({
   flags: {},
   setFlags: (flags) => set({ flags }),
+  keys: {},
+  setKeys: (keys) => set({ keys }),
 }));
 
 export const setCitationFlags = StateEffect.define<CitationFlag[]>();

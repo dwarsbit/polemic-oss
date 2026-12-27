@@ -261,6 +261,52 @@ describe("planEntryEdits", () => {
     expect(next).toContain("@misc{nothing,\n  note = {n},}");
   });
 
+  it("leaves no empty lines or double commas, and sets new fields like the others", () => {
+    const aligned = [
+      "@techreport{a,",
+      "  title       = {T},",
+      "  institution = {NBER},",
+      "  year        = 2020",
+      "}",
+    ].join("\n");
+    const next = applyEdits(
+      aligned,
+      planEntryEdits(aligned, "a", {
+        key: "a",
+        type: "article",
+        fields: [
+          { name: "title", value: "T" },
+          { name: "journal", value: "J" },
+          { name: "date", value: "2022" },
+        ],
+      })!,
+    );
+    expect(next).toBe(
+      [
+        "@article{a,",
+        "  title       = {T},",
+        "  journal     = {J},",
+        "  date        = {2022},",
+        "}",
+      ].join("\n"),
+    );
+  });
+
+  it("adds a field after a last one without a comma", () => {
+    const next = applyEdits(
+      "@misc{a,\n\ttitle = {T}\n}",
+      planEntryEdits("@misc{a,\n\ttitle = {T}\n}", "a", {
+        key: "a",
+        type: "misc",
+        fields: [
+          { name: "title", value: "T" },
+          { name: "doi", value: "10.1/x" },
+        ],
+      })!,
+    );
+    expect(next).toBe("@misc{a,\n\ttitle = {T},\n\tdoi = {10.1/x},\n}");
+  });
+
   it("returns null for a missing entry", () => {
     expect(
       planEntryEdits(bib, "absent", { key: "x", type: "misc", fields: [] }),

@@ -1,19 +1,43 @@
 import {
   alongOf,
+  areasIn,
   axisOf,
+  canShade,
+  extraOf,
+  firstShade,
+  isDrawn,
+  isShown,
+  numberIn,
+  numberText,
+  pathRange,
   picture,
-  short,
+  plainOf,
+  pointsOf,
+  runsOf,
   slidersOf,
+  withoutCurve,
   writeName,
   type Axis,
-  type Picture,
+  type Curve,
+  type Extra,
   type PlotBlock,
   type PlotResult,
-  type Point,
+  type Table,
+  type Shade,
   type Slider,
 } from "@scholarkit/formula";
-import { t } from "@scholarkit/i18n";
-import { Maximize, Plus, SlidersHorizontal, X, ZoomIn, ZoomOut } from "lucide-react";
+import { t, tn } from "@scholarkit/i18n";
+import { short, type Picture, type Point } from "@scholarkit/plots";
+import {
+  ChartArea,
+  ChartScatter,
+  Maximize,
+  Plus,
+  SlidersHorizontal,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import {
   useEffect,
   useId,
@@ -23,12 +47,10 @@ import {
   type ReactNode,
 } from "react";
 import { MathField } from "./MathField";
+import { ColorSign, colorOf, Pick } from "./Pick";
+import { Points } from "./Points";
 import { Tex } from "./Tex";
 import { problemWords } from "./words";
-
-/** How many colors the CSS has: --fs-1 to --fs-6. */
-const COLORS = 6;
-export const colorOf = (curve: number): string => `var(--fs-${(curve % COLORS) + 1})`;
 
 const pathOf = (points: Point[]): string =>
   points
@@ -44,7 +66,21 @@ export function PlotPicture({
   label: string;
 }) {
   const clip = useId();
-  const { width, height, area, x, y, zero, lines, marks, toX, toY } = own;
+  const {
+    width,
+    height,
+    area,
+    x,
+    y,
+    zero,
+    areas,
+    lines,
+    dots,
+    marks,
+    notes,
+    toX,
+    toY,
+  } = own;
   return (
     <svg
       className="fs-picture"
@@ -70,6 +106,16 @@ export function PlotPicture({
           </text>
         </g>
       ))}
+      <g clipPath={`url(#${clip})`}>
+        {areas.map(({ color, rings }, n) => (
+          <path
+            key={n}
+            className="fs-shade"
+            fill={colorOf(color)}
+            d={rings.map((ring) => `${pathOf(ring)}Z`).join("")}
+          />
+        ))}
+      </g>
       {zero.y !== null && (
         <path className="fs-axis" d={`M${area.left} ${zero.y}H${area.right}`} />
       )}
@@ -92,16 +138,27 @@ export function PlotPicture({
         </text>
       )}
       <g clipPath={`url(#${clip})`}>
-        {lines.map(({ curve, dashed, pieces }) => (
+        {lines.map(({ color, dashed, pieces }, n) => (
           <path
-            key={curve}
+            key={n}
             className="fs-curve"
             data-dashed={dashed || undefined}
-            stroke={colorOf(curve)}
+            stroke={colorOf(color)}
             d={pieces.map(pathOf).join("")}
           />
         ))}
       </g>
+      {dots.map(({ color, at, open }, n) => (
+        <circle
+          key={n}
+          className="fs-dot"
+          data-open={open || undefined}
+          style={{ "--fs-own": colorOf(color) } as React.CSSProperties}
+          cx={at.x}
+          cy={at.y}
+          r={open ? 3.75 : 4.5}
+        />
+      ))}
       {/* From the point to both axes, unless there are too many to follow. */}
       {marks.length <= 2 &&
         marks.map(({ at }, n) => (
@@ -125,6 +182,17 @@ export function PlotPicture({
             </text>
           )}
         </g>
+      ))}
+      {notes.map(({ at, text }, n) => (
+        <text
+          key={n}
+          className="fs-point-label"
+          x={at.x}
+          y={at.y + 4}
+          textAnchor="middle"
+        >
+          {text}
+        </text>
       ))}
     </svg>
   );
@@ -156,20 +224,41 @@ export interface PlotProps {
   /** Starts with its settings open, to type the first curve. */
   fresh?: boolean;
   height?: number;
+  /** Puts a function on the sheet, as LaTeX. */
+  onUse?: (tex: string) => void;
   onFocus?: () => void;
 }
 
-export function Plot({ block, result, onChange, fresh, height, onFocus }: PlotProps) {
+export function Plot({
+  block,
+  result,
+  onChange,
+  fresh,
+  height,
+  onUse,
+  onFocus,
+}: PlotProps) {
   const [frame, width] = useWidth();
   const [open, setOpen] = useState(fresh ?? false);
   const curves = result?.curves ?? block.curves.map(() => null);
-  const own = picture(block, curves, result?.marks ?? [], {
-    width,
-    height: height ?? Math.round(Math.min(340, Math.max(220, width * 0.4))),
-  });
-  const axis = axisOf(curves);
-  const shown = curves.filter((curve) => curve?.kind === "curve");
-  const moving = alongOf(curves) !== null;
+  const own = picture(
+    block,
+    { curves, marks: result?.marks ?? [], fitted: result?.fitted ?? null },
+    { width, height: height ?? Math.round(Math.min(340, Math.max(220, width * 0.4))) },
+  );
+  const fitted = result?.fitted?.kind === "fit" ? result.fitted : null;
+  const moving = alongOf(curves) !== null || fitted !== null;
+  const axis = alongOf(curves) ?? fitted?.by ?? axisOf(curves);
+  const { table } = block;
+  const legend = [
+    ...curves.flatMap((curve, at) =>
+      isDrawn(curve) ? [{ at, tex: block.curves[at], dot: false }] : [],
+    ),
+    ...(table && isShown(block, { curves: [], marks: [] })
+      ? [{ at: curves.length, tex: writeName(table.y), dot: true }]
+      : []),
+    ...(fitted ? [{ at: curves.length + 1, tex: fitted.tex, dot: false }] : []),
+  ];
   const change = (part: Partial<PlotBlock>, key?: string) =>
     onChange?.({ ...block, ...part }, key && `${block.id}:${key}`);
 
@@ -200,7 +289,9 @@ export function Plot({ block, result, onChange, fresh, height, onFocus }: PlotPr
         >
           <PlotPicture picture={own} label={describe(block, own)} />
         </Drag>
-        {!shown.length && !open && <p className="fs-plot-empty">{t("No curve yet")}</p>}
+        {!isShown(block, { curves, marks: [] }) && !open && (
+          <p className="fs-plot-empty">{t("No curve yet")}</p>
+        )}
         {onChange && (
           <div className="fs-plot-tools">
             <button
@@ -250,16 +341,14 @@ export function Plot({ block, result, onChange, fresh, height, onFocus }: PlotPr
           </div>
         )}
       </div>
-      {!open && shown.length > 1 && (
+      {!open && legend.length > 1 && (
         <ul className="fs-legend">
-          {curves.map((curve, n) =>
-            curve?.kind === "curve" ? (
-              <li key={n}>
-                <i style={{ background: colorOf(n) }} />
-                <Tex latex={block.curves[n]} />
-              </li>
-            ) : null,
-          )}
+          {legend.map(({ at, tex, dot }) => (
+            <li key={at}>
+              <ColorSign at={at} dot={dot} />
+              <Tex latex={tex} />
+            </li>
+          ))}
         </ul>
       )}
       {onChange && moving && (
@@ -290,7 +379,14 @@ export function Plot({ block, result, onChange, fresh, height, onFocus }: PlotPr
           />
         ))}
       {open && onChange && (
-        <Settings block={block} result={result} onChange={change} onFocus={onFocus} />
+        <Settings
+          block={block}
+          result={result}
+          sight={[own.x.from, own.x.to]}
+          onChange={change}
+          onUse={onUse}
+          onFocus={onFocus}
+        />
       )}
     </div>
   );
@@ -309,7 +405,8 @@ const tidy = (value: number, size: number): number =>
   Number(value.toFixed(Math.min(12, Math.max(0, 3 - Math.floor(Math.log10(size))))));
 
 /** What a screen reader says for the picture. */
-function describe(block: PlotBlock, { x, y, marks }: Picture): string {
+function describe(block: PlotBlock, { x, y, marks, notes }: Picture): string {
+  const points = block.table ? pointsOf(block.table).length : 0;
   const curves = block.curves.filter((one) => one.trim()).join(", ");
   const range = t("Plot of {curves}, from {from} to {to} and from {low} to {high}.", {
     curves: curves || t("nothing yet"),
@@ -318,9 +415,22 @@ function describe(block: PlotBlock, { x, y, marks }: Picture): string {
     low: short(y.from, y.to - y.from),
     high: short(y.to, y.to - y.from),
   });
-  return marks.length
-    ? `${range} ${t("Marked: {points}.", { points: marks.map(({ label }) => label).join("; ") })}`
-    : range;
+  return [
+    range,
+    ...(points
+      ? [tn(points, "With {count} measured point.", "With {count} measured points.")]
+      : []),
+    ...(marks.length
+      ? [t("Marked: {points}.", { points: marks.map(({ label }) => label).join("; ") })]
+      : []),
+    ...(notes.length
+      ? [
+          t("Shaded area: {areas}.", {
+            areas: notes.map(({ text }) => text).join("; "),
+          }),
+        ]
+      : []),
+  ].join(" ");
 }
 
 /** Drags the picture along its axis. */
@@ -391,8 +501,8 @@ function Row({
   const label = t("Value of {name}", { name });
   const share = at === null ? 0 : Math.min(1, Math.max(0, (at - from) / span));
   const done = () => {
-    const value = Number((typed ?? "").trim().replace("−", "-").replace(",", "."));
-    if (typed?.trim() && Number.isFinite(value)) onAt(value);
+    const value = numberIn(typed ?? "");
+    if (value !== null) onAt(value);
     else if (typed !== null) onClear?.();
     setTyped(null);
   };
@@ -430,16 +540,31 @@ const MOST_CURVES = 6;
 function Settings({
   block,
   result,
+  sight,
   onChange,
+  onUse,
   onFocus,
 }: {
   block: PlotBlock;
   result: PlotResult | null;
+  /** What the axis shows now. */
+  sight: [number, number];
   onChange: (part: Partial<PlotBlock>, key?: string) => void;
+  onUse?: ((tex: string) => void) | undefined;
   onFocus?: (() => void) | undefined;
 }) {
   const { curves } = block;
   const set = (all: string[], key?: string) => onChange({ curves: all }, key);
+  const setExtra = (n: number, extra: Extra, key?: string) =>
+    onChange(
+      { extras: curves.map((_, at) => (at === n ? extra : extraOf(block, at))) },
+      key,
+    );
+  const all = curves.map((_, n) => result?.curves[n] ?? null);
+  const runs = runsOf(block, all);
+  const areas = areasIn(block, all);
+  const setShade = (n: number, shade: Shade | null, key?: string) =>
+    setExtra(n, { ...extraOf(block, n), shade }, key);
   // A field's own text is its key: taking one out leaves the others as they are.
   const [ids, setIds] = useState(() => curves.map((_, n) => n));
   const next = useRef(curves.length);
@@ -448,69 +573,140 @@ function Settings({
   }, [ids.length, curves]);
   return (
     <div className="fs-plot-settings">
+      {block.table && (
+        <Points
+          table={block.table}
+          fitted={result?.fitted ?? null}
+          color={curves.length}
+          onChange={(table, key) => onChange({ table }, key)}
+          onRemove={() =>
+            onChange({ table: null, curves: curves.length ? curves : [""] })
+          }
+          onUse={onUse}
+          onFocus={onFocus}
+        />
+      )}
       {curves.map((tex, n) => {
         const own = result?.curves[n];
         return (
-          <div key={ids[n] ?? `new-${n}`} className="fs-plot-curve">
-            <i style={{ background: colorOf(n) }} />
-            <div>
-              <MathField
-                value={tex}
-                label={t("Curve {number}", { number: n + 1 })}
-                placeholder="x^2-4"
-                autoFocus={!tex && n === curves.length - 1}
-                onFocus={onFocus}
-                onChange={(latex) =>
-                  set(
-                    curves.map((old, at) => (at === n ? latex : old)),
-                    `curve-${n}`,
-                  )
-                }
-                onEnter={() => {
-                  if (tex.trim() && curves.length < MOST_CURVES) {
-                    setIds([...ids, next.current++]);
-                    set([...curves, ""]);
+          <div key={ids[n] ?? `new-${n}`} className="fs-plot-item">
+            <div className="fs-plot-curve">
+              <i style={{ background: colorOf(n) }} />
+              <div>
+                <MathField
+                  value={tex}
+                  label={t("Curve {number}", { number: n + 1 })}
+                  placeholder="x^2-4"
+                  autoFocus={!tex && n === curves.length - 1}
+                  onFocus={onFocus}
+                  onChange={(latex) =>
+                    set(
+                      curves.map((old, at) => (at === n ? latex : old)),
+                      `curve-${n}`,
+                    )
                   }
-                }}
-              />
-              {own?.kind === "problem" && (
-                <p className="fs-problem">
-                  {own.problem.why === "unsupported"
-                    ? t("This can’t be drawn. Write a function, such as x² − 4.")
-                    : problemWords(own.problem)}
-                </p>
+                  onEnter={() => {
+                    if (tex.trim() && curves.length < MOST_CURVES) {
+                      setIds([...ids, next.current++]);
+                      set([...curves, ""]);
+                    }
+                  }}
+                />
+                {own?.kind === "problem" && (
+                  <p className="fs-problem">
+                    {own.problem.why === "unsupported"
+                      ? t("This can’t be drawn. Write a function, such as x² − 4.")
+                      : problemWords(own.problem)}
+                  </p>
+                )}
+              </div>
+              {canShade(runs[n]) && (
+                <button
+                  type="button"
+                  className="fs-button"
+                  aria-pressed={!!extraOf(block, n).shade}
+                  onClick={() =>
+                    setShade(
+                      n,
+                      extraOf(block, n).shade ? null : firstShade(block, all, n, sight),
+                    )
+                  }
+                >
+                  <ChartArea aria-hidden />
+                  {t("Shade")}
+                </button>
+              )}
+              {(curves.length > 1 || block.table) && (
+                <button
+                  type="button"
+                  className="fs-icon"
+                  title={t("Remove this curve")}
+                  aria-label={t("Remove this curve")}
+                  onClick={() => {
+                    setIds(ids.filter((_, at) => at !== n));
+                    onChange(withoutCurve(block, n));
+                  }}
+                >
+                  <X aria-hidden />
+                </button>
               )}
             </div>
-            {curves.length > 1 && (
-              <button
-                type="button"
-                className="fs-icon"
-                title={t("Remove this curve")}
-                aria-label={t("Remove this curve")}
-                onClick={() => {
-                  setIds(ids.filter((_, at) => at !== n));
-                  set(curves.filter((_, at) => at !== n));
-                }}
-              >
-                <X aria-hidden />
-              </button>
+            {own?.kind === "path" && own.by !== null && (
+              <PathEnds
+                path={own}
+                by={own.by}
+                range={extraOf(block, n).range}
+                onChange={(range) =>
+                  setExtra(n, { ...extraOf(block, n), range }, `range-${n}`)
+                }
+              />
+            )}
+            {canShade(runs[n]) && (
+              <ShadeFields
+                shade={extraOf(block, n).shade}
+                area={areas.get(n) ?? null}
+                others={runs.flatMap((run, at) =>
+                  at !== n && canShade(run)
+                    ? [{ at, tex: curves[at], name: nameOf(all[at], at) }]
+                    : [],
+                )}
+                onChange={(shade, key) => setShade(n, shade, key && `${key}-${n}`)}
+              />
             )}
           </div>
         );
       })}
-      {curves.length < MOST_CURVES && (
-        <button
-          type="button"
-          className="fs-button is-quiet"
-          onClick={() => {
-            setIds([...ids, next.current++]);
-            set([...curves, ""]);
-          }}
-        >
-          <Plus aria-hidden />
-          {t("Add a curve")}
-        </button>
-      )}
+      <div className="fs-plot-adds">
+        {curves.length < MOST_CURVES && (
+          <button
+            type="button"
+            className="fs-button is-quiet"
+            onClick={() => {
+              setIds([...ids, next.current++]);
+              set([...curves, ""]);
+            }}
+          >
+            <Plus aria-hidden />
+            {t("Add a curve")}
+          </button>
+        )}
+        {!block.table && (
+          <button
+            type="button"
+            className="fs-button is-quiet"
+            onClick={() =>
+              onChange({
+                table: tableFor(all),
+                // A curve that nobody typed makes room.
+                ...(curves.some((tex) => tex.trim()) ? {} : { curves: [], extras: [] }),
+              })
+            }
+          >
+            <ChartScatter aria-hidden />
+            {t("Add points")}
+          </button>
+        )}
+      </div>
       <AxisFields
         name={t("Horizontal")}
         axis={block.x}
@@ -527,6 +723,154 @@ function Settings({
   );
 }
 
+/** An empty table, called after what the curves are about. */
+function tableFor(curves: (Curve | null)[]): Table {
+  const x = alongOf(curves) ?? "x";
+  const of = curves.find((curve) => curve?.kind === "curve" && curve.of !== null);
+  const y = of?.kind === "curve" && of.of && of.of !== x ? of.of : "y";
+  return { x, y, rows: [], fit: null };
+}
+
+/** What a curve is called in a list: its formula when that is short. */
+function nameOf(curve: Curve | null, n: number): string {
+  const plain = curve?.kind === "curve" ? plainOf(curve.tree) : null;
+  return plain && plain.length < 24 ? plain : t("Curve {number}", { number: n + 1 });
+}
+
+/** What the shade of a curve goes down to, and from where to where. */
+function ShadeFields({
+  shade,
+  area,
+  others,
+  onChange,
+}: {
+  shade: Shade | null;
+  area: string | null;
+  /** The curves it can go down to. */
+  others: Array<{ at: number; tex: string; name: string }>;
+  onChange: (shade: Shade | null, key?: string) => void;
+}) {
+  if (!shade) return null;
+  const { to } = shade;
+  const down = others.find(({ at }) => at === to);
+  return (
+    <div className="fs-ends">
+      {t("Down to")}
+      <Pick
+        label={t("What the shade goes down to: {name}", {
+          name: down ? down.name : t("The axis"),
+        })}
+        entries={[
+          {
+            label: t("The axis"),
+            checked: to === null,
+            onSelect: () => onChange({ ...shade, to: null }),
+          },
+          ...others.map(({ at, name }) => ({
+            label: name,
+            icon: <ColorSign at={at} />,
+            checked: at === to,
+            onSelect: () => onChange({ ...shade, to: at }),
+          })),
+          "separator",
+          { label: t("No shading"), onSelect: () => onChange(null) },
+        ]}
+      >
+        {down ? (
+          <>
+            <ColorSign at={down.at} />
+            <Tex latex={down.tex} />
+          </>
+        ) : (
+          t("The axis")
+        )}
+      </Pick>
+      <Ends
+        range={[shade.from, shade.till]}
+        labels={[t("from"), t("to")]}
+        onChange={(range) =>
+          range && onChange({ ...shade, from: range[0], till: range[1] }, "shade")
+        }
+      />
+      {area !== null && <output>{t("Area {area}", { area })}</output>}
+    </div>
+  );
+}
+
+/** Where a path starts and ends: t from 0 to 2π. */
+function PathEnds({
+  path,
+  by,
+  range,
+  onChange,
+}: {
+  path: Extract<Curve, { kind: "path" }>;
+  by: string;
+  range: Extra["range"];
+  onChange: (range: Extra["range"]) => void;
+}) {
+  const [from, to] = pathRange(path);
+  return (
+    <div className="fs-ends">
+      <Tex latex={writeName(by)} />
+      <Ends
+        range={range}
+        labels={[t("from"), t("to")]}
+        auto={[numberText(from), numberText(to)]}
+        onChange={onChange}
+      />
+    </div>
+  );
+}
+
+/** Two numbers to type. Without both, or the wrong way round, it is null. */
+function Ends({
+  range,
+  labels,
+  auto = ["", ""],
+  onChange,
+}: {
+  range: [number, number] | null;
+  labels: [from: string, to: string];
+  /** What it is while nobody typed anything. */
+  auto?: [from: string, to: string];
+  onChange: (range: [number, number] | null) => void;
+}) {
+  const textOf = (end: 0 | 1) => (range ? numberText(range[end], 6) : "");
+  /** √2 shows as 1.41421, and stays √2 until someone types there. */
+  const valueOf = (text: string, end: 0 | 1) =>
+    range && text === textOf(end) ? range[end] : numberIn(text.trim() || auto[end]);
+  const [typed, setTyped] = useState<[string, string]>([textOf(0), textOf(1)]);
+  const [seen, setSeen] = useState(range);
+  // Zooming, or undo.
+  if (range !== seen) {
+    setSeen(range);
+    if (range?.[0] !== valueOf(typed[0], 0) || range?.[1] !== valueOf(typed[1], 1))
+      setTyped([textOf(0), textOf(1)]);
+  }
+  const change = (next: [string, string]) => {
+    setTyped(next);
+    // One end that is left alone keeps what it was by itself.
+    const [from, to] = [valueOf(next[0], 0), valueOf(next[1], 1)];
+    const isOwn = next.some((text) => text.trim());
+    onChange(isOwn && from !== null && to !== null && from < to ? [from, to] : null);
+  };
+  return ([0, 1] as const).map((end) => (
+    <label key={end}>
+      {labels[end]}
+      <input
+        // Letters too, for π.
+        inputMode="text"
+        value={typed[end]}
+        placeholder={auto[end]}
+        onChange={(event) =>
+          change(end ? [typed[0], event.target.value] : [event.target.value, typed[1]])
+        }
+      />
+    </label>
+  ));
+}
+
 function AxisFields({
   name,
   axis,
@@ -538,48 +882,15 @@ function AxisFields({
   example: string;
   onChange: (axis: Axis) => void;
 }) {
-  const [from, setFrom] = useState(axis.range ? String(axis.range[0]) : "");
-  const [to, setTo] = useState(axis.range ? String(axis.range[1]) : "");
-  const [seen, setSeen] = useState(axis.range);
-  // Zooming, or undo.
-  if (axis.range !== seen) {
-    setSeen(axis.range);
-    if (axis.range?.[0] !== number(from) || axis.range?.[1] !== number(to)) {
-      setFrom(axis.range ? String(axis.range[0]) : "");
-      setTo(axis.range ? String(axis.range[1]) : "");
-    }
-  }
-  const range = (one: string, other: string) => {
-    const [a, b] = [number(one), number(other)];
-    onChange({ ...axis, range: a !== null && b !== null && a < b ? [a, b] : null });
-  };
   return (
     <fieldset className="fs-axis-fields">
       <legend>{name}</legend>
-      <label>
-        {t("Start")}
-        <input
-          inputMode="decimal"
-          value={from}
-          placeholder={t("auto")}
-          onChange={(event) => {
-            setFrom(event.target.value);
-            range(event.target.value, to);
-          }}
-        />
-      </label>
-      <label>
-        {t("End")}
-        <input
-          inputMode="decimal"
-          value={to}
-          placeholder={t("auto")}
-          onChange={(event) => {
-            setTo(event.target.value);
-            range(from, event.target.value);
-          }}
-        />
-      </label>
+      <Ends
+        range={axis.range}
+        labels={[t("Start"), t("End")]}
+        auto={[t("auto"), t("auto")]}
+        onChange={(range) => onChange({ ...axis, range })}
+      />
       <label className="is-wide">
         {t("Label")}
         <input
@@ -591,9 +902,4 @@ function AxisFields({
       </label>
     </fieldset>
   );
-}
-
-function number(text: string): number | null {
-  const value = Number(text.trim().replace("−", "-").replace(",", "."));
-  return text.trim() && Number.isFinite(value) ? value : null;
 }

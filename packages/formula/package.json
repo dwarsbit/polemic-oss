@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@cortex-js/compute-engine": "catalog:",
+    "@scholarkit/plots": "workspace:*",
     "fflate": "catalog:"
   },
   "devDependencies": {

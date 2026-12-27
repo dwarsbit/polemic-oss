@@ -45,6 +45,7 @@ import { showDirectNote } from "@/lib/direct-note";
 import { editTitleText, titleFieldText } from "@/lib/title-edit";
 import { assetKind } from "@/lib/assets";
 import { includeInSnippet } from "@/lib/doc-structure";
+import { usepackage } from "@/lib/editor-figure";
 import { ensureInMainFile } from "@/lib/main-preamble";
 import { openIncludeTarget } from "@/lib/include-nav";
 import { createElement } from "react";
@@ -1092,11 +1093,16 @@ function hasPackage(packagesSrc: string | null, pkg: string): boolean {
 function withPackage(attrs: PreambleAttrs, pkg: string): PreambleAttrs {
   const { packagesSrc } = attrs;
   if (hasPackage(packagesSrc, pkg)) return attrs;
-  const line = `\\usepackage{${pkg}}`;
+  const line = usepackage(pkg);
   return {
     ...attrs,
     packagesSrc: packagesSrc === null ? line : `${packagesSrc}\n${line}`,
   };
+}
+
+/** Whether this document has the preamble, or its main file does. */
+export function hasPreamble(editor: Editor): boolean {
+  return findPreamble(editor) !== null;
 }
 
 /**

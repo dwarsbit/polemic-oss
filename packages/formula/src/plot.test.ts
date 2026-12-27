@@ -1,18 +1,26 @@
+import { lookOf, toPdf, toSvg } from "@scholarkit/plots";
 import { describe, expect, it } from "vitest";
 import { readCurve } from "./curve";
-import { lookOf, sheetIn, toPdf, toSvg } from "./draw";
-import { plotTex, textTex } from "./latex";
+import { keptOf, sheetIn } from "./kept";
+import { plotTex } from "./latex";
 import { fromLink, toLink } from "./link";
 import { checkBlock, mathBlock, newSheet, plotBlock, textBlock } from "./model";
 import { readSheet } from "./open";
-import { picture, sidesOf, slidersOf, ticksOf, withLegend, type Outline } from "./plot";
+import { namesIn, picture, sidesOf } from "./plot";
+import { slidersOf } from "./runs";
 import { EMPTY } from "./scope";
 
 const look = lookOf("#1A8458");
 const size = { width: 720, height: 280 };
 const draw = (tex: string, marks: number[] = []) => {
   const block = plotBlock([tex]);
-  return picture(block, [readCurve(tex, EMPTY)], marks, size);
+  return picture(block, { curves: [readCurve(tex, EMPTY)], marks }, size);
+};
+
+const drawAll = (all: string[], change = {}) => {
+  const block = { ...plotBlock(all), ...change };
+  const curves = all.map((tex) => readCurve(tex, EMPTY));
+  return { block, curves, own: picture(block, { curves, marks: [] }, size) };
 };
 
 describe("a plot", () => {
@@ -42,7 +50,7 @@ describe("a plot", () => {
   it("keeps the point where the curves meet in sight when one runs away", () => {
     const block = plotBlock(["6400", "200e^{0.35t}"]);
     const curves = block.curves.map((tex) => readCurve(tex, EMPTY));
-    const { y } = picture(block, curves, [Math.log(32) / 0.35], size);
+    const { y } = picture(block, { curves, marks: [Math.log(32) / 0.35] }, size);
     expect(y.from).toBe(0);
     expect(y.to).toBeGreaterThan(6400);
     expect(y.to).toBeLessThan(25000);
@@ -54,12 +62,6 @@ describe("a plot", () => {
       slidersOf(block, [readCurve(block.curves[0], EMPTY)]).map(({ name }) => name),
     ).toEqual(["a", "b"]);
   });
-
-  const drawAll = (all: string[], change = {}) => {
-    const block = { ...plotBlock(all), ...change };
-    const curves = all.map((tex) => readCurve(tex, EMPTY));
-    return { block, curves, own: picture(block, curves, [], size) };
-  };
 
   it("draws x = 2 as an upright line", () => {
     const { lines, toX, y } = draw("x=2");
@@ -136,24 +138,6 @@ describe("a plot", () => {
     expect(mixed.lines[0].dashed).toBe(true);
   });
 
-  it("has round numbers along its sides", () => {
-    expect(ticksOf(0, 1, 5).map(({ label }) => label)).toEqual([
-      "0",
-      "0.2",
-      "0.4",
-      "0.6",
-      "0.8",
-      "1",
-    ]);
-    expect(ticksOf(0, 10, 4).map(({ label }) => label)).toEqual([
-      "0",
-      "2.5",
-      "5",
-      "7.5",
-      "10",
-    ]);
-  });
-
   it("splits an equation in its sides", () => {
     expect(sidesOf("T(t)=40")).toEqual(["T(t)", "40"]);
     expect(sidesOf("\\sum_{n=1}^{5} n")).toBeNull();
@@ -165,64 +149,47 @@ describe("pictures", () => {
 
   it("hold their sheet", () => {
     const drawn = draw("x^2", [2]);
-    for (const file of [toSvg(drawn, look, sheet), toPdf(drawn, look, sheet)])
+    for (const file of [
+      toSvg(drawn, look, keptOf(sheet)),
+      toPdf(drawn, look, keptOf(sheet)),
+    ])
       expect(sheetIn(file)).toMatchObject({ name: "Café (π)", blocks: sheet.blocks });
     expect(sheetIn("<svg></svg>")).toBeNull();
   });
 
-  it("say which curve is which when there are several", () => {
-    const all = ["x^2", "\\sqrt{x}", "4"];
-    const block = plotBlock(all);
-    const curves = all.map((tex) => readCurve(tex, EMPTY));
-    const bare = picture(block, curves, [], size);
-    const box: Outline = {
-      path: [["M", 0, 0], ["L", 1, 0], ["C", 1, 0, 1, -1, 0, -1], ["Z"]],
-      width: 3,
-      up: 1,
-      down: 0.2,
-    };
-    const own = withLegend(bare, block, curves, (tex) =>
-      tex.includes("sqrt") ? box : null,
-    );
-    expect(own.height).toBeGreaterThan(bare.height);
-    expect(own.legend!.map(({ name }) => name)).toEqual(["x²", box, "4"]);
-    const svg = toSvg(own, look);
-    expect(svg).toContain(">x²</text>");
-    expect(svg).toMatch(/<path fill="#1c1917" d="M[\d.]+ [\d.]+L/);
-    expect(toPdf(own, look).length).toBeGreaterThan(toPdf(bare, look).length);
-    expect(withLegend(draw("x^2"), block, curves, () => null).legend).toBeUndefined();
-    // Names that don't fit beside each other go on more rows.
-    const wide = withLegend(bare, block, curves, () => ({ ...box, width: 30 }));
-    expect(new Set(wide.legend!.map(({ at }) => at.y)).size).toBe(3);
+  it("name their curves", () => {
+    const { block, curves, own } = drawAll(["x^2", "\\sqrt{x}", "4"]);
+    expect(namesIn(own, block, { curves, marks: [] })).toEqual([
+      { color: 0, sign: "line", tex: "x^2", plain: "x²" },
+      { color: 1, sign: "line", tex: "\\sqrt{x}", plain: null },
+      { color: 2, sign: "dashed", tex: "4", plain: "4" },
+    ]);
   });
 
   it("have the page's colors, names and points in LaTeX", () => {
     const all = ["\\frac{1}{x}", "2"];
     const tex = plotTex(
       plotBlock(all),
-      all.map((one) => readCurve(one, EMPTY)),
-      [0.5],
+      { curves: all.map((one) => readCurve(one, EMPTY)), marks: [0.5] },
       look,
     );
-    expect(tex).toContain("\\definecolor{curve2}{HTML}{B64466}");
-    expect(tex).toContain("thick, curve2, dashed]");
+    expect(tex).toContain("\\definecolor{curve2}{HTML}{2454A5}");
+    expect(tex).toContain("\\addplot[thick, curve2, dashed, forget plot]");
+    expect(tex).toContain("\\addlegendimage{thick, curve2, dashed}");
     expect(tex.match(/addlegendentry/g)).toHaveLength(2);
-    expect(tex.match(/forget plot/g)).toHaveLength(2);
     expect(tex).toContain("\\addlegendentry{$\\frac{1}{x}$}");
     expect(tex).toMatch(/node\[black, above right\] \{\(0\.5, 2\)\}/);
   });
 
   it("are written for LaTeX too", () => {
-    const tex = plotTex(plotBlock(["x^2"]), [readCurve("x^2", EMPTY)], [2], look);
+    const tex = plotTex(
+      plotBlock(["x^2"]),
+      { curves: [readCurve("x^2", EMPTY)], marks: [2] },
+      look,
+    );
     expect(tex).toContain("\\addplot[thick, curve1] coordinates {(");
     expect(tex).not.toMatch(/NaN|Infinity/);
   });
-});
-
-it("escapes text for LaTeX, but not its formulas", () => {
-  expect(textTex("50% of $x_1$ & a_b\\")).toBe(
-    "50\\% of $x_1$ \\& a\\_b\\textbackslash{}",
-  );
 });
 
 describe("sheets from outside", () => {

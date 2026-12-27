@@ -18,6 +18,19 @@ const parts = () => import("./lazy");
 const LazyCard = lazy(() => parts().then(({ CardHere }) => ({ default: CardHere })));
 const Dialog = lazy(() => parts().then(({ DialogHere }) => ({ default: DialogHere })));
 
+/**
+ * Our server for an app whose window can't ask it: `post` sends a question to a path and answers
+ * with the status and the text that came back.
+ */
+export const serverThrough = (
+  post: (path: string, question: unknown) => Promise<{ status: number; body: string }>,
+): ServerAt => ({
+  fetch: async (path, init) => {
+    const { status, body } = await post(String(path), JSON.parse(String(init?.body)));
+    return new Response(body, { status });
+  },
+});
+
 /** What Formula needs from an app and its project. */
 export interface FormulaHost {
   /** A plot's file. Rejects when it can't be read. */

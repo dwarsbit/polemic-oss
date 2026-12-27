@@ -2,13 +2,15 @@
 // below it, so a line waits while something it needs is still being worked out.
 
 import type { Curve } from "./curve";
+import type { Fitted } from "./fitting";
 import type { Line } from "./line";
 import { EMPTY, type Scope } from "./scope";
 import { lineNumbers, type Block, type Sheet } from "./model";
 import type { Solver } from "./solver";
 import type { Answer, Task } from "./task";
 import { evaluate } from "./evaluate";
-import { alongOf } from "./plot";
+import type { Shown } from "./plot";
+import { alongOf } from "./runs";
 import { names } from "./tree";
 import type { Verdict } from "./verify";
 
@@ -20,11 +22,8 @@ export interface MathResult {
   /** The answer is of an older version of the line, and a new one is on its way. */
   working: boolean;
 }
-export interface PlotResult {
+export interface PlotResult extends Shown {
   kind: "plot";
-  curves: (Curve | null)[];
-  /** The solutions of the line it belongs to. */
-  marks: number[];
 }
 export interface CheckResult {
   kind: "check";
@@ -62,6 +61,11 @@ class Store<T> {
     return null;
   }
 
+  /** Whether it is known already: what came out can be null. */
+  has(key: string): boolean {
+    return this.kept.get(key)?.is === "done";
+  }
+
   /** Stops the work that no line needs any more. */
   sweep() {
     for (const [key, own] of this.kept)
@@ -95,6 +99,7 @@ export class Runner {
   private readonly curves: Store<Curve>;
   private readonly answers: Store<Answer>;
   private readonly checks: Store<Verdict[]>;
+  private readonly fits: Store<Fitted | null>;
 
   constructor(
     private readonly solver: Solver,
@@ -105,6 +110,7 @@ export class Runner {
     this.curves = new Store(changed);
     this.answers = new Store(changed);
     this.checks = new Store(changed);
+    this.fits = new Store(changed);
   }
 
   update(sheet: Sheet) {
@@ -120,8 +126,11 @@ export class Runner {
 
   close() {
     this.closed = true;
-    for (const store of [this.lines, this.curves, this.answers, this.checks])
-      store.stop();
+    for (const store of this.stores) store.stop();
+  }
+
+  private get stores() {
+    return [this.lines, this.curves, this.answers, this.checks, this.fits];
   }
 
   private soon() {
@@ -181,16 +190,27 @@ export class Runner {
         );
         const old = this.results.get(block.id);
         const last = old?.kind === "plot" ? old.curves : [];
+        const { table } = block;
+        const fitted = table?.fit
+          ? this.fits.get(
+              JSON.stringify([table, scope]),
+              () => this.solver.fit(table, used),
+              { kind: "none", open: [] },
+            )
+          : null;
+        // Null is also what it says when there is nothing to fit.
+        const isWorking =
+          !!table?.fit && !this.fits.has(JSON.stringify([table, scope]));
         const from = block.of ? results.get(block.of) : null;
         results.set(block.id, {
           kind: "plot",
           curves: curves.map((one, n) => one ?? last[n] ?? null),
+          fitted: isWorking && old?.kind === "plot" ? old.fitted : fitted,
           marks: from?.kind === "math" ? marksOf(from.answer, alongOf(curves)) : [],
         });
       }
     }
-    for (const store of [this.lines, this.curves, this.answers, this.checks])
-      store.sweep();
+    for (const store of this.stores) store.sweep();
     return results;
   }
 

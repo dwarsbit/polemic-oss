@@ -11,6 +11,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./host": "./src/use-formula.tsx",
+    "./shown": "./src/shown.ts",
     "./formula.css": "./src/formula.css"
   },
   "scripts": {
@@ -23,6 +24,7 @@
     "@scholarkit/formula": "workspace:*",
     "@scholarkit/i18n": "workspace:*",
     "@scholarkit/menu": "workspace:*",
+    "@scholarkit/plots": "workspace:*",
     "katex": "^0.19.1",
     "lucide-react": "^1.91.0",
     "mathlive": "catalog:"

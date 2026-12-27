@@ -16,6 +16,8 @@ describe("catalogs", () => {
         "node_modules/@scholarkit/menu/src",
         "node_modules/@scholarkit/diagrams/src",
         "node_modules/@scholarkit/formula-sheet/src",
+        "node_modules/@scholarkit/chart-editor/src",
+        "node_modules/@scholarkit/symbols/src",
       ],
       localesDir: "src/locales",
       check: true,

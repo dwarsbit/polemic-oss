@@ -1,0 +1,44 @@
+{
+  "name": "@scholarkit/symbols",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Find a symbol by its name or by drawing it: the list of LaTeX commands, the recognizer and the panel in Polemic and Cursive.",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./symbols.css": "./src/symbols.css"
+  },
+  "scripts": {
+    "data": "node scripts/build.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@scholarkit/i18n": "workspace:*",
+    "lucide-react": "^1.91.0"
+  },
+  "peerDependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@scholarkit/eslint-config": "workspace:*",
+    "@scholarkit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "catalog:",
+    "happy-dom": "catalog:",
+    "katex": "^0.19.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "catalog:",
+    "vite": "^8.4.2",
+    "vitest": "catalog:"
+  }
+}

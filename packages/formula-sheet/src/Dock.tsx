@@ -31,6 +31,11 @@ const MORE: Key[] = [
     name: () => t("System of equations"),
   },
   {
+    insert: "\\begin{cases}#?&#?\\\\#?&#?\\end{cases}",
+    show: "\\{\\,\\cdot",
+    name: () => t("Function in pieces"),
+  },
+  {
     insert: "\\int_{#?}^{#?}#0\\,dx",
     show: "\\int_a^b",
     name: () => t("Integral with bounds"),

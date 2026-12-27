@@ -18,6 +18,7 @@ import {
   Scissors,
   Sparkles,
   Table,
+  Workflow,
   Wrench,
 } from "lucide-react";
 import {
@@ -53,6 +54,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { aiConfigured, providerOf } from "@/lib/ai-providers";
 import { describeProseChange } from "@/lib/assistant/edits";
+import { readableText } from "@/lib/assistant/readable";
 import { readCursor } from "@/lib/editor-edits";
 import { features } from "@/lib/target";
 import {
@@ -61,6 +63,7 @@ import {
   useAssistantStore,
   type ChangeCard,
 } from "@/store/assistant";
+import { drawText } from "@/store/diagrams";
 import { useProjectStore } from "@/store/project";
 import {
   readAssistantSource,
@@ -491,7 +494,26 @@ export function AssistantDock() {
 
 const ICON = "size-3.5";
 
-function menuGroups(mode: AssistantMode): MenuGroup[] {
+/** Opens the diagram editor instead of asking in the conversation. */
+const DRAW = "draw-diagram";
+
+function menuGroups(mode: AssistantMode, draws: boolean): MenuGroup[] {
+  const groups = askGroups(mode);
+  if (draws)
+    groups.push({
+      label: t("Diagram"),
+      items: [
+        {
+          id: DRAW,
+          label: t("Draw a diagram"),
+          icon: <Workflow className={ICON} />,
+        },
+      ],
+    });
+  return groups;
+}
+
+function askGroups(mode: AssistantMode): MenuGroup[] {
   return mode === "writing"
     ? [
         {
@@ -553,6 +575,7 @@ function menuGroups(mode: AssistantMode): MenuGroup[] {
 export function AssistantMenuLayer() {
   const menu = useAssistantStore((s) => s.menu);
   const mode = useSettingsStore((s) => s.assistantMode);
+  const readOnly = useProjectStore((s) => s.project?.readOnly ?? false);
   if (menu === null) return null;
   const store = useAssistantStore.getState();
   const ask = (text: string) => {
@@ -560,9 +583,9 @@ export function AssistantMenuLayer() {
     store.show();
     void store.ask(text);
   };
-  // Kept on screen: the menu is 384px wide and about 300px tall.
+  // Kept on screen: the menu is 384px wide and about 370px tall.
   const left = Math.max(8, Math.min(menu.left, window.innerWidth - 392));
-  const top = Math.min(menu.top, window.innerHeight - 320);
+  const top = Math.min(menu.top, window.innerHeight - 390);
   return createPortal(
     <>
       <div
@@ -574,9 +597,15 @@ export function AssistantMenuLayer() {
       />
       <div className="fixed z-50" style={{ left, top }}>
         <SelectionMenu
-          groups={menuGroups(mode)}
+          groups={menuGroups(mode, !readOnly)}
           placeholder={t("Ask about the selection…")}
-          onPick={ask}
+          onPick={(id) => {
+            if (id !== DRAW) return ask(id);
+            const text = store.context.selection?.text ?? "";
+            store.closeMenu();
+            store.setContext({ selection: null });
+            drawText(readableText(text));
+          }}
           onAsk={ask}
           onClose={() => {
             store.closeMenu();

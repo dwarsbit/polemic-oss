@@ -12,6 +12,8 @@ import { extractCitePositions } from "./cite-refs";
 import { extractLabelPositions, extractRefPositions } from "./label-refs";
 import type { SourceEdit } from "./label-index";
 import { loadedPackages } from "./packages";
+import { missingPackages, usepackage } from "./editor-figure";
+import { SYMBOLS } from "@scholarkit/symbols";
 import { MATH_SYMBOL_CATEGORIES } from "./math-symbols";
 import type { CompileIssue } from "./tauri";
 import { t } from "@scholarkit/i18n";
@@ -144,6 +146,31 @@ function closestWord(word: string, vocabulary: string[]): string | null {
   return best;
 }
 
+/** The packages of the symbols that LaTeX itself doesn't have, by command. */
+const SYMBOL_PACKAGES = new Map(
+  SYMBOLS.flatMap(({ command, package: pkg }): [string, string][] => {
+    const name = /^\\([A-Za-z]+)$/.exec(command)?.[1];
+    return pkg !== undefined && name !== undefined ? [[name, pkg]] : [];
+  }),
+);
+
+/** Every symbol that works with the packages of `doc`. */
+function symbolCommands(doc: string): string[] {
+  const loaded = new Set(loadedPackages(doc));
+  return SYMBOLS.flatMap(({ command, package: pkg }) => {
+    const name = /^\\([A-Za-z]+)$/.exec(command)?.[1];
+    return name !== undefined && (pkg === undefined || loaded.has(pkg)) ? [name] : [];
+  });
+}
+
+/** The command closest to a mistyped one. The common ones win from the other symbols. */
+function closestCommand(word: string, doc: string): string | null {
+  const common = closestWord(word, COMMAND_VOCABULARY);
+  const symbol = closestWord(word, symbolCommands(doc));
+  if (common === null || symbol === null) return common ?? symbol;
+  return editDistance(word, symbol) < editDistance(word, common) ? symbol : common;
+}
+
 function fixUndefinedControlSequence(
   issue: CompileIssue,
   ctx: FixContext,
@@ -151,7 +178,15 @@ function fixUndefinedControlSequence(
   const source = contextSource(issue);
   const cmd = source === null ? null : lastCommand(source);
   if (cmd === null || cmd === "begin" || cmd === "end") return null;
-  const suggestion = closestWord(cmd, COMMAND_VOCABULARY);
+  const pkg = SYMBOL_PACKAGES.get(cmd);
+  if (pkg !== undefined) {
+    return planLoadPackage(
+      ctx.doc,
+      pkg,
+      t("Load {pkg} for \\{command}", { pkg, command: cmd }),
+    );
+  }
+  const suggestion = closestCommand(cmd, ctx.doc);
   if (suggestion === null) return null;
   const line = lineRange(ctx.doc, issue.line);
   const scope = line === null ? ctx.doc : ctx.doc.slice(line.from, line.to);
@@ -245,11 +280,20 @@ function fixEnvironmentPackage(issue: CompileIssue, ctx: FixContext): TexFix | n
   const env = m?.[1] ?? null;
   const pkg = env === null ? null : (ENV_PACKAGES[env] ?? null);
   if (pkg === null) return null;
+  return planLoadPackage(
+    ctx.doc,
+    pkg,
+    t("Load {pkg} for the {env} environment", { pkg, env: env ?? "" }),
+  );
+}
+
+/** Loads a package in `doc`; null when it is there already or in another file. */
+function planLoadPackage(doc: string, pkg: string, title: string): TexFix | null {
   // The preamble lives in the file with \documentclass.
-  if (!/\\documentclass/.test(ctx.doc)) return null;
-  if (loadedPackages(ctx.doc).includes(pkg)) return null;
+  if (!/\\documentclass/.test(doc)) return null;
+  if (missingPackages(doc, [pkg]).length === 0) return null;
   // Insert after the last \usepackage line, or after \documentclass.
-  const lines = ctx.doc.split("\n");
+  const lines = doc.split("\n");
   let anchor = -1;
   for (let i = 0; i < lines.length; i++) {
     if (/^\s*\\usepackage/.test(lines[i])) anchor = i;
@@ -258,9 +302,9 @@ function fixEnvironmentPackage(issue: CompileIssue, ctx: FixContext): TexFix | n
   if (anchor === -1) return null;
   let offset = 0;
   for (let i = 0; i <= anchor; i++) offset += lines[i].length + 1;
-  const insert = `\n\\usepackage{${pkg}}`;
+  const insert = `\n${usepackage(pkg)}`;
   return {
-    title: t("Load {pkg} for the {env} environment", { pkg, env }),
+    title,
     edits: [{ from: offset - 1, to: offset - 1, insert }],
   };
 }

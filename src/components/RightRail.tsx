@@ -1,10 +1,13 @@
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { RailButton } from "@/components/LeftRail";
 
 export interface RightRailTab {
   id: string;
   label: string;
   icon: LucideIcon;
+  /** Drawn over the icon: something there needs a look. */
+  badge?: ReactNode;
 }
 
 /** The icon strip on the right window edge, selecting the properties
@@ -34,6 +37,7 @@ export function RightRail({
             onClick={() => onSelect(tab.id)}
           >
             <Icon className="size-4" />
+            {!(panelOpen && activeTab === tab.id) && tab.badge}
           </RailButton>
         );
       })}

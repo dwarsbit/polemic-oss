@@ -55,6 +55,8 @@ export function MathField(props: MathFieldProps) {
     // It has to be in the page before it takes these.
     host.current.replaceChildren(own);
     own.menuItems = [];
+    // MathLive opens a place for the base, and log(100) would land in it.
+    own.inlineShortcuts = { ...own.inlineShortcuts, log: "\\log" };
     field.current = own;
 
     const keys = (event: KeyboardEvent) => {

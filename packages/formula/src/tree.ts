@@ -64,6 +64,10 @@ export const HEADS = new Set<string>([
   ...["Matrix", "Determinant", "Inverse", "Transpose"],
   // Work to do. Bounds are ["Tuple", name, from, to].
   ...["D", "Integrate", "Limit", "Sum", "Product", "Tuple"],
+  // Pieces, as ["Which", condition, value, …]. A last value without a condition is for the rest.
+  "Which",
+  // A place in the plane, on its own: a point, or a path when it holds a name.
+  "Point",
   // y' in a differential equation, as ["Prime", "y", 1], and y(0) as ["Call", "y", 0].
   ...["Prime", "Call"],
 ]);
@@ -178,6 +182,24 @@ export function someTree(tree: Tree, test: (at: Tree) => boolean): boolean {
 
 export const hasHead = (tree: Tree, ...heads: string[]): boolean =>
   someTree(tree, (at) => heads.includes(head(at) ?? ""));
+
+/** The pieces of a function, each with where it holds; null for wherever no other does. */
+export const piecesOf = (tree: Tree): Array<{ where: Tree | null; is: Tree }> => {
+  const all = parts(tree);
+  return Array.from({ length: Math.ceil(all.length / 2) }, (_, n) =>
+    2 * n + 1 < all.length
+      ? { where: all[2 * n], is: all[2 * n + 1] }
+      : { where: null, is: all[2 * n] },
+  );
+};
+
+/** The formula with only what its pieces are worth, and not where they hold. */
+export function worthOf(tree: Tree): Tree {
+  if (!isBranch(tree)) return tree;
+  if (tree[0] === "Which")
+    return ["Add", ...piecesOf(tree).map(({ is }) => worthOf(is))];
+  return [tree[0], ...parts(tree).map(worthOf)];
+}
 
 /** a − b, for an equation with everything on one side. */
 export const minus = (a: Tree, b: Tree): Tree =>

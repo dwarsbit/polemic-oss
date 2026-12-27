@@ -2,6 +2,7 @@ import {
   answerTex,
   checkBlock,
   hasSteps,
+  isShown,
   mathBlock,
   newSheet,
   writeName,
@@ -121,7 +122,7 @@ export function FormulaCard({
       </div>
     ) : null;
 
-  const task = line.task;
+  const task = line.kind === "drawn" ? null : line.task;
   const plot = plotFor(block, line, answer);
   const needed = () => neededFor(sheet, results);
   const withPlot = (last: PlotBlock) => {
@@ -320,7 +321,7 @@ function PlotCard({
           <button
             type="button"
             className="fs-button is-primary"
-            disabled={!result?.curves.some((curve) => curve?.kind === "curve")}
+            disabled={!result || !isShown(block, result)}
             onClick={async () =>
               result && onAdd(await plotFiles(sheet, block, result, tint), sheet)
             }

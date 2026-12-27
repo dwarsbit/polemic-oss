@@ -45,6 +45,7 @@ import {
 } from "@/lib/tauri";
 import { applyEdits, type ScannedFile, type SourceEdit } from "@/lib/label-index";
 import { useEditorStore } from "@/store/editor";
+import { EntryNotice } from "@/components/References";
 import { useProjectStore } from "@/store/project";
 import { useUiStore } from "@/store/ui";
 import { cn } from "cn";
@@ -562,6 +563,7 @@ export function BibliographyPanel() {
                   <span className="ml-2 text-muted-foreground">{row.title}</span>
                 )}
               </button>
+              <EntryNotice entry={row.entry} compact />
               {row.cited === 0 ? (
                 <span className="mr-1 shrink-0 rounded-full border border-warning/50 px-1.5 py-0 text-2xs leading-4 text-warning">
                   {t("Unused")}

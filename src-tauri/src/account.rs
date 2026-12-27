@@ -676,8 +676,34 @@ pub async fn feedback_with(
     signed_in_with(server, store, method, path, json).await
 }
 
+/// How long the server may take over a formula: it waits for a free place first.
+const MATH_TIMEOUT: Duration = Duration::from_secs(40);
+
+/// Asks the server what Formula can't work out in the window: POST /api/math with the question
+/// as JSON. Answers the status and the JSON body, as `lookup_with` does. Signed out, a 401.
+pub async fn math_with(
+    server: &str,
+    store: &impl Store,
+    json: String,
+) -> Result<serde_json::Value, String> {
+    let post = reqwest::Method::POST;
+    signed_in_within(MATH_TIMEOUT, server, store, post, "/api/math", Some(json)).await
+}
+
 /// A request with the account's token, its path already checked.
 async fn signed_in_with(
+    server: &str,
+    store: &impl Store,
+    method: reqwest::Method,
+    path: &str,
+    json: Option<String>,
+) -> Result<serde_json::Value, String> {
+    signed_in_within(HTTP_TIMEOUT, server, store, method, path, json).await
+}
+
+/// `signed_in_with` for a request that may take `timeout`.
+async fn signed_in_within(
+    timeout: Duration,
     server: &str,
     store: &impl Store,
     method: reqwest::Method,
@@ -692,6 +718,7 @@ async fn signed_in_with(
     };
     let mut request = client()?
         .request(method, format!("{server}{path}"))
+        .timeout(timeout)
         .bearer_auth(&token);
     if let Some(json) = json {
         request = request
@@ -746,14 +773,25 @@ pub async fn support_with(
     Ok(serde_json::json!({ "status": status.as_u16(), "body": body }))
 }
 
-/// Checks citations against their sources in Binder through the account's server: POST
-/// /api/lookup/binders/citations/check with the citations as JSON. Answers the status and the
-/// JSON body, as `lookup_with` does. Signed out, a 401.
-pub async fn citation_check_with(
+/// What a lookup may be asked with a body: checking citations against Binder, the notices of
+/// papers, and the DOIs and published versions of references.
+const LOOKUP_POSTS: [&str; 3] = [
+    "/api/lookup/binders/citations/check",
+    "/api/lookup/notices",
+    "/api/lookup/references",
+];
+
+/// Asks the account's server one of `LOOKUP_POSTS`, with the question as JSON. Answers the status
+/// and the JSON body, as `lookup_with` does. Signed out, a 401.
+pub async fn lookup_post_with(
     server: &str,
     store: &impl Store,
+    path: &str,
     json: String,
 ) -> Result<serde_json::Value, String> {
+    if !LOOKUP_POSTS.contains(&path) {
+        return Err("Only lookups go through here.".into());
+    }
     let Some(token) = token_with(server, store) else {
         return Ok(serde_json::json!({
             "status": 401,
@@ -761,7 +799,7 @@ pub async fn citation_check_with(
         }));
     };
     let response = client()?
-        .post(format!("{server}/api/lookup/binders/citations/check"))
+        .post(format!("{server}{path}"))
         .bearer_auth(&token)
         .header("content-type", "application/json")
         .body(json)
@@ -859,14 +897,25 @@ pub async fn account_support(
     support_with(&server, &STORE, json).await
 }
 
-/// Checks citations against their sources in Binder through the account's server.
+/// Asks the account's server what Formula can't work out in the window.
 #[tauri::command]
-pub async fn account_citation_check(
+pub async fn account_math(
     app: tauri::AppHandle,
     json: String,
 ) -> Result<serde_json::Value, String> {
     let server = server_of(&app)?;
-    citation_check_with(&server, &STORE, json).await
+    math_with(&server, &STORE, json).await
+}
+
+/// Asks the account's server a lookup with a body: citations to check, or references.
+#[tauri::command]
+pub async fn account_lookup_post(
+    app: tauri::AppHandle,
+    path: String,
+    json: String,
+) -> Result<serde_json::Value, String> {
+    let server = server_of(&app)?;
+    lookup_post_with(&server, &STORE, &path, json).await
 }
 
 /// Signs in through the browser; `create_account` opens the sign-up form.
@@ -957,6 +1006,55 @@ mod tests {
         assert!(feedback_request("POST", "/api/activation?x=1").is_err());
         assert!(feedback_request("GET", "/api/feedback/../me").is_err());
         assert!(feedback_request("DELETE", "/api/feedback").is_err());
+    }
+
+    #[test]
+    fn math_goes_to_the_server_with_the_token() {
+        use std::io::{Read, Write};
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let server = format!("http://{}", listener.local_addr().unwrap());
+        let store = MemoryStore::default();
+        let question = r#"{"task":{"do":"solve"},"steps":false}"#;
+        let ask = || {
+            let asked = math_with(&server, &store, question.into());
+            tauri::async_runtime::block_on(asked).unwrap()
+        };
+        // Signed out, nothing is sent: the listener would leave this waiting.
+        assert_eq!(ask()["status"], 401);
+
+        let credential = Credential {
+            server: server.clone(),
+            token: "tok".into(),
+        };
+        store
+            .set(&serde_json::to_string(&credential).unwrap())
+            .unwrap();
+        let answering = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = String::new();
+            let mut buffer = [0u8; 4096];
+            while !request.ends_with('}') {
+                let read = stream.read(&mut buffer).unwrap();
+                assert!(read > 0, "the request ended early: {request}");
+                request.push_str(&String::from_utf8_lossy(&buffer[..read]));
+            }
+            let body = r#"{"value":2}"#;
+            let length = body.len();
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{body}"
+            )
+            .unwrap();
+            request
+        });
+        assert_eq!(
+            ask(),
+            serde_json::json!({ "status": 200, "body": { "value": 2 } })
+        );
+        let request = answering.join().unwrap();
+        assert!(request.starts_with("POST /api/math "), "{request}");
+        assert!(request.contains("Bearer tok"), "{request}");
+        assert!(request.ends_with(question), "{request}");
     }
 
     #[test]

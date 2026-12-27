@@ -18,6 +18,7 @@ import {
   Image,
   ListChecks,
   MessageSquareText,
+  ChartColumn,
   Pin,
   Plus,
   Puzzle,
@@ -74,6 +75,8 @@ export interface InsertMenuProps {
   onFootnote: () => void;
   onMath: () => void;
   onCsv: () => void;
+  /** Missing while Chart is hidden: then a plot comes with the CSV assistant. */
+  onChart?: () => void;
   /** Inserts a table as it is (Code)… */
   onTable?: () => void;
   /** …or asks for its size first (Visual). */
@@ -150,6 +153,20 @@ function insertGroups(props: InsertMenuProps): Group[] {
           keywords: "flowchart",
           run: props.onDiagram,
         },
+        ...(props.onChart
+          ? [
+              {
+                id: "chart",
+                label: t("Chart…"),
+                description: t(
+                  "Bars, box plots, histograms and trends from a table, a CSV file or an Excel file",
+                ),
+                icon: ChartColumn,
+                keywords: "plot graph pgfplots data",
+                run: props.onChart,
+              },
+            ]
+          : []),
         {
           id: "table",
           label: t("Table"),
@@ -161,10 +178,14 @@ function insertGroups(props: InsertMenuProps): Group[] {
         },
         {
           id: "csv",
-          label: t("Table or plot from CSV…"),
-          description: t("A data file, as a table or a chart"),
+          label: props.onChart
+            ? t("Table from a CSV file…")
+            : t("Table or plot from CSV…"),
+          description: props.onChart
+            ? t("The rows of a data file, as a table")
+            : t("A data file, as a table or a chart"),
           icon: FileSpreadsheet,
-          keywords: "pgfplots",
+          keywords: props.onChart ? "data" : "pgfplots",
           run: props.onCsv,
         },
       ],

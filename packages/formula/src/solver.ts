@@ -2,9 +2,10 @@
 
 import type { Curve } from "./curve";
 import { Desk, openWorker, Stopped, type Port } from "./host";
+import type { Fitted } from "./fitting";
 import type { Line } from "./line";
 import type { Scope } from "./scope";
-import type { Ask } from "./model";
+import type { Ask, Table } from "./model";
 import type { Step } from "./steps";
 import type { Answer, Reply, Task, Unsolved } from "./task";
 import { readTree, type Tree } from "./tree";
@@ -30,6 +31,8 @@ export type AskServer = (question: Question, signal?: AbortSignal) => Promise<un
 export interface Solver {
   line: (tex: string, scope: Scope, ask: Ask | null) => Promise<Line>;
   curve: (tex: string, scope: Scope) => Promise<Curve>;
+  /** The curve through measured points; null while there is nothing to fit. */
+  fit: (table: Table, scope: Scope) => Promise<Fitted | null>;
   check: (lines: string[], scope: Scope) => Promise<Verdict[]>;
   /** With `here` it asks nobody else, for an answer that nobody asked for yet. */
   answer: (task: Task, signal?: AbortSignal, here?: boolean) => Promise<Answer>;
@@ -53,6 +56,7 @@ export function createSolver(
   return {
     line: (tex, scope, ask) => reads.run("line", [tex, scope, ask]),
     curve: (tex, scope) => reads.run("curve", [tex, scope]),
+    fit: (table, scope) => reads.run("fit", [table, scope]),
     check: (lines, scope) => solves.run("check", [lines, scope], { limit: 20_000 }),
 
     async answer(task, signal, only = false) {

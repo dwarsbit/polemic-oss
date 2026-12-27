@@ -5,8 +5,7 @@ import { collectAssetPaths } from "@/lib/assets";
 import { diagramFigure, freeDiagramPath, isPlotPath, PLOT } from "@/lib/diagrams";
 import { ensurePackages } from "@/lib/editor-figure";
 import { errorText } from "@/lib/error-text";
-import { useFormulaHere } from "@/lib/formula";
-import { isWeb } from "@/lib/target";
+import { formulaServer, useFormulaHere } from "@/lib/formula";
 import { readAsset, savePlot } from "@/lib/tauri";
 import { useDiagramsStore } from "@/store/diagrams";
 import { useFormulaStore, type OpenEquation } from "@/store/formula";
@@ -53,8 +52,7 @@ export function FormulaEditor() {
       await refreshFiles();
       return target;
     },
-    // The desktop app asks from Rust, which doesn't know Formula yet.
-    server: isWeb ? {} : null,
+    server: formulaServer(),
     tint: "#623e64",
     words: () => ({ add: t("Insert below"), note: t("Goes in as LaTeX") }),
     editing: (path) => {
@@ -67,7 +65,8 @@ export function FormulaEditor() {
 
   const edit = formula?.edit;
   useEffect(() => {
-    if (!edit || !request || request === "new" || !isPlotPath(request.path)) return;
+    if (!edit || !request || request === "new" || !("path" in request)) return;
+    if (!isPlotPath(request.path)) return;
     useDiagramsStore.getState().open(null);
     edit(request.path);
   }, [request, edit]);

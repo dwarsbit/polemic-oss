@@ -1,0 +1,653 @@
+# Each line: commands ; English ; Dutch ; German ; French ; Spanish ; more English words to find it by
+# Commands on one line share a name. Of the commands that look the same, the first in this file shows first.
+# "|" in a command marks where the caret goes. "package:" names the package a command comes from, where Hand-TeX has another or none.
+# "=" after a command names one that looks the same, for a command Hand-TeX doesn't know.
+# The alphabets and the upright Greek letters are added by scripts/build.mjs.
+
+# Greek
+\alpha ; alpha ; alfa ; Alpha ; alpha ; alfa
+\beta ; beta ; bèta ; Beta ; bêta ; beta
+\gamma ; gamma ; gamma ; Gamma ; gamma ; gamma
+\delta ; delta ; delta ; Delta ; delta ; delta
+\epsilon ; epsilon ; epsilon ; Epsilon ; epsilon ; épsilon
+\varepsilon ; variant epsilon ; epsilon, variant ; Epsilon, Variante ; epsilon, variante ; épsilon, variante
+\zeta ; zeta ; zèta ; Zeta ; zêta ; zeta
+\eta ; eta ; èta ; Eta ; êta ; eta
+\theta ; theta ; thèta ; Theta ; thêta ; theta
+\vartheta ; variant theta ; thèta, variant ; Theta, Variante ; thêta, variante ; theta, variante
+\iota ; iota ; jota ; Iota ; iota ; iota
+\kappa ; kappa ; kappa ; Kappa ; kappa ; kappa
+\varkappa ; variant kappa ; kappa, variant ; Kappa, Variante ; kappa, variante ; kappa, variante
+\lambda ; lambda ; lambda ; Lambda ; lambda ; lambda
+\mu ; mu ; mu ; My ; mu ; mi ; micro
+\nu ; nu ; nu ; Ny ; nu ; ni
+\xi ; xi ; xi ; Xi ; xi ; xi
+\pi ; pi ; pi ; Pi ; pi ; pi
+\varpi ; variant pi ; pi, variant ; Pi, Variante ; pi, variante ; pi, variante
+\rho ; rho ; rho ; Rho ; rhô ; ro
+\varrho ; variant rho ; rho, variant ; Rho, Variante ; rhô, variante ; ro, variante
+\sigma ; sigma ; sigma ; Sigma ; sigma ; sigma
+\varsigma ; final sigma ; slotsigma ; Schluss-Sigma ; sigma final ; sigma final ; variant
+\tau ; tau ; tau ; Tau ; tau ; tau
+\upsilon ; upsilon ; ypsilon ; Ypsilon ; upsilon ; ípsilon
+\phi ; phi ; phi ; Phi ; phi ; fi
+\varphi ; variant phi ; phi, variant ; Phi, Variante ; phi, variante ; fi, variante
+\chi ; chi ; chi ; Chi ; khi ; ji
+\psi ; psi ; psi ; Psi ; psi ; psi
+\omega ; omega ; omega ; Omega ; oméga ; omega
+\digamma ; digamma ; digamma ; Digamma ; digamma ; digamma
+\Gamma ; capital gamma ; hoofdletter gamma ; großes Gamma ; gamma majuscule ; gamma mayúscula
+\Delta ; capital delta ; hoofdletter delta ; großes Delta ; delta majuscule ; delta mayúscula ; difference change
+\Theta ; capital theta ; hoofdletter thèta ; großes Theta ; thêta majuscule ; theta mayúscula
+\Xi ; capital xi ; hoofdletter xi ; großes Xi ; xi majuscule ; xi mayúscula
+\Upsilon ; capital upsilon ; hoofdletter ypsilon ; großes Ypsilon ; upsilon majuscule ; ípsilon mayúscula
+\Phi ; capital phi ; hoofdletter phi ; großes Phi ; phi majuscule ; fi mayúscula
+\Psi ; capital psi ; hoofdletter psi ; großes Psi ; psi majuscule ; psi mayúscula
+\Omega ; capital omega ; hoofdletter omega ; großes Omega ; oméga majuscule ; omega mayúscula ; ohm
+
+# Operators
+\pm ; plus or minus ; plusminus ; plus-minus ; plus ou moins ; más menos
+\mp ; minus or plus ; minplus ; minus-plus ; moins ou plus ; menos más
+\times ; times ; maal ; mal ; fois ; por ; multiply cross product multiplication
+\div ; divided by ; gedeeld door ; geteilt durch ; divisé par ; dividido entre ; division obelus
+\cdot \cdotp ; centered dot ; punt in het midden ; Malpunkt ; point centré ; punto centrado ; multiply product middle
+\bullet ; bullet ; opsommingspunt ; Aufzählungspunkt ; puce ; viñeta ; dot filled
+\textbullet ; bullet in text ; opsommingspunt in tekst ; Aufzählungspunkt im Text ; puce dans le texte ; viñeta en el texto ; dot
+\newmoon ; new moon ; nieuwe maan ; Neumond ; nouvelle lune ; luna nueva ; black filled circle
+\ast ; asterisk ; asterisk ; Sternchen ; astérisque ; asterisco ; star
+\star ; star ; ster ; Stern ; étoile ; estrella
+\bigstar ; filled star ; gevulde ster ; ausgefüllter Stern ; étoile pleine ; estrella rellena ; black
+\circ ; ring operator ; rondje ; Kringel ; rond ; círculo pequeño ; composition compose circle
+\bigcirc ; large circle ; grote cirkel ; großer Kreis ; grand cercle ; círculo grande
+\oplus ; circled plus ; plus in cirkel ; Plus im Kreis ; plus cerclé ; más en círculo ; direct sum xor
+\ominus \circleddash ; circled minus ; min in cirkel ; Minus im Kreis ; moins cerclé ; menos en círculo
+\otimes ; circled times ; maal in cirkel ; Malkreuz im Kreis ; fois cerclé ; por en círculo ; tensor product
+\oslash ; circled slash ; schuine streep in cirkel ; Schrägstrich im Kreis ; barre oblique cerclée ; barra en círculo ; division
+\odot ; circled dot ; punt in cirkel ; Punkt im Kreis ; point cerclé ; punto en círculo ; hadamard
+\circledcirc ; circled ring ; rondje in cirkel ; Kringel im Kreis ; rond cerclé ; círculo en círculo
+\circledast ; circled asterisk ; asterisk in cirkel ; Sternchen im Kreis ; astérisque cerclé ; asterisco en círculo ; convolution
+\boxplus ; plus in a square ; plus in vierkant ; Plus im Quadrat ; plus dans un carré ; más en cuadrado ; boxed
+\boxminus ; minus in a square ; min in vierkant ; Minus im Quadrat ; moins dans un carré ; menos en cuadrado ; boxed
+\boxtimes ; times in a square ; maal in vierkant ; Malkreuz im Quadrat ; fois dans un carré ; por en cuadrado ; boxed cross
+\boxdot ; dot in a square ; punt in vierkant ; Punkt im Quadrat ; point dans un carré ; punto en cuadrado ; boxed
+\cup ; union ; vereniging ; Vereinigung ; union ; unión ; set cup
+\cap ; intersection ; doorsnede ; Schnittmenge ; intersection ; intersección ; set cap
+\Cup ; double union ; dubbele vereniging ; doppelte Vereinigung ; double union ; doble unión
+\Cap ; double intersection ; dubbele doorsnede ; doppelter Schnitt ; double intersection ; doble intersección
+\uplus ; union with plus ; vereniging met plus ; Vereinigung mit Plus ; union avec plus ; unión con más ; disjoint multiset
+\sqcup ; square union ; vierkante vereniging ; eckige Vereinigung ; union carrée ; unión cuadrada ; join disjoint cup
+\sqcap ; square intersection ; vierkante doorsnede ; eckiger Schnitt ; intersection carrée ; intersección cuadrada ; meet cap
+\vee \lor ; or ; of ; oder ; ou ; o ; logical disjunction join wedge
+\wedge \land ; and ; en ; und ; et ; y ; logical conjunction meet wedge exterior
+\Lambda ; capital lambda ; hoofdletter lambda ; großes Lambda ; lambda majuscule ; lambda mayúscula
+\curlyvee ; curly or ; gekrulde of ; geschwungenes Oder ; ou courbé ; o rizado
+\curlywedge ; curly and ; gekrulde en ; geschwungenes Und ; et courbé ; y rizado
+\veebar ; exclusive or ; uitsluitende of ; ausschließendes Oder ; ou exclusif ; o exclusivo ; xor
+\barwedge ; and with a bar ; en met streep ; Und mit Strich ; et surligné ; y con barra ; nand
+\doublebarwedge ; and with two bars ; en met twee strepen ; Und mit zwei Strichen ; et surligné deux fois ; y con dos barras
+\smallsetminus ; small set minus ; klein verzamelingsverschil ; kleine Differenzmenge ; petite différence d’ensembles ; diferencia de conjuntos pequeña ; backslash
+\setminus ; set minus ; verschil van verzamelingen ; Differenzmenge ; différence d’ensembles ; diferencia de conjuntos ; backslash difference
+\backslash ; backslash ; backslash ; umgekehrter Schrägstrich ; barre oblique inverse ; barra inversa
+/ ; slash ; schuine streep ; Schrägstrich ; barre oblique ; barra ; division
+\wr ; wreath product ; kransproduct ; Kranzprodukt ; produit en couronne ; producto corona
+\amalg ; amalgamation ; amalgaam ; Amalgam ; amalgame ; amalgama ; coproduct
+\ltimes ; left semidirect product ; linker semidirect product ; linkes semidirektes Produkt ; produit semi-direct gauche ; producto semidirecto izquierdo
+\rtimes ; right semidirect product ; rechter semidirect product ; rechtes semidirektes Produkt ; produit semi-direct droit ; producto semidirecto derecho
+amssymb:\Join \bowtie ; bow tie ; vlinderdas ; Schleife ; nœud papillon ; pajarita ; join
+\leftthreetimes ; left three times ; driepoot naar links ; Dreibein nach links ; croix à trois branches vers la gauche ; cruz de tres brazos a la izquierda
+\rightthreetimes ; right three times ; driepoot naar rechts ; Dreibein nach rechts ; croix à trois branches vers la droite ; cruz de tres brazos a la derecha
+\divideontimes ; divide on times ; delen op maal ; Geteilt auf Mal ; divisé sur fois ; división sobre por
+\dotplus ; plus with a dot ; plus met punt ; Plus mit Punkt ; plus avec un point ; más con punto
+\intercal ; transpose sign ; transponeerteken ; Transpositionszeichen ; signe de transposition ; signo de transposición ; intercal
+\centerdot ; small filled square ; klein gevuld vierkant ; kleines ausgefülltes Quadrat ; petit carré plein ; cuadrado pequeño relleno ; dot
+
+# Large operators
+\sum ; sum ; som ; Summe ; somme ; suma ; sigma summation add
+\Sigma ; capital sigma ; hoofdletter sigma ; großes Sigma ; sigma majuscule ; sigma mayúscula
+\prod ; product ; product ; Produkt ; produit ; producto ; pi multiply
+\Pi ; capital pi ; hoofdletter pi ; großes Pi ; pi majuscule ; pi mayúscula
+\coprod ; coproduct ; coproduct ; Koprodukt ; coproduit ; coproducto ; disjoint
+\int ; integral ; integraal ; Integral ; intégrale ; integral
+\iint ; double integral ; dubbele integraal ; Doppelintegral ; intégrale double ; integral doble
+\iiint ; triple integral ; drievoudige integraal ; Dreifachintegral ; intégrale triple ; integral triple ; volume
+\iiiint ; fourfold integral ; viervoudige integraal ; Vierfachintegral ; intégrale quadruple ; integral cuádruple
+\idotsint ; many integrals ; veel integralen ; mehrfaches Integral ; intégrale multiple ; integral múltiple ; dots
+\oint ; contour integral ; kringintegraal ; Kurvenintegral ; intégrale curviligne ; integral de contorno ; closed line
+\bigcup ; large union ; grote vereniging ; große Vereinigung ; grande union ; unión grande ; cup
+\bigcap ; large intersection ; grote doorsnede ; großer Schnitt ; grande intersection ; intersección grande ; cap
+\bigvee ; large or ; grote of ; großes Oder ; grand ou ; o grande ; disjunction
+\bigwedge ; large and ; grote en ; großes Und ; grand et ; y grande ; conjunction exterior power
+\bigoplus ; large circled plus ; grote plus in cirkel ; großes Plus im Kreis ; grand plus cerclé ; más grande en círculo ; direct sum
+\bigotimes ; large circled times ; grote maal in cirkel ; großes Malkreuz im Kreis ; grand fois cerclé ; por grande en círculo ; tensor
+\bigodot ; large circled dot ; grote punt in cirkel ; großer Punkt im Kreis ; grand point cerclé ; punto grande en círculo
+\biguplus ; large union with plus ; grote vereniging met plus ; große Vereinigung mit Plus ; grande union avec plus ; unión grande con más ; disjoint
+\bigsqcup ; large square union ; grote vierkante vereniging ; große eckige Vereinigung ; grande union carrée ; unión cuadrada grande ; disjoint
+
+# Relations
+\leq amssymb:\le ; less than or equal ; kleiner dan of gelijk aan ; kleiner oder gleich ; inférieur ou égal ; menor o igual ; at most
+\geq amssymb:\ge ; greater than or equal ; groter dan of gelijk aan ; größer oder gleich ; supérieur ou égal ; mayor o igual ; at least
+\leqslant ; less than or equal, slanted ; kleiner dan of gelijk aan, schuin ; kleiner oder gleich, schräg ; inférieur ou égal, incliné ; menor o igual, inclinado
+\geqslant ; greater than or equal, slanted ; groter dan of gelijk aan, schuin ; größer oder gleich, schräg ; supérieur ou égal, incliné ; mayor o igual, inclinado
+\leqq ; less than over equals ; kleiner dan boven gelijk ; kleiner über gleich ; inférieur sur égal ; menor sobre igual
+\geqq ; greater than over equals ; groter dan boven gelijk ; größer über gleich ; supérieur sur égal ; mayor sobre igual
+\neq amssymb:\ne ; not equal ; niet gelijk ; ungleich ; différent ; distinto ; unequal
+\equiv ; identical to ; identiek aan ; identisch mit ; identique à ; idéntico a ; equivalent congruent modulo
+\approx ; approximately ; ongeveer gelijk ; ungefähr gleich ; environ égal ; aproximadamente ; almost equal
+\thickapprox ; thick approximately ; dik ongeveer gelijk ; dickes Ungefährzeichen ; environ égal, gras ; aproximadamente, grueso
+\approxeq ; approximately or equal ; ongeveer of gelijk ; ungefähr oder gleich ; environ ou égal ; aproximado o igual
+\sim ; tilde ; tilde ; Tilde ; tilde ; tilde ; similar distributed as
+\thicksim ; thick tilde ; dikke tilde ; dicke Tilde ; tilde gras ; tilde gruesa ; similar
+\simeq ; similar or equal ; gelijkvormig of gelijk ; ähnlich oder gleich ; semblable ou égal ; similar o igual ; homotopic asymptotic
+\cong ; congruent ; congruent ; kongruent ; congru ; congruente ; isomorphic
+\propto \varpropto ; proportional to ; evenredig met ; proportional zu ; proportionnel à ; proporcional a
+\doteq ; equals with a dot ; gelijk met punt ; gleich mit Punkt ; égal avec un point ; igual con punto ; definition limit
+\doteqdot ; equals with two dots ; gelijk met twee punten ; gleich mit zwei Punkten ; égal avec deux points ; igual con dos puntos
+\fallingdotseq ; equals with falling dots ; gelijk met dalende punten ; gleich mit fallenden Punkten ; égal avec points descendants ; igual con puntos descendentes ; image of
+\risingdotseq ; equals with rising dots ; gelijk met stijgende punten ; gleich mit steigenden Punkten ; égal avec points montants ; igual con puntos ascendentes
+\widehat= ; corresponds to ; komt overeen met ; entspricht ; correspond à ; corresponde a ; equals hat
+\triangleq ; equal by definition ; per definitie gelijk ; definitionsgemäß gleich ; égal par définition ; igual por definición ; triangle delta defined
+\circeq ; equals with a ring ; gelijk met rondje ; gleich mit Kringel ; égal avec un rond ; igual con círculo
+\eqcirc ; ring in equals ; rondje in gelijk ; Kringel im Gleichheitszeichen ; rond dans égal ; círculo en igual
+\bumpeq ; equals with a bump ; gelijk met bult ; gleich mit Höcker ; égal avec une bosse ; igual con joroba
+\Bumpeq ; equals with two bumps ; gelijk met twee bulten ; gleich mit zwei Höckern ; égal avec deux bosses ; igual con dos jorobas
+\asymp ; asymptotic to ; asymptotisch gelijk ; asymptotisch gleich ; asymptotique à ; asintótico a ; equivalent
+\backsim ; reversed tilde ; omgekeerde tilde ; umgekehrte Tilde ; tilde inversé ; tilde invertida
+\backsimeq ; reversed similar or equal ; omgekeerd gelijkvormig of gelijk ; umgekehrt ähnlich oder gleich ; semblable ou égal, inversé ; similar o igual, invertido
+\ll ; much less than ; veel kleiner dan ; viel kleiner als ; très inférieur à ; mucho menor que
+\gg ; much greater than ; veel groter dan ; viel größer als ; très supérieur à ; mucho mayor que
+\lll ; very much less than ; heel veel kleiner dan ; sehr viel kleiner als ; très très inférieur à ; muchísimo menor que
+\ggg ; very much greater than ; heel veel groter dan ; sehr viel größer als ; très très supérieur à ; muchísimo mayor que
+\lessdot ; less than with a dot ; kleiner dan met punt ; kleiner als mit Punkt ; inférieur avec un point ; menor con punto ; covered by
+\gtrdot ; greater than with a dot ; groter dan met punt ; größer als mit Punkt ; supérieur avec un point ; mayor con punto ; covers
+\lesssim ; less than or similar ; kleiner dan of gelijkvormig ; kleiner oder ähnlich ; inférieur ou semblable ; menor o similar ; tilde
+\gtrsim ; greater than or similar ; groter dan of gelijkvormig ; größer oder ähnlich ; supérieur ou semblable ; mayor o similar ; tilde
+\lessapprox ; less than or approximately ; kleiner dan of ongeveer gelijk ; kleiner oder ungefähr gleich ; inférieur ou environ égal ; menor o aproximado
+\gtrapprox ; greater than or approximately ; groter dan of ongeveer gelijk ; größer oder ungefähr gleich ; supérieur ou environ égal ; mayor o aproximado
+\lessgtr ; less or greater than ; kleiner of groter dan ; kleiner oder größer ; inférieur ou supérieur ; menor o mayor
+\gtrless ; greater or less than ; groter of kleiner dan ; größer oder kleiner ; supérieur ou inférieur ; mayor o menor
+\lesseqgtr ; less, equal or greater ; kleiner, gelijk of groter ; kleiner, gleich oder größer ; inférieur, égal ou supérieur ; menor, igual o mayor
+\gtreqless ; greater, equal or less ; groter, gelijk of kleiner ; größer, gleich oder kleiner ; supérieur, égal ou inférieur ; mayor, igual o menor
+\lesseqqgtr ; less, double equal or greater ; kleiner, dubbel gelijk of groter ; kleiner, doppelt gleich oder größer ; inférieur, double égal ou supérieur ; menor, doble igual o mayor
+\gtreqqless ; greater, double equal or less ; groter, dubbel gelijk of kleiner ; größer, doppelt gleich oder kleiner ; supérieur, double égal ou inférieur ; mayor, doble igual o menor
+\eqslantless ; equal or less, slanted ; gelijk of kleiner, schuin ; gleich oder kleiner, schräg ; égal ou inférieur, incliné ; igual o menor, inclinado
+\eqslantgtr ; equal or greater, slanted ; gelijk of groter, schuin ; gleich oder größer, schräg ; égal ou supérieur, incliné ; igual o mayor, inclinado
+\nless ; not less than ; niet kleiner dan ; nicht kleiner als ; pas inférieur ; no menor
+\ngtr ; not greater than ; niet groter dan ; nicht größer als ; pas supérieur ; no mayor
+\nleq ; not less or equal ; niet kleiner of gelijk ; nicht kleiner oder gleich ; ni inférieur ni égal ; ni menor ni igual
+\ngeq ; not greater or equal ; niet groter of gelijk ; nicht größer oder gleich ; ni supérieur ni égal ; ni mayor ni igual
+\nleqslant ; not less or equal, slanted ; niet kleiner of gelijk, schuin ; nicht kleiner oder gleich, schräg ; ni inférieur ni égal, incliné ; ni menor ni igual, inclinado
+\ngeqslant ; not greater or equal, slanted ; niet groter of gelijk, schuin ; nicht größer oder gleich, schräg ; ni supérieur ni égal, incliné ; ni mayor ni igual, inclinado
+\nleqq ; not less over equals ; niet kleiner boven gelijk ; nicht kleiner über gleich ; pas inférieur sur égal ; no menor sobre igual
+\ngeqq ; not greater over equals ; niet groter boven gelijk ; nicht größer über gleich ; pas supérieur sur égal ; no mayor sobre igual
+\lneq ; less than, not equal ; kleiner dan, niet gelijk ; kleiner, nicht gleich ; inférieur, non égal ; menor, no igual ; strictly
+\gneq ; greater than, not equal ; groter dan, niet gelijk ; größer, nicht gleich ; supérieur, non égal ; mayor, no igual ; strictly
+\lneqq \lvertneqq ; less than, not double equal ; kleiner dan, niet dubbel gelijk ; kleiner, nicht doppelt gleich ; inférieur, non double égal ; menor, no doble igual
+\gneqq \gvertneqq ; greater than, not double equal ; groter dan, niet dubbel gelijk ; größer, nicht doppelt gleich ; supérieur, non double égal ; mayor, no doble igual
+\lnsim ; less than, not similar ; kleiner dan, niet gelijkvormig ; kleiner, nicht ähnlich ; inférieur, non semblable ; menor, no similar
+\gnsim ; greater than, not similar ; groter dan, niet gelijkvormig ; größer, nicht ähnlich ; supérieur, non semblable ; mayor, no similar
+\lnapprox ; less than, not approximately ; kleiner dan, niet ongeveer gelijk ; kleiner, nicht ungefähr gleich ; inférieur, non environ égal ; menor, no aproximado
+\gnapprox ; greater than, not approximately ; groter dan, niet ongeveer gelijk ; größer, nicht ungefähr gleich ; supérieur, non environ égal ; mayor, no aproximado
+\ncong ; not congruent ; niet congruent ; nicht kongruent ; non congru ; no congruente ; isomorphic
+\nsim ; not similar ; niet gelijkvormig ; nicht ähnlich ; non semblable ; no similar ; tilde
+\not\approx ; not approximately ; niet ongeveer gelijk ; nicht ungefähr gleich ; non environ égal ; no aproximado
+\not\equiv ; not identical ; niet identiek ; nicht identisch ; non identique ; no idéntico ; congruent
+\not\simeq ; not similar or equal ; niet gelijkvormig of gelijk ; nicht ähnlich oder gleich ; ni semblable ni égal ; ni similar ni igual
+\prec ; precedes ; gaat vooraf aan ; Vorgänger von ; précède ; precede a
+\succ ; succeeds ; volgt op ; Nachfolger von ; succède à ; sucede a
+\preceq ; precedes or equal ; gaat vooraf aan of gelijk ; Vorgänger oder gleich ; précède ou égal ; precede o igual
+\succeq ; succeeds or equal ; volgt op of gelijk ; Nachfolger oder gleich ; succède ou égal ; sucede o igual ; positive semidefinite
+\preccurlyeq ; precedes or equal, curly ; gaat vooraf aan of gelijk, gekruld ; Vorgänger oder gleich, geschwungen ; précède ou égal, courbé ; precede o igual, rizado
+\succcurlyeq ; succeeds or equal, curly ; volgt op of gelijk, gekruld ; Nachfolger oder gleich, geschwungen ; succède ou égal, courbé ; sucede o igual, rizado
+\curlyeqprec ; equal or precedes ; gelijk of gaat vooraf aan ; gleich oder Vorgänger ; égal ou précède ; igual o precede
+\curlyeqsucc ; equal or succeeds ; gelijk of volgt op ; gleich oder Nachfolger ; égal ou succède ; igual o sucede
+\precsim ; precedes or similar ; gaat vooraf aan of gelijkvormig ; Vorgänger oder ähnlich ; précède ou semblable ; precede o similar
+\succsim ; succeeds or similar ; volgt op of gelijkvormig ; Nachfolger oder ähnlich ; succède ou semblable ; sucede o similar
+\precapprox ; precedes or approximately ; gaat vooraf aan of ongeveer gelijk ; Vorgänger oder ungefähr gleich ; précède ou environ égal ; precede o aproximado
+\succapprox ; succeeds or approximately ; volgt op of ongeveer gelijk ; Nachfolger oder ungefähr gleich ; succède ou environ égal ; sucede o aproximado
+\nprec ; does not precede ; gaat niet vooraf aan ; kein Vorgänger ; ne précède pas ; no precede
+\nsucc ; does not succeed ; volgt niet op ; kein Nachfolger ; ne succède pas ; no sucede
+\npreceq ; does not precede or equal ; gaat niet vooraf aan of gelijk ; weder Vorgänger noch gleich ; ni précède ni égal ; ni precede ni igual
+\nsucceq ; does not succeed or equal ; volgt niet op of gelijk ; weder Nachfolger noch gleich ; ni succède ni égal ; ni sucede ni igual
+\precnsim ; precedes, not similar ; gaat vooraf aan, niet gelijkvormig ; Vorgänger, nicht ähnlich ; précède, non semblable ; precede, no similar
+\succnsim ; succeeds, not similar ; volgt op, niet gelijkvormig ; Nachfolger, nicht ähnlich ; succède, non semblable ; sucede, no similar
+\precnapprox ; precedes, not approximately ; gaat vooraf aan, niet ongeveer gelijk ; Vorgänger, nicht ungefähr gleich ; précède, non environ égal ; precede, no aproximado
+\succnapprox ; succeeds, not approximately ; volgt op, niet ongeveer gelijk ; Nachfolger, nicht ungefähr gleich ; succède, non environ égal ; sucede, no aproximado
+\parallel ; parallel ; evenwijdig ; parallel ; parallèle ; paralelo ; double bar
+\| \Vert ; double bar ; dubbele streep ; Doppelstrich ; double barre ; doble barra ; norm parallel
+\shortparallel ; short parallel ; kort evenwijdig ; kurz parallel ; parallèle court ; paralelo corto
+\nparallel \nshortparallel ; not parallel ; niet evenwijdig ; nicht parallel ; non parallèle ; no paralelo
+\perp ; perpendicular ; loodrecht ; senkrecht ; perpendiculaire ; perpendicular ; orthogonal independent
+\bot ; bottom ; onderste element ; kleinstes Element ; élément minimal ; elemento mínimo ; false falsum contradiction up tack
+\mid ; divides ; deelt ; teilt ; divise ; divide a ; bar such that given conditional
+| \vert ; vertical bar ; verticale streep ; senkrechter Strich ; barre verticale ; barra vertical ; absolute value
+\shortmid ; short bar ; korte streep ; kurzer Strich ; barre courte ; barra corta ; divides
+\nmid \nshortmid ; does not divide ; deelt niet ; teilt nicht ; ne divise pas ; no divide a
+\smile \smallsmile ; smile ; glimlach ; Lächeln ; sourire ; sonrisa ; curve cup product
+\frown \smallfrown ; frown ; frons ; Stirnrunzeln ; froncement ; ceño ; curve cap
+\between ; between ; tussen ; zwischen ; entre ; entre
+\pitchfork ; pitchfork ; hooivork ; Heugabel ; fourche ; horca ; transversal
+\backepsilon ; reversed epsilon ; omgekeerde epsilon ; umgekehrtes Epsilon ; epsilon inversé ; épsilon invertida ; such that
+
+# Sets
+\in ; element of ; element van ; Element von ; appartient à ; pertenece a ; member belongs in set
+\notin ; not an element of ; geen element van ; kein Element von ; n’appartient pas à ; no pertenece a ; member not in
+\ni latex2e:\owns ; contains as member ; bevat als element ; enthält als Element ; contient l’élément ; contiene como elemento ; owns such that
+\subset ; subset ; deelverzameling ; Teilmenge ; sous-ensemble ; subconjunto ; contained inclusion
+\supset ; superset ; bovenverzameling ; Obermenge ; sur-ensemble ; superconjunto ; contains
+\subseteq ; subset or equal ; deelverzameling of gelijk ; Teilmenge oder gleich ; sous-ensemble ou égal ; subconjunto o igual ; contained inclusion
+\supseteq ; superset or equal ; bovenverzameling of gelijk ; Obermenge oder gleich ; sur-ensemble ou égal ; superconjunto o igual ; contains
+\subseteqq ; subset over equals ; deelverzameling boven gelijk ; Teilmenge über gleich ; sous-ensemble sur égal ; subconjunto sobre igual
+\supseteqq ; superset over equals ; bovenverzameling boven gelijk ; Obermenge über gleich ; sur-ensemble sur égal ; superconjunto sobre igual
+\subsetneq \varsubsetneq ; proper subset ; echte deelverzameling ; echte Teilmenge ; sous-ensemble strict ; subconjunto propio ; not equal strict
+\supsetneq \varsupsetneq ; proper superset ; echte bovenverzameling ; echte Obermenge ; sur-ensemble strict ; superconjunto propio ; not equal strict
+\subsetneqq \varsubsetneqq ; proper subset, double bar ; echte deelverzameling, dubbele streep ; echte Teilmenge, Doppelstrich ; sous-ensemble strict, double barre ; subconjunto propio, doble barra
+\supsetneqq \varsupsetneqq ; proper superset, double bar ; echte bovenverzameling, dubbele streep ; echte Obermenge, Doppelstrich ; sur-ensemble strict, double barre ; superconjunto propio, doble barra
+\not\subset ; not a subset ; geen deelverzameling ; keine Teilmenge ; pas un sous-ensemble ; no es subconjunto
+\not\supset ; not a superset ; geen bovenverzameling ; keine Obermenge ; pas un sur-ensemble ; no es superconjunto
+\nsubseteq ; not a subset or equal ; geen deelverzameling of gelijk ; weder Teilmenge noch gleich ; ni sous-ensemble ni égal ; ni subconjunto ni igual
+\nsupseteq ; not a superset or equal ; geen bovenverzameling of gelijk ; weder Obermenge noch gleich ; ni sur-ensemble ni égal ; ni superconjunto ni igual
+\nsubseteqq ; not a subset over equals ; geen deelverzameling boven gelijk ; keine Teilmenge über gleich ; pas un sous-ensemble sur égal ; no es subconjunto sobre igual
+\nsupseteqq ; not a superset over equals ; geen bovenverzameling boven gelijk ; keine Obermenge über gleich ; pas un sur-ensemble sur égal ; no es superconjunto sobre igual
+\Subset ; double subset ; dubbele deelverzameling ; doppelte Teilmenge ; double sous-ensemble ; doble subconjunto ; compactly contained
+\Supset ; double superset ; dubbele bovenverzameling ; doppelte Obermenge ; double sur-ensemble ; doble superconjunto
+\sqsubset ; square subset ; vierkante deelverzameling ; eckige Teilmenge ; sous-ensemble carré ; subconjunto cuadrado
+\sqsupset ; square superset ; vierkante bovenverzameling ; eckige Obermenge ; sur-ensemble carré ; superconjunto cuadrado
+\sqsubseteq ; square subset or equal ; vierkante deelverzameling of gelijk ; eckige Teilmenge oder gleich ; sous-ensemble carré ou égal ; subconjunto cuadrado o igual ; partial order refinement
+\sqsupseteq ; square superset or equal ; vierkante bovenverzameling of gelijk ; eckige Obermenge oder gleich ; sur-ensemble carré ou égal ; superconjunto cuadrado o igual
+\not\sqsubseteq ; not a square subset or equal ; geen vierkante deelverzameling of gelijk ; weder eckige Teilmenge noch gleich ; ni sous-ensemble carré ni égal ; ni subconjunto cuadrado ni igual
+\not\sqsupseteq ; not a square superset or equal ; geen vierkante bovenverzameling of gelijk ; weder eckige Obermenge noch gleich ; ni sur-ensemble carré ni égal ; ni superconjunto cuadrado ni igual
+\emptyset ; empty set ; lege verzameling ; leere Menge ; ensemble vide ; conjunto vacío ; null zero
+\varnothing ; empty set, round ; lege verzameling, rond ; leere Menge, rund ; ensemble vide, rond ; conjunto vacío, redondo ; null zero
+\complement ; complement ; complement ; Komplement ; complémentaire ; complemento
+\aleph ; aleph ; alef ; Aleph ; aleph ; álef ; cardinality hebrew
+\beth ; beth ; beth ; Beth ; beth ; bet ; hebrew
+\gimel ; gimel ; gimel ; Gimel ; gimel ; guímel ; hebrew
+\daleth ; daleth ; dalet ; Dalet ; daleth ; dálet ; hebrew
+
+# Logic
+\forall ; for all ; voor alle ; für alle ; pour tout ; para todo ; universal quantifier every
+\exists ; there exists ; er bestaat ; es gibt ; il existe ; existe ; existential quantifier some
+\nexists ; there is no ; er bestaat geen ; es gibt kein ; il n’existe pas ; no existe ; not exists
+\neg \lnot ; not ; niet ; nicht ; non ; no ; negation logical
+\top ; top ; bovenste element ; größtes Element ; élément maximal ; elemento máximo ; true verum tautology transpose down tack
+\vdash ; proves ; bewijst ; beweist ; prouve ; demuestra ; turnstile entails derives right tack
+\dashv ; left tack ; bewijst, omgekeerd ; Beweiszeichen, umgekehrt ; taquet gauche ; demuestra, invertido ; turnstile adjoint
+\nvdash ; does not prove ; bewijst niet ; beweist nicht ; ne prouve pas ; no demuestra ; turnstile
+\models \vDash ; models ; is waar in ; erfüllt ; satisfait ; satisface ; double turnstile entails semantic true
+\nvDash ; does not model ; is niet waar in ; erfüllt nicht ; ne satisfait pas ; no satisface ; double turnstile entails
+\Vdash ; forces ; dwingt af ; erzwingt ; force ; fuerza ; turnstile
+\nVDash ; double bar double turnstile, negated ; dubbele streep, dubbel bewijsteken, ontkend ; doppeltes Beweiszeichen, verneint ; double taquet double, nié ; doble trinquete doble, negado
+\Vvdash ; triple bar turnstile ; bewijsteken met drie strepen ; Beweiszeichen mit drei Strichen ; taquet à triple barre ; trinquete de triple barra
+\therefore ; therefore ; dus ; folglich ; donc ; por lo tanto ; dots hence
+\because ; because ; omdat ; weil ; parce que ; porque ; dots since
+\multimap ; multimap ; lollipop ; Lolli-Pfeil ; multimap ; multimapa ; linear implication lollipop
+
+# Arrows
+\rightarrow latex2e:\to ; right arrow ; pijl naar rechts ; Pfeil nach rechts ; flèche vers la droite ; flecha a la derecha ; to maps function limit
+\leftarrow latex2e:\gets ; left arrow ; pijl naar links ; Pfeil nach links ; flèche vers la gauche ; flecha a la izquierda ; gets assign
+\leftrightarrow ; left and right arrow ; pijl naar links en rechts ; Pfeil nach links und rechts ; flèche gauche et droite ; flecha a izquierda y derecha
+\longrightarrow ; long right arrow ; lange pijl naar rechts ; langer Pfeil nach rechts ; longue flèche vers la droite ; flecha larga a la derecha ; to
+\longleftarrow ; long left arrow ; lange pijl naar links ; langer Pfeil nach links ; longue flèche vers la gauche ; flecha larga a la izquierda
+\longleftrightarrow ; long left and right arrow ; lange pijl naar links en rechts ; langer Pfeil nach links und rechts ; longue flèche gauche et droite ; flecha larga a izquierda y derecha
+\Rightarrow ; double right arrow ; dubbele pijl naar rechts ; Doppelpfeil nach rechts ; double flèche vers la droite ; flecha doble a la derecha ; implies
+\Leftarrow ; double left arrow ; dubbele pijl naar links ; Doppelpfeil nach links ; double flèche vers la gauche ; flecha doble a la izquierda ; implied by
+\Leftrightarrow ; double left and right arrow ; dubbele pijl naar links en rechts ; Doppelpfeil nach links und rechts ; double flèche gauche et droite ; flecha doble a izquierda y derecha ; iff equivalent
+amsmath:\implies=\Longrightarrow ; implies ; impliceert ; impliziert ; implique ; implica ; long double right arrow
+amsmath:\iff=\Longleftrightarrow ; if and only if ; dan en slechts dan als ; genau dann, wenn ; si et seulement si ; si y solo si ; iff equivalent long double arrow
+amsmath:\impliedby=\Longleftarrow ; implied by ; volgt uit ; folgt aus ; est impliqué par ; es implicado por ; long double left arrow
+\Longrightarrow ; long double right arrow ; lange dubbele pijl naar rechts ; langer Doppelpfeil nach rechts ; longue double flèche vers la droite ; flecha doble larga a la derecha ; implies
+\Longleftarrow ; long double left arrow ; lange dubbele pijl naar links ; langer Doppelpfeil nach links ; longue double flèche vers la gauche ; flecha doble larga a la izquierda
+\Longleftrightarrow ; long double left and right arrow ; lange dubbele pijl naar links en rechts ; langer Doppelpfeil nach links und rechts ; longue double flèche gauche et droite ; flecha doble larga a izquierda y derecha ; iff
+\uparrow ; up arrow ; pijl omhoog ; Pfeil nach oben ; flèche vers le haut ; flecha hacia arriba ; increases
+\downarrow ; down arrow ; pijl omlaag ; Pfeil nach unten ; flèche vers le bas ; flecha hacia abajo ; decreases
+\updownarrow ; up and down arrow ; pijl omhoog en omlaag ; Pfeil nach oben und unten ; flèche haut et bas ; flecha arriba y abajo
+\Uparrow ; double up arrow ; dubbele pijl omhoog ; Doppelpfeil nach oben ; double flèche vers le haut ; flecha doble hacia arriba
+\Downarrow ; double down arrow ; dubbele pijl omlaag ; Doppelpfeil nach unten ; double flèche vers le bas ; flecha doble hacia abajo
+\Updownarrow ; double up and down arrow ; dubbele pijl omhoog en omlaag ; Doppelpfeil nach oben und unten ; double flèche haut et bas ; flecha doble arriba y abajo
+\nearrow ; arrow up right ; pijl rechtsomhoog ; Pfeil nach rechts oben ; flèche en haut à droite ; flecha arriba a la derecha ; northeast increasing
+\searrow ; arrow down right ; pijl rechtsomlaag ; Pfeil nach rechts unten ; flèche en bas à droite ; flecha abajo a la derecha ; southeast decreasing
+\swarrow ; arrow down left ; pijl linksomlaag ; Pfeil nach links unten ; flèche en bas à gauche ; flecha abajo a la izquierda ; southwest
+\nwarrow ; arrow up left ; pijl linksomhoog ; Pfeil nach links oben ; flèche en haut à gauche ; flecha arriba a la izquierda ; northwest
+\mapsto ; maps to ; beeldt af op ; wird abgebildet auf ; a pour image ; se aplica a ; arrow bar function
+\longmapsto ; long maps to ; beeldt af op, lang ; wird abgebildet auf, lang ; a pour image, long ; se aplica a, largo ; arrow bar function
+\hookrightarrow ; right arrow with a hook ; pijl naar rechts met haak ; Pfeil nach rechts mit Haken ; flèche à crochet vers la droite ; flecha con gancho a la derecha ; injection embedding inclusion
+\hookleftarrow ; left arrow with a hook ; pijl naar links met haak ; Pfeil nach links mit Haken ; flèche à crochet vers la gauche ; flecha con gancho a la izquierda ; injection embedding
+\twoheadrightarrow ; right arrow with two heads ; pijl naar rechts met twee punten ; Pfeil nach rechts mit zwei Spitzen ; flèche à deux têtes vers la droite ; flecha de dos puntas a la derecha ; surjection onto
+\twoheadleftarrow ; left arrow with two heads ; pijl naar links met twee punten ; Pfeil nach links mit zwei Spitzen ; flèche à deux têtes vers la gauche ; flecha de dos puntas a la izquierda ; surjection onto
+\rightarrowtail ; right arrow with a tail ; pijl naar rechts met staart ; Pfeil nach rechts mit Schwanz ; flèche à queue vers la droite ; flecha con cola a la derecha ; injection monomorphism
+\leftarrowtail ; left arrow with a tail ; pijl naar links met staart ; Pfeil nach links mit Schwanz ; flèche à queue vers la gauche ; flecha con cola a la izquierda ; injection
+\rightsquigarrow amssymb:\leadsto ; wavy right arrow ; golvende pijl naar rechts ; gewellter Pfeil nach rechts ; flèche ondulée vers la droite ; flecha ondulada a la derecha ; squiggly leads to
+\leftrightsquigarrow ; wavy left and right arrow ; golvende pijl naar links en rechts ; gewellter Pfeil nach links und rechts ; flèche ondulée gauche et droite ; flecha ondulada a izquierda y derecha ; squiggly
+\dashrightarrow ; dashed right arrow ; gestreepte pijl naar rechts ; gestrichelter Pfeil nach rechts ; flèche en tirets vers la droite ; flecha discontinua a la derecha ; rational map
+\dashleftarrow ; dashed left arrow ; gestreepte pijl naar links ; gestrichelter Pfeil nach links ; flèche en tirets vers la gauche ; flecha discontinua a la izquierda
+\looparrowright ; right arrow with a loop ; pijl naar rechts met lus ; Pfeil nach rechts mit Schleife ; flèche à boucle vers la droite ; flecha con lazo a la derecha
+\looparrowleft ; left arrow with a loop ; pijl naar links met lus ; Pfeil nach links mit Schleife ; flèche à boucle vers la gauche ; flecha con lazo a la izquierda
+\curvearrowright ; curved arrow, clockwise ; gebogen pijl met de klok mee ; gebogener Pfeil im Uhrzeigersinn ; flèche courbée, sens horaire ; flecha curva en sentido horario ; right group action
+\curvearrowleft ; curved arrow, counterclockwise ; gebogen pijl tegen de klok in ; gebogener Pfeil gegen den Uhrzeigersinn ; flèche courbée, sens antihoraire ; flecha curva en sentido antihorario ; left
+\circlearrowright ; circle arrow, clockwise ; cirkelpijl met de klok mee ; Kreispfeil im Uhrzeigersinn ; flèche circulaire, sens horaire ; flecha circular en sentido horario ; rotate right
+\circlearrowleft ; circle arrow, counterclockwise ; cirkelpijl tegen de klok in ; Kreispfeil gegen den Uhrzeigersinn ; flèche circulaire, sens antihoraire ; flecha circular en sentido antihorario ; rotate left
+\Rsh ; arrow turning right ; pijl met bocht naar rechts ; Pfeil mit Knick nach rechts ; flèche tournant à droite ; flecha que gira a la derecha ; shift
+\Lsh ; arrow turning left ; pijl met bocht naar links ; Pfeil mit Knick nach links ; flèche tournant à gauche ; flecha que gira a la izquierda ; shift
+\Rrightarrow ; triple right arrow ; driedubbele pijl naar rechts ; Dreifachpfeil nach rechts ; triple flèche vers la droite ; flecha triple a la derecha
+\Lleftarrow ; triple left arrow ; driedubbele pijl naar links ; Dreifachpfeil nach links ; triple flèche vers la gauche ; flecha triple a la izquierda
+\rightrightarrows ; two right arrows ; twee pijlen naar rechts ; zwei Pfeile nach rechts ; deux flèches vers la droite ; dos flechas a la derecha ; parallel uniform convergence
+\leftleftarrows ; two left arrows ; twee pijlen naar links ; zwei Pfeile nach links ; deux flèches vers la gauche ; dos flechas a la izquierda ; parallel
+\upuparrows ; two up arrows ; twee pijlen omhoog ; zwei Pfeile nach oben ; deux flèches vers le haut ; dos flechas hacia arriba ; parallel
+\downdownarrows ; two down arrows ; twee pijlen omlaag ; zwei Pfeile nach unten ; deux flèches vers le bas ; dos flechas hacia abajo ; parallel
+\rightleftarrows ; right arrow over left arrow ; pijl naar rechts boven pijl naar links ; Pfeil nach rechts über Pfeil nach links ; flèche droite sur flèche gauche ; flecha derecha sobre flecha izquierda ; adjoint
+\leftrightarrows ; left arrow over right arrow ; pijl naar links boven pijl naar rechts ; Pfeil nach links über Pfeil nach rechts ; flèche gauche sur flèche droite ; flecha izquierda sobre flecha derecha
+\rightleftharpoons ; harpoons right over left ; harpoenen rechts boven links ; Harpunen rechts über links ; harpons droite sur gauche ; arpones derecha sobre izquierda ; equilibrium reaction chemistry
+\leftrightharpoons ; harpoons left over right ; harpoenen links boven rechts ; Harpunen links über rechts ; harpons gauche sur droite ; arpones izquierda sobre derecha ; equilibrium
+\rightharpoonup ; right harpoon, barb up ; harpoen naar rechts, haak boven ; Harpune nach rechts, Haken oben ; harpon droit, barbe en haut ; arpón a la derecha, púa arriba ; weak convergence vector
+\rightharpoondown ; right harpoon, barb down ; harpoen naar rechts, haak onder ; Harpune nach rechts, Haken unten ; harpon droit, barbe en bas ; arpón a la derecha, púa abajo
+\leftharpoonup ; left harpoon, barb up ; harpoen naar links, haak boven ; Harpune nach links, Haken oben ; harpon gauche, barbe en haut ; arpón a la izquierda, púa arriba
+\leftharpoondown ; left harpoon, barb down ; harpoen naar links, haak onder ; Harpune nach links, Haken unten ; harpon gauche, barbe en bas ; arpón a la izquierda, púa abajo
+\upharpoonright ; up harpoon, barb right ; harpoen omhoog, haak rechts ; Harpune nach oben, Haken rechts ; harpon vers le haut, barbe à droite ; arpón hacia arriba, púa a la derecha ; restriction
+\upharpoonleft ; up harpoon, barb left ; harpoen omhoog, haak links ; Harpune nach oben, Haken links ; harpon vers le haut, barbe à gauche ; arpón hacia arriba, púa a la izquierda
+\downharpoonright ; down harpoon, barb right ; harpoen omlaag, haak rechts ; Harpune nach unten, Haken rechts ; harpon vers le bas, barbe à droite ; arpón hacia abajo, púa a la derecha
+\downharpoonleft ; down harpoon, barb left ; harpoen omlaag, haak links ; Harpune nach unten, Haken links ; harpon vers le bas, barbe à gauche ; arpón hacia abajo, púa a la izquierda
+\nrightarrow ; right arrow, crossed out ; pijl naar rechts, doorgestreept ; Pfeil nach rechts, durchgestrichen ; flèche droite barrée ; flecha derecha tachada ; not
+\nleftarrow ; left arrow, crossed out ; pijl naar links, doorgestreept ; Pfeil nach links, durchgestrichen ; flèche gauche barrée ; flecha izquierda tachada ; not
+\nleftrightarrow ; left and right arrow, crossed out ; pijl naar links en rechts, doorgestreept ; Pfeil nach links und rechts, durchgestrichen ; flèche gauche et droite barrée ; flecha a izquierda y derecha tachada ; not
+\nRightarrow ; does not imply ; impliceert niet ; impliziert nicht ; n’implique pas ; no implica ; not double right arrow
+\nLeftarrow ; not implied by ; volgt niet uit ; folgt nicht aus ; n’est pas impliqué par ; no es implicado por ; double left arrow
+\nLeftrightarrow ; not equivalent ; niet gelijkwaardig ; nicht äquivalent ; non équivalent ; no equivalente ; iff double arrow
+\mapsfrom ; maps from ; beeld van ; ist Bild von ; est l’image de ; es imagen de ; arrow bar
+\Mapsto ; double maps to ; beeldt af op, dubbel ; wird abgebildet auf, doppelt ; a pour image, double ; se aplica a, doble ; arrow bar
+\Mapsfrom ; double maps from ; beeld van, dubbel ; ist Bild von, doppelt ; est l’image de, double ; es imagen de, doble ; arrow bar
+\longmapsfrom ; long maps from ; beeld van, lang ; ist Bild von, lang ; est l’image de, long ; es imagen de, largo ; arrow bar
+\Longmapsto ; long double maps to ; beeldt af op, lang en dubbel ; wird abgebildet auf, lang und doppelt ; a pour image, long et double ; se aplica a, largo y doble
+\Longmapsfrom ; long double maps from ; beeld van, lang en dubbel ; ist Bild von, lang und doppelt ; est l’image de, long et double ; es imagen de, largo y doble
+\shortrightarrow ; short right arrow ; korte pijl naar rechts ; kurzer Pfeil nach rechts ; flèche courte vers la droite ; flecha corta a la derecha
+\shortleftarrow ; short left arrow ; korte pijl naar links ; kurzer Pfeil nach links ; flèche courte vers la gauche ; flecha corta a la izquierda
+\shortuparrow ; short up arrow ; korte pijl omhoog ; kurzer Pfeil nach oben ; flèche courte vers le haut ; flecha corta hacia arriba
+\shortdownarrow ; short down arrow ; korte pijl omlaag ; kurzer Pfeil nach unten ; flèche courte vers le bas ; flecha corta hacia abajo
+\rightarrowtriangle ; right arrow, open head ; pijl naar rechts, open punt ; Pfeil nach rechts, offene Spitze ; flèche droite, tête ouverte ; flecha derecha, punta abierta ; triangle
+\leftarrowtriangle ; left arrow, open head ; pijl naar links, open punt ; Pfeil nach links, offene Spitze ; flèche gauche, tête ouverte ; flecha izquierda, punta abierta ; triangle
+\leftrightarrowtriangle ; left and right arrow, open heads ; pijl naar links en rechts, open punten ; Pfeil nach links und rechts, offene Spitzen ; flèche gauche et droite, têtes ouvertes ; flecha a izquierda y derecha, puntas abiertas ; triangle
+\leftrightarroweq ; left and right arrow over equals ; pijl naar links en rechts boven gelijk ; Pfeil nach links und rechts über gleich ; flèche gauche et droite sur égal ; flecha a izquierda y derecha sobre igual
+\nnearrow ; steep arrow up right ; steile pijl rechtsomhoog ; steiler Pfeil nach rechts oben ; flèche raide en haut à droite ; flecha empinada arriba a la derecha
+\ssearrow ; steep arrow down right ; steile pijl rechtsomlaag ; steiler Pfeil nach rechts unten ; flèche raide en bas à droite ; flecha empinada abajo a la derecha
+\sswarrow ; steep arrow down left ; steile pijl linksomlaag ; steiler Pfeil nach links unten ; flèche raide en bas à gauche ; flecha empinada abajo a la izquierda
+\nnwarrow ; steep arrow up left ; steile pijl linksomhoog ; steiler Pfeil nach links oben ; flèche raide en haut à gauche ; flecha empinada arriba a la izquierda
+stmaryrd:\lightning ; lightning ; bliksem ; Blitz ; éclair ; rayo ; contradiction
+
+# Calculus and other signs
+\partial ; partial derivative ; partiële afgeleide ; partielle Ableitung ; dérivée partielle ; derivada parcial ; del boundary round d
+\nabla ; nabla ; nabla ; Nabla ; nabla ; nabla ; gradient del divergence curl
+\infty ; infinity ; oneindig ; unendlich ; infini ; infinito
+\prime ; prime ; accent ; Ableitungsstrich ; prime ; prima ; derivative
+\backprime ; reversed prime ; omgekeerd accent ; umgekehrter Ableitungsstrich ; prime inversé ; prima invertida
+\hbar \hslash ; reduced Planck constant ; gereduceerde constante van Planck ; reduziertes Planck-Wirkungsquantum ; constante de Planck réduite ; constante de Planck reducida ; h bar
+\ell ; script l ; schrijfletter l ; geschwungenes l ; l cursif ; l manuscrita ; length ell litre
+\imath ; i without a dot ; i zonder punt ; i ohne Punkt ; i sans point ; i sin punto ; dotless
+\jmath ; j without a dot ; j zonder punt ; j ohne Punkt ; j sans point ; j sin punto ; dotless
+\Re ; real part ; reëel deel ; Realteil ; partie réelle ; parte real ; complex
+\Im ; imaginary part ; imaginair deel ; Imaginärteil ; partie imaginaire ; parte imaginaria ; complex
+\wp ; Weierstrass p ; p van Weierstrass ; Weierstraß-p ; p de Weierstrass ; p de Weierstrass ; power set elliptic
+\eth ; eth ; eth ; Eth ; eth ; eth
+\mho ; inverted omega ; omgekeerde omega ; umgekehrtes Omega ; oméga renversé ; omega invertida ; mho siemens conductance
+\Finv ; turned F ; omgekeerde F ; gedrehtes F ; F retourné ; F girada
+\Game ; reversed G ; gespiegelde G ; gespiegeltes G ; G inversé ; G invertida ; game
+\Bbbk ; blackboard bold k ; k met dubbele lijn ; k mit Doppelstrich ; k ajouré ; k de pizarra ; field
+\circledS ; circled S ; S in cirkel ; S im Kreis ; S cerclé ; S en círculo
+\angle ; angle ; hoek ; Winkel ; angle ; ángulo
+\measuredangle ; measured angle ; gemeten hoek ; gemessener Winkel ; angle mesuré ; ángulo medido
+\sphericalangle ; spherical angle ; bolhoek ; Kugelwinkel ; angle sphérique ; ángulo esférico
+\surd ; root sign ; wortelteken ; Wurzelzeichen ; radical ; signo de raíz ; square check
+\cdots ; centered dots ; puntjes in het midden ; Punkte in der Mitte ; points centrés ; puntos centrados ; ellipsis
+\ldots \dots ; dots ; puntjes ; Punkte ; points de suspension ; puntos suspensivos ; ellipsis low
+\vdots ; vertical dots ; puntjes onder elkaar ; senkrechte Punkte ; points verticaux ; puntos verticales ; ellipsis matrix
+\ddots ; diagonal dots ; schuine puntjes ; schräge Punkte ; points en diagonale ; puntos diagonales ; ellipsis matrix
+\iddots ; diagonal dots, rising ; schuine puntjes omhoog ; schräge Punkte, steigend ; points en diagonale, montants ; puntos diagonales ascendentes ; ellipsis matrix
+\flat ; flat ; mol ; Be ; bémol ; bemol ; music
+\sharp ; sharp ; kruis ; Kreuz ; dièse ; sostenido ; music
+\natural ; natural ; herstellingsteken ; Auflösungszeichen ; bécarre ; becuadro ; music
+\clubsuit ; clubs ; klaveren ; Kreuz (Karten) ; trèfle ; tréboles ; card suit
+\diamondsuit ; diamonds ; ruiten ; Karo ; carreau ; diamantes ; card suit
+\heartsuit ; hearts ; harten ; Herz ; cœur ; corazones ; card suit love
+\spadesuit ; spades ; schoppen ; Pik ; pique ; picas ; card suit
+
+# Shapes
+\triangle ; triangle ; driehoek ; Dreieck ; triangle ; triángulo
+\bigtriangleup ; large triangle ; grote driehoek ; großes Dreieck ; grand triangle ; triángulo grande ; up
+\vartriangle ; small triangle ; kleine driehoek ; kleines Dreieck ; petit triangle ; triángulo pequeño ; up
+\blacktriangle ; filled triangle ; gevulde driehoek ; ausgefülltes Dreieck ; triangle plein ; triángulo relleno ; black up
+\bigtriangledown ; large triangle, pointing down ; grote driehoek omlaag ; großes Dreieck nach unten ; grand triangle vers le bas ; triángulo grande hacia abajo
+\triangledown ; triangle, pointing down ; driehoek omlaag ; Dreieck nach unten ; triangle vers le bas ; triángulo hacia abajo
+\blacktriangledown ; filled triangle, pointing down ; gevulde driehoek omlaag ; ausgefülltes Dreieck nach unten ; triangle plein vers le bas ; triángulo relleno hacia abajo ; black
+\triangleleft ; triangle, pointing left ; driehoek naar links ; Dreieck nach links ; triangle vers la gauche ; triángulo a la izquierda
+\triangleright ; triangle, pointing right ; driehoek naar rechts ; Dreieck nach rechts ; triangle vers la droite ; triángulo a la derecha
+amssymb:\lhd \vartriangleleft ; normal subgroup ; normale ondergroep ; Normalteiler ; sous-groupe distingué ; subgrupo normal ; triangle left
+amssymb:\rhd \vartriangleright ; contains as normal subgroup ; bevat als normale ondergroep ; enthält als Normalteiler ; contient comme sous-groupe distingué ; contiene como subgrupo normal ; triangle right
+\blacktriangleleft ; filled triangle, pointing left ; gevulde driehoek naar links ; ausgefülltes Dreieck nach links ; triangle plein vers la gauche ; triángulo relleno a la izquierda ; black
+\blacktriangleright ; filled triangle, pointing right ; gevulde driehoek naar rechts ; ausgefülltes Dreieck nach rechts ; triangle plein vers la droite ; triángulo relleno a la derecha ; black
+\trianglelefteq amssymb:\unlhd ; normal subgroup or equal ; normale ondergroep of gelijk ; Normalteiler oder gleich ; sous-groupe distingué ou égal ; subgrupo normal o igual ; left triangle
+\trianglerighteq amssymb:\unrhd ; contains as normal subgroup or equal ; bevat als normale ondergroep of gelijk ; enthält als Normalteiler oder gleich ; contient comme sous-groupe distingué ou égal ; contiene como subgrupo normal o igual ; right triangle
+\ntriangleleft ; not a normal subgroup ; geen normale ondergroep ; kein Normalteiler ; pas un sous-groupe distingué ; no es subgrupo normal ; left triangle
+\ntriangleright ; does not contain as normal subgroup ; bevat niet als normale ondergroep ; enthält nicht als Normalteiler ; ne contient pas comme sous-groupe distingué ; no contiene como subgrupo normal ; right triangle
+\ntrianglelefteq ; not a normal subgroup or equal ; geen normale ondergroep of gelijk ; weder Normalteiler noch gleich ; ni sous-groupe distingué ni égal ; ni subgrupo normal ni igual ; left triangle
+\ntrianglerighteq ; does not contain as normal subgroup or equal ; bevat niet als normale ondergroep of gelijk ; enthält weder als Normalteiler noch gleich ; ne contient ni comme sous-groupe distingué ni égal ; ni contiene como subgrupo normal ni igual ; right triangle
+\square amssymb:\Box ; square ; vierkant ; Quadrat ; carré ; cuadrado ; box end of proof qed necessarily
+\blacksquare ; filled square ; gevuld vierkant ; ausgefülltes Quadrat ; carré plein ; cuadrado relleno ; black box end of proof qed
+\diamond ; diamond ; ruit ; Raute ; losange ; rombo
+amssymb:\Diamond=\diamond ; large diamond ; grote ruit ; große Raute ; grand losange ; rombo grande ; possibly
+\lozenge ; lozenge ; smalle ruit ; schmale Raute ; losange étroit ; rombo estrecho ; diamond
+\blacklozenge ; filled lozenge ; gevulde ruit ; ausgefüllte Raute ; losange plein ; rombo relleno ; diamond black
+\diagup ; rising diagonal ; stijgende diagonaal ; steigende Diagonale ; diagonale montante ; diagonal ascendente ; slash
+\diagdown ; falling diagonal ; dalende diagonaal ; fallende Diagonale ; diagonale descendante ; diagonal descendente ; backslash
+
+# On the keyboard
++ ; plus ; plus ; plus ; plus ; más ; add sum
+* ; asterisk ; sterretje ; Sternchen ; astérisque ; asterisco ; star
+
+# Brackets
+[ ; left square bracket ; vierkante haak openen ; eckige Klammer auf ; crochet ouvrant ; corchete de apertura
+] ; right square bracket ; vierkante haak sluiten ; eckige Klammer zu ; crochet fermant ; corchete de cierre
+\{ ; left curly bracket ; accolade openen ; geschweifte Klammer auf ; accolade ouvrante ; llave de apertura ; brace set
+\} ; right curly bracket ; accolade sluiten ; geschweifte Klammer zu ; accolade fermante ; llave de cierre ; brace set
+\langle ; left angle bracket ; punthaak openen ; spitze Klammer auf ; chevron ouvrant ; paréntesis angular de apertura ; inner product bra
+\rangle ; right angle bracket ; punthaak sluiten ; spitze Klammer zu ; chevron fermant ; paréntesis angular de cierre ; inner product ket
+\lfloor ; left floor ; afronden naar beneden, links ; Abrundungsklammer auf ; partie entière, à gauche ; suelo, izquierda ; round down
+\rfloor ; right floor ; afronden naar beneden, rechts ; Abrundungsklammer zu ; partie entière, à droite ; suelo, derecha ; round down
+\lceil ; left ceiling ; afronden naar boven, links ; Aufrundungsklammer auf ; partie entière supérieure, à gauche ; techo, izquierda ; round up
+\rceil ; right ceiling ; afronden naar boven, rechts ; Aufrundungsklammer zu ; partie entière supérieure, à droite ; techo, derecha ; round up
+\llbracket ; left double square bracket ; dubbele vierkante haak openen ; doppelte eckige Klammer auf ; double crochet ouvrant ; corchete doble de apertura ; semantics denotation
+\rrbracket ; right double square bracket ; dubbele vierkante haak sluiten ; doppelte eckige Klammer zu ; double crochet fermant ; corchete doble de cierre ; semantics denotation
+\llparenthesis ; left double parenthesis ; dubbele haak openen ; doppelte runde Klammer auf ; double parenthèse ouvrante ; paréntesis doble de apertura ; banana bracket
+\rrparenthesis ; right double parenthesis ; dubbele haak sluiten ; doppelte runde Klammer zu ; double parenthèse fermante ; paréntesis doble de cierre ; banana bracket
+\llfloor ; left double floor ; dubbel afronden naar beneden, links ; doppelte Abrundungsklammer auf ; double partie entière, à gauche ; suelo doble, izquierda
+\rrfloor ; right double floor ; dubbel afronden naar beneden, rechts ; doppelte Abrundungsklammer zu ; double partie entière, à droite ; suelo doble, derecha
+\llceil ; left double ceiling ; dubbel afronden naar boven, links ; doppelte Aufrundungsklammer auf ; double partie entière supérieure, à gauche ; techo doble, izquierda
+\rrceil ; right double ceiling ; dubbel afronden naar boven, rechts ; doppelte Aufrundungsklammer zu ; double partie entière supérieure, à droite ; techo doble, derecha
+\lbag \Lbag ; left bag ; zakhaak openen ; Multimengenklammer auf ; crochet de multiensemble ouvrant ; paréntesis de multiconjunto de apertura ; multiset
+\rbag \Rbag ; right bag ; zakhaak sluiten ; Multimengenklammer zu ; crochet de multiensemble fermant ; paréntesis de multiconjunto de cierre ; multiset
+\ulcorner ; top left corner ; hoek linksboven ; Ecke oben links ; coin en haut à gauche ; esquina superior izquierda ; quine quote
+\urcorner ; top right corner ; hoek rechtsboven ; Ecke oben rechts ; coin en haut à droite ; esquina superior derecha ; quine quote
+\llcorner ; bottom left corner ; hoek linksonder ; Ecke unten links ; coin en bas à gauche ; esquina inferior izquierda
+\lrcorner ; bottom right corner ; hoek rechtsonder ; Ecke unten rechts ; coin en bas à droite ; esquina inferior derecha ; pullback
+
+# Constructs, by their shape where a drawing can find them ("=")
+amsmath:\frac{|}{} ; fraction ; breuk ; Bruch ; fraction ; fracción ; divide over
+latex2e:\sqrt{|}=\sqrt{} ; square root ; wortel ; Quadratwurzel ; racine carrée ; raíz cuadrada
+latex2e:\sqrt[|]{} ; n-th root ; n-de-machtswortel ; n-te Wurzel ; racine n-ième ; raíz enésima ; cube
+latex2e:\bar{|} ; bar ; streep erboven ; Querstrich ; barre au-dessus ; barra encima ; mean average accent
+latex2e:\vec{|} ; vector ; vector ; Vektor ; vecteur ; vector ; arrow accent
+latex2e:\hat{|} ; hat ; dakje ; Dach ; chapeau ; sombrero ; estimate accent circumflex
+latex2e:\widehat{|} ; wide hat ; breed dakje ; breites Dach ; chapeau large ; sombrero ancho ; estimate accent
+latex2e:\tilde{|} ; tilde above ; tilde erboven ; Tilde darüber ; tilde au-dessus ; tilde encima ; accent
+latex2e:\dot{|} ; dot above ; punt erboven ; Punkt darüber ; point au-dessus ; punto encima ; derivative time accent
+latex2e:\ddot{|} ; two dots above ; twee punten erboven ; zwei Punkte darüber ; deux points au-dessus ; dos puntos encima ; derivative time accent
+latex2e:\overline{|} ; overline ; lijn erboven ; Linie darüber ; trait au-dessus ; línea encima ; bar closure
+latex2e:\underline{|} ; underline ; onderstrepen ; Linie darunter ; trait au-dessous ; subrayado
+latex2e:\overbrace{|} ; brace above ; accolade erboven ; Klammer darüber ; accolade au-dessus ; llave encima
+latex2e:\underbrace{|} ; brace below ; accolade eronder ; Klammer darunter ; accolade au-dessous ; llave debajo
+amsmath:\binom{|}{} ; binomial coefficient ; binomiaalcoëfficiënt ; Binomialkoeffizient ; coefficient binomial ; coeficiente binomial ; choose combinations
+
+# Extra operators from stmaryrd
+\varotimes ; circled times, bold circle ; maal in dikke cirkel ; Malkreuz im dicken Kreis ; fois dans un cercle épais ; por en círculo grueso
+\varoplus ; circled plus, bold circle ; plus in dikke cirkel ; Plus im dicken Kreis ; plus dans un cercle épais ; más en círculo grueso
+\varominus ; circled minus, bold circle ; min in dikke cirkel ; Minus im dicken Kreis ; moins dans un cercle épais ; menos en círculo grueso
+\varodot ; circled dot, bold circle ; punt in dikke cirkel ; Punkt im dicken Kreis ; point dans un cercle épais ; punto en círculo grueso
+\varoslash ; circled slash, bold circle ; schuine streep in dikke cirkel ; Schrägstrich im dicken Kreis ; barre oblique dans un cercle épais ; barra en círculo grueso
+\varocircle ; circled ring, bold circle ; rondje in dikke cirkel ; Kringel im dicken Kreis ; rond dans un cercle épais ; círculo en círculo grueso
+\varoast ; circled asterisk, bold circle ; asterisk in dikke cirkel ; Sternchen im dicken Kreis ; astérisque dans un cercle épais ; asterisco en círculo grueso
+\varbigcirc ; large circle, bold ; grote dikke cirkel ; großer dicker Kreis ; grand cercle épais ; círculo grande grueso
+\obslash \varobslash ; circled backslash ; backslash in cirkel ; umgekehrter Schrägstrich im Kreis ; barre oblique inverse cerclée ; barra inversa en círculo
+\obar \varobar ; circled bar ; streep in cirkel ; Strich im Kreis ; barre cerclée ; barra vertical en círculo ; vertical
+\olessthan \varolessthan ; circled less than ; kleiner dan in cirkel ; Kleiner als im Kreis ; inférieur cerclé ; menor en círculo
+\ogreaterthan \varogreaterthan ; circled greater than ; groter dan in cirkel ; Größer als im Kreis ; supérieur cerclé ; mayor en círculo
+\ovee \varovee ; circled or ; of in cirkel ; Oder im Kreis ; ou cerclé ; o en círculo
+\owedge \varowedge ; circled and ; en in cirkel ; Und im Kreis ; et cerclé ; y en círculo
+\boxast ; asterisk in a square ; asterisk in vierkant ; Sternchen im Quadrat ; astérisque dans un carré ; asterisco en cuadrado ; boxed
+\boxbar ; bar in a square ; streep in vierkant ; Strich im Quadrat ; barre dans un carré ; barra vertical en cuadrado ; boxed
+\boxbox ; square in a square ; vierkant in vierkant ; Quadrat im Quadrat ; carré dans un carré ; cuadrado en cuadrado ; boxed
+\boxbslash ; backslash in a square ; backslash in vierkant ; umgekehrter Schrägstrich im Quadrat ; barre oblique inverse dans un carré ; barra inversa en cuadrado ; boxed
+\boxslash ; slash in a square ; schuine streep in vierkant ; Schrägstrich im Quadrat ; barre oblique dans un carré ; barra en cuadrado ; boxed
+\boxcircle ; circle in a square ; cirkel in vierkant ; Kreis im Quadrat ; cercle dans un carré ; círculo en cuadrado ; boxed
+\boxempty ; empty square ; leeg vierkant ; leeres Quadrat ; carré vide ; cuadrado vacío ; box
+\oblong ; upright rectangle ; staande rechthoek ; stehendes Rechteck ; rectangle debout ; rectángulo vertical ; box
+\talloblong ; tall rectangle ; hoge rechthoek ; hohes Rechteck ; grand rectangle ; rectángulo alto ; box
+\interleave ; three bars ; drie strepen ; drei Striche ; trois barres ; tres barras ; interleave
+\merge ; merge sign ; samenvoegteken ; Zusammenführungszeichen ; signe de fusion ; signo de fusión
+\nplus ; intersection with plus ; doorsnede met plus ; Schnitt mit Plus ; intersection avec plus ; intersección con más
+\inplus ; element of, with plus ; element van, met plus ; Element von, mit Plus ; appartient à, avec plus ; pertenece a, con más
+\niplus ; contains, with plus ; bevat, met plus ; enthält, mit Plus ; contient, avec plus ; contiene, con más
+\baro ; circle with a bar ; cirkel met streep ; Kreis mit Strich ; cercle avec barre ; círculo con barra
+\minuso ; minus and ring ; min met rondje ; Minus mit Kringel ; moins avec rond ; menos con círculo ; monus
+\moo ; plus with a short foot ; plus met korte voet ; Plus mit kurzem Fuß ; plus à pied court ; más de pie corto
+\sslash ; double slash ; dubbele schuine streep ; doppelter Schrägstrich ; double barre oblique ; barra doble ; quotient
+\bbslash ; double backslash ; dubbele backslash ; doppelter umgekehrter Schrägstrich ; double barre oblique inverse ; barra inversa doble
+\fatslash ; open slash ; open schuine streep ; offener Schrägstrich ; barre oblique ouverte ; barra hueca ; fat
+\fatbslash ; open backslash ; open backslash ; offener umgekehrter Schrägstrich ; barre oblique inverse ouverte ; barra inversa hueca ; fat
+\fatsemi ; open semicolon ; open puntkomma ; offenes Semikolon ; point-virgule ouvert ; punto y coma hueco ; fat composition
+\leftslice ; left slice ; plak naar links ; Scheibe nach links ; tranche gauche ; rebanada izquierda
+\rightslice ; right slice ; plak naar rechts ; Scheibe nach rechts ; tranche droite ; rebanada derecha
+\varcurlyvee ; curly or, bold ; gekrulde of, dik ; geschwungenes Oder, fett ; ou courbé, gras ; o rizado, grueso
+\varcurlywedge ; curly and, bold ; gekrulde en, dik ; geschwungenes Und, fett ; et courbé, gras ; y rizado, grueso
+\curlyveedownarrow ; curly or with arrow down ; gekrulde of met pijl omlaag ; geschwungenes Oder mit Pfeil nach unten ; ou courbé avec flèche bas ; o rizado con flecha abajo
+\curlyveeuparrow ; curly or with arrow up ; gekrulde of met pijl omhoog ; geschwungenes Oder mit Pfeil nach oben ; ou courbé avec flèche haut ; o rizado con flecha arriba
+\curlywedgedownarrow ; curly and with arrow down ; gekrulde en met pijl omlaag ; geschwungenes Und mit Pfeil nach unten ; et courbé avec flèche bas ; y rizado con flecha abajo
+\curlywedgeuparrow ; curly and with arrow up ; gekrulde en met pijl omhoog ; geschwungenes Und mit Pfeil nach oben ; et courbé avec flèche haut ; y rizado con flecha arriba
+\vartimes ; small times ; kleine maal ; kleines Malkreuz ; petit fois ; por pequeño ; cross
+\Yup ; Y shape, up ; Y-vorm omhoog ; Y-Form nach oben ; forme en Y vers le haut ; forma de Y hacia arriba
+\Ydown ; Y shape, down ; Y-vorm omlaag ; Y-Form nach unten ; forme en Y vers le bas ; forma de Y hacia abajo
+\Yleft ; Y shape, left ; Y-vorm naar links ; Y-Form nach links ; forme en Y vers la gauche ; forma de Y a la izquierda
+\Yright ; Y shape, right ; Y-vorm naar rechts ; Y-Form nach rechts ; forme en Y vers la droite ; forma de Y a la derecha
+\binampersand ; ampersand operator ; en-teken als operator ; Et-Zeichen als Operator ; opérateur esperluette ; operador et ; and
+\bindnasrepma ; inverted ampersand ; omgekeerd en-teken ; umgekehrtes Et-Zeichen ; esperluette renversée ; et invertido ; par linear logic
+
+# Text signs
+\& ; ampersand ; en-teken ; Et-Zeichen ; esperluette ; et ; and
+\% ; percent ; procent ; Prozent ; pour cent ; por ciento
+\textperthousand ; per mille ; promille ; Promille ; pour mille ; por mil ; thousand
+\textpertenthousand ; per ten thousand ; per tienduizend ; pro Zehntausend ; pour dix mille ; por diez mil ; basis point
+\# ; number sign ; hekje ; Rautezeichen ; croisillon ; almohadilla ; hash
+\S ; section sign ; paragraafteken ; Paragrafenzeichen ; signe de section ; signo de sección ; paragraph
+\P ; paragraph sign ; alineateken ; Absatzzeichen ; pied-de-mouche ; signo de párrafo ; pilcrow
+\dag ; dagger ; kruisje ; Kreuz (Fußnote) ; obèle ; obelisco ; cross footnote
+\ddag ; double dagger ; dubbel kruisje ; Doppelkreuz (Fußnote) ; double obèle ; obelisco doble ; footnote
+\dagger ; dagger in math ; kruisje in formule ; Kreuz in Formel ; obèle en mode mathématique ; obelisco en fórmula ; conjugate transpose adjoint
+\ddagger ; double dagger in math ; dubbel kruisje in formule ; Doppelkreuz in Formel ; double obèle en mode mathématique ; obelisco doble en fórmula
+\copyright ; copyright ; copyright ; Copyright ; copyright ; copyright
+\textregistered ; registered trademark ; gedeponeerd handelsmerk ; eingetragene Marke ; marque déposée ; marca registrada ; circled R
+\circledR ; circled R in math ; R in cirkel in formule ; R im Kreis in Formel ; R cerclé en mode mathématique ; R en círculo en fórmula
+\texttrademark ; trademark ; handelsmerk ; Marke ; marque commerciale ; marca comercial ; tm
+\textservicemark ; service mark ; dienstmerk ; Dienstleistungsmarke ; marque de service ; marca de servicio ; sm
+\textcircledP ; sound recording copyright ; copyright op opname ; Tonträger-Copyright ; copyright phonographique ; copyright de grabación ; circled P
+\textcopyleft ; copyleft ; copyleft ; Copyleft ; copyleft ; copyleft
+\texteuro ; euro ; euro ; Euro ; euro ; euro ; currency money
+\pounds ; pound ; pond ; Pfund ; livre sterling ; libra esterlina ; currency money sterling
+\$ ; dollar ; dollar ; Dollar ; dollar ; dólar ; currency money
+\textcent ; cent ; cent ; Cent ; cent ; centavo ; currency money
+\textyen ; yen ; yen ; Yen ; yen ; yen ; currency money yuan
+\textwon ; won ; won ; Won ; won ; won ; currency money
+\textbaht ; baht ; baht ; Baht ; baht ; baht ; currency money
+\textdong ; dong ; dong ; Dong ; dông ; dong ; currency money
+\textnaira ; naira ; naira ; Naira ; naira ; naira ; currency money
+\textpeso ; peso ; peso ; Peso ; peso ; peso ; currency money
+\textguarani ; guaraní ; guaraní ; Guaraní ; guarani ; guaraní ; currency money
+\textlira ; lira ; lire ; Lira ; lire ; lira ; currency money
+\textflorin ; florin ; florijn ; Florin ; florin ; florín ; currency money guilder
+\textcurrency ; currency sign ; valutateken ; Währungszeichen ; signe monétaire ; signo de moneda ; money
+\textdegree ; degree ; graad ; Grad ; degré ; grado ; temperature angle
+\textnumero ; number, No. ; nummer ; Nummer ; numéro ; número ; numero
+\textestimated ; estimated ; geschat ; Schätzzeichen ; estimé ; estimado ; e mark
+\textreferencemark ; reference mark ; verwijsteken ; Verweiszeichen ; appel de note ; marca de referencia
+\textrecipe ; recipe ; recept ; Rezept ; ordonnance ; receta ; prescription medicine
+\textinterrobang ; interrobang ; vraaguitroepteken ; Fragerufzeichen ; point exclarrogatif ; interrobang ; question exclamation
+\textonehalf ; one half ; een half ; ein Halb ; un demi ; un medio ; fraction
+\textonequarter ; one quarter ; een kwart ; ein Viertel ; un quart ; un cuarto ; fraction
+\textthreequarters ; three quarters ; drie kwart ; drei Viertel ; trois quarts ; tres cuartos ; fraction
+\textmusicalnote ; musical note ; muzieknoot ; Musiknote ; note de musique ; nota musical ; music
+\textvisiblespace ; visible space ; zichtbare spatie ; sichtbares Leerzeichen ; espace visible ; espacio visible ; blank
+\textbrokenbar ; broken bar ; onderbroken streep ; unterbrochener Strich ; barre brisée ; barra partida
+\checkmark ; check mark ; vinkje ; Häkchen ; coche ; marca de verificación ; tick yes
+\maltese ; Maltese cross ; maltezer kruis ; Malteserkreuz ; croix de Malte ; cruz de Malta
+\ss ; sharp s ; Duitse ringel-s ; Eszett ; eszett ; eszett ; german
+\o ; o with a slash ; o met streep ; o mit Strich ; o barré ; o con barra ; danish norwegian
+\O ; O with a slash ; O met streep ; O mit Strich ; O barré ; O con barra ; danish norwegian
+\l ; l with a slash ; l met streep ; l mit Strich ; l barré ; l con barra ; polish
+\L ; L with a slash ; L met streep ; L mit Strich ; L barré ; L con barra ; polish
+\aa ; a with a ring ; a met rondje ; a mit Ring ; a rond en chef ; a con anillo ; swedish danish
+\AA ; A with a ring ; A met rondje ; A mit Ring ; A rond en chef ; A con anillo ; angstrom swedish danish
+\ae ; ae ligature ; ae-ligatuur ; ae-Ligatur ; ligature ae ; ligadura ae
+\AE ; AE ligature ; AE-ligatuur ; AE-Ligatur ; ligature AE ; ligadura AE
+\oe ; oe ligature ; oe-ligatuur ; oe-Ligatur ; ligature oe ; ligadura oe
+\OE ; OE ligature ; OE-ligatuur ; OE-Ligatur ; ligature OE ; ligadura OE
+
+# Planets, zodiac and pictures
+wasysym:\sun ; sun ; zon ; Sonne ; soleil ; sol
+\astrosun ; sun, astronomy ; zon, astronomie ; Sonne, Astronomie ; soleil, astronomie ; sol, astronomía ; solar mass circled dot
+wasysym:\mercury ; Mercury ; Mercurius ; Merkur ; Mercure ; Mercurio ; planet
+wasysym:\venus ; Venus ; Venus ; Venus ; Vénus ; Venus ; planet
+wasysym:\female ; female ; vrouwelijk ; weiblich ; féminin ; femenino ; woman
+wasysym:\earth ; Earth ; aarde ; Erde ; Terre ; Tierra ; planet
+wasysym:\mars ; Mars ; Mars ; Mars ; Mars ; Marte ; planet
+wasysym:\male ; male ; mannelijk ; männlich ; masculin ; masculino ; man
+wasysym:\jupiter ; Jupiter ; Jupiter ; Jupiter ; Jupiter ; Júpiter ; planet
+wasysym:\saturn ; Saturn ; Saturnus ; Saturn ; Saturne ; Saturno ; planet
+wasysym:\uranus ; Uranus ; Uranus ; Uranus ; Uranus ; Urano ; planet
+wasysym:\neptune ; Neptune ; Neptunus ; Neptun ; Neptune ; Neptuno ; planet
+wasysym:\pluto ; Pluto ; Pluto ; Pluto ; Pluton ; Plutón ; planet
+\fullmoon ; full moon ; volle maan ; Vollmond ; pleine lune ; luna llena
+\leftmoon ; moon, waning ; afnemende maan ; abnehmender Mond ; lune décroissante ; luna menguante ; crescent
+\rightmoon ; moon, waxing ; wassende maan ; zunehmender Mond ; lune croissante ; luna creciente ; crescent
+\ascnode ; ascending node ; klimmende knoop ; aufsteigender Knoten ; nœud ascendant ; nodo ascendente ; orbit
+\descnode ; descending node ; dalende knoop ; absteigender Knoten ; nœud descendant ; nodo descendente ; orbit
+\conjunction ; conjunction, astronomy ; conjunctie, astronomie ; Konjunktion, Astronomie ; conjonction, astronomie ; conjunción, astronomía ; planet
+\opposition ; opposition, astronomy ; oppositie, astronomie ; Opposition, Astronomie ; opposition, astronomie ; oposición, astronomía ; planet
+wasysym:\aries ; Aries ; Ram ; Widder ; Bélier ; Aries ; zodiac
+wasysym:\taurus ; Taurus ; Stier ; Stier ; Taureau ; Tauro ; zodiac
+wasysym:\gemini ; Gemini ; Tweelingen ; Zwillinge ; Gémeaux ; Géminis ; zodiac
+wasysym:\cancer ; Cancer ; Kreeft ; Krebs ; Cancer ; Cáncer ; zodiac
+wasysym:\leo ; Leo ; Leeuw ; Löwe ; Lion ; Leo ; zodiac
+wasysym:\virgo ; Virgo ; Maagd ; Jungfrau ; Vierge ; Virgo ; zodiac
+wasysym:\libra ; Libra ; Weegschaal ; Waage ; Balance ; Libra ; zodiac
+wasysym:\scorpio ; Scorpio ; Schorpioen ; Skorpion ; Scorpion ; Escorpio ; zodiac
+wasysym:\sagittarius ; Sagittarius ; Boogschutter ; Schütze ; Sagittaire ; Sagitario ; zodiac
+wasysym:\capricornus ; Capricorn ; Steenbok ; Steinbock ; Capricorne ; Capricornio ; zodiac
+wasysym:\aquarius ; Aquarius ; Waterman ; Wassermann ; Verseau ; Acuario ; zodiac
+wasysym:\pisces ; Pisces ; Vissen ; Fische ; Poissons ; Piscis ; zodiac
+wasysym:\smiley ; smiling face ; lachend gezicht ; lachendes Gesicht ; visage souriant ; cara sonriente ; smiley happy
+\blacksmiley ; filled smiling face ; gevuld lachend gezicht ; ausgefülltes lachendes Gesicht ; visage souriant plein ; cara sonriente rellena ; smiley
+\frownie ; sad face ; verdrietig gezicht ; trauriges Gesicht ; visage triste ; cara triste ; frown
+\bell ; bell ; bel ; Glocke ; cloche ; campana
+\clock ; clock ; klok ; Uhr ; horloge ; reloj ; time
+\phone ; telephone ; telefoon ; Telefon ; téléphone ; teléfono
+\recorder ; recorder ; opnameteken ; Aufnahmezeichen ; enregistreur ; grabadora ; tape
+\diameter ; diameter ; diameter ; Durchmesser ; diamètre ; diámetro ; round
+\invdiameter ; inverted diameter ; omgekeerde diameter ; umgekehrter Durchmesser ; diamètre inversé ; diámetro invertido
+\kreuz ; Maltese cross, bold ; maltezer kruis, dik ; Malteserkreuz, fett ; croix de Malte, grasse ; cruz de Malta, gruesa
+\Letter ; envelope ; envelop ; Briefumschlag ; enveloppe ; sobre ; mail letter
+\Email ; email ; e-mail ; E-Mail ; e-mail ; correo electrónico ; mail
+\Mobilefone ; mobile phone ; mobiele telefoon ; Mobiltelefon ; téléphone portable ; teléfono móvil ; cell
+\Faxmachine ; fax machine ; faxapparaat ; Faxgerät ; télécopieur ; máquina de fax
+\Heart ; heart ; hart ; Herz ; cœur ; corazón ; love
+\Cross ; Latin cross ; Latijns kruis ; lateinisches Kreuz ; croix latine ; cruz latina ; christian died
+\Celtcross ; Celtic cross ; Keltisch kruis ; keltisches Kreuz ; croix celtique ; cruz celta
+\Ankh ; ankh ; ankh ; Anch ; ânkh ; anj ; egyptian life
+\Yinyang ; yin and yang ; yin en yang ; Yin und Yang ; yin et yang ; yin y yang ; taoism
+\Bat ; bat ; vleermuis ; Fledermaus ; chauve-souris ; murciélago
+\Mundus ; globe ; wereldbol ; Weltkugel ; globe ; globo ; world earth
+\Lightning ; lightning in text ; bliksem in tekst ; Blitz im Text ; éclair dans le texte ; rayo en el texto ; contradiction

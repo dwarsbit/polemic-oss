@@ -9,8 +9,10 @@ import {
   HEADS,
   RELATIONS,
   fill,
+  hasHead,
   head,
   isBranch,
+  isRelation,
   names,
   parts,
   type Branch,
@@ -28,6 +30,8 @@ export type ReadProblem =
   | { why: "unknownFunction"; name: string }
   /** A function of two gets one, or the other way round. */
   | { why: "howMany"; name: string; wants: number }
+  /** A function in pieces, at a place where none of them holds. */
+  | { why: "nowhere" }
   /** Read, but nothing here can work with it. */
   | { why: "unsupported"; what: string }
   | { why: "tooLong" };
@@ -82,6 +86,9 @@ export function readTex(tex: string, known: Known = {}): Tree {
       .map(([, name]) => [name, SOUGHT]),
   );
   const tree = settle(raw, { ...known, ...sought });
+  // Nothing can be done with a point but look at it.
+  if (parts(tree).some((part) => hasHead(part, "Point")))
+    throw new ReadError({ why: "unfinished" });
   // An i that a sum doesn't count with is the imaginary unit.
   return names(tree).includes("i") && !Object.hasOwn(known, "i")
     ? fill(tree, { i: "ImaginaryUnit" })
@@ -98,6 +105,15 @@ function tidy(tex: string): string {
       .replace(/\\label\{[^{}]*\}/g, "")
       .replace(/\\(?:tag)\*?\{[^{}]*\}/g, "")
       .replace(/[.,;]\s*$/, "")
+      // The words between the pieces of a function, in the languages of the apps.
+      .replace(
+        /\\(?:text|textrm|mathrm)\{\s*(?:if|for|when|als|voor|wenn|falls|f[uü]r|si|pour|para)\s*\}/g,
+        " ",
+      )
+      .replace(
+        /&\s*\\(?:text|textrm|mathrm)\{\s*(?:else|otherwise|anders|sonst|sinon|si no|en otro caso|autrement)\s*\}/g,
+        "",
+      )
       // ln x · x is x ln x; Compute Engine takes the whole product into the logarithm.
       .replace(
         /(\\(?:ln|log|sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh)(?:\s*[_^]\s*(?:\w|\{[^{}]*\}))*)\s*(\\(?!cdot|times|left|frac)[a-z]+|(?<![a-z])[a-zA-Z]|\d+)(?=\s*\\(?:cdot|times)(?![a-z]))/g,
@@ -157,6 +173,8 @@ export function settle(raw: Raw, known: Known = {}): Tree {
         return ["List", ...all];
       throw new ReadError({ why: "unfinished" });
     }
+    case "Which":
+      return pieces(rest, known);
     case "InvisibleOperator":
       return product(rest, known);
     case "Apply":
@@ -339,7 +357,29 @@ function flat(kind: "Add" | "Multiply", all: Tree[]): Tree {
 function bracketed(rest: Raw[], known: Known): Tree {
   const [inside] = rest;
   if (inside === undefined) throw new ReadError({ why: "unfinished" });
+  // (4 sin t, 2 cos t)
+  if (isRaw(inside) && inside[0] === "Sequence" && inside.length === 3) {
+    const both = inside.slice(1).map((one) => settle(one, known));
+    if (!both.some((one) => isRelation(one) || hasHead(one, "Point", "Matrix")))
+      return ["Point", ...both];
+  }
   return settle(inside, known);
+}
+
+/** The pieces of a function, each with where it holds. */
+function pieces(rest: Raw[], known: Known): Tree {
+  const all: Tree[] = [];
+  for (let n = 0; n < rest.length; n += 2) {
+    const [where, is] = [rest[n], settle(rest[n + 1], known)];
+    // x + y &= 1 is an equation that is lined up with others.
+    if (isRelation(is)) throw new ReadError({ why: "unsupported", what: "\\{" });
+    if (where === "True") return all.length ? ["Which", ...all, is] : is;
+    const condition = settle(where, known);
+    if (!isRelation(condition) && head(condition) !== "And" && head(condition) !== "Or")
+      throw new ReadError({ why: "unfinished" });
+    all.push(condition, is);
+  }
+  return ["Which", ...all];
 }
 
 /** The parts of a bracket: f(x, y) has two. */
@@ -454,22 +494,37 @@ function ranged(kind: string, rest: Raw[], known: Known): Tree {
 export function definitionIn(
   tex: string,
 ): { name: string; takes: string[]; body: string } | null {
+  // The < in the pieces of a function has nothing to do with the line itself.
+  const cases: string[] = [];
+  const whole = tidy(tex).replace(
+    /\\begin\{cases\}.*?\\end\{cases\}/gs,
+    (one) => `§${cases.push(one) - 1}§`,
+  );
   const match =
     /^\s*(\\?[A-Za-z]+(?:_(?:\w|\{\w+\}))?)\s*(?:(?:\\left)?\(([^()=]*?)(?:\\right)?\))?\s*(?::=|=)([^=<>]+)(=[^<>]+)?$/.exec(
-      tidy(tex),
+      whole,
     );
   if (!match) return null;
   const name = asName(match[1]);
   if (!name || (match[4] && asName(match[3]))) return null;
   const takes = match[2] === undefined ? [] : match[2].split(",").map(asName);
   if (takes.some((one) => !one)) return null;
-  return { name, takes: takes as string[], body: match[3] };
+  return {
+    name,
+    takes: takes as string[],
+    body: match[3].replace(/§(\d+)§/g, (_, n) => cases[n]),
+  };
 }
+
+/** What already has a meaning: sin(x) = 1/2 is an equation, not a function called sin. */
+const TAKEN =
+  /^\\(?:arc|ar)?(?:sin|cos|tan|cot|sec|csc)h?$|^\\(?:ln|log|lg|lb|exp|det|min|max|gcd|lcm|lim|arg|dim|ker|sup|inf|infty|pi|deg)$/;
 
 /** One name in LaTeX as the trees have it: \theta is theta, x_{1} is x_1. */
 function asName(tex: string): string | null {
   const bare = tex.trim();
   if (!/^(?:[A-Za-z]|\\[A-Za-z]+)(?:_(?:\w|\{\w+\}))?$/.test(bare)) return null;
+  if (TAKEN.test(bare.replace(/_.*$/, ""))) return null;
   const raw = engine().parse(bare, { form: "raw" }).json;
   if (typeof raw !== "string" || raw === "e" || raw === "Pi") return null;
   return SINGLE.test(raw) || /^[a-zA-Z]+$/.test(raw) ? raw : null;

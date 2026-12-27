@@ -1,0 +1,282 @@
+/*
+ * Find a symbol, in Polemic's Symbols panel and Cursive's equation field. Plain CSS on the
+ * page's own tokens, so each app shows it in its own colors and in dark mode.
+ */
+.sk-symbols {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  color: var(--foreground);
+  font-size: 13px;
+  container-type: inline-size;
+}
+.sk-symbols-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.sk-symbols button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sk-symbols :is(input, button):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--tint-soft);
+}
+.sk-symbols-ask {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.sk-symbols-bar {
+  display: flex;
+  gap: 6px;
+}
+.sk-symbols-field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+}
+.sk-symbols-field:focus-within {
+  border-color: var(--ring);
+}
+.sk-symbols-field svg,
+.sk-symbols-draw svg,
+.sk-symbols-tools svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.sk-symbols-field svg {
+  color: var(--muted-foreground);
+}
+.sk-symbols-field input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.sk-symbols-field input:focus-visible {
+  box-shadow: none;
+}
+.sk-symbols-field input::placeholder {
+  color: var(--muted-foreground);
+}
+.sk-symbols .sk-symbols-draw {
+  display: grid;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+.sk-symbols .sk-symbols-draw:hover {
+  background: var(--accent);
+}
+.sk-symbols .sk-symbols-draw[aria-pressed="true"] {
+  border-color: var(--tint-edge);
+  background: var(--tint-soft);
+  color: var(--tint-foreground);
+}
+.sk-symbols-pad {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle, var(--border) 1px, transparent 1.2px) 0 0 / 16px 16px,
+    var(--background);
+}
+.sk-symbols-pad > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+  aspect-ratio: 280 / 176;
+  cursor: crosshair;
+  touch-action: none;
+}
+.sk-symbols-pad > svg path {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sk-symbols-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  margin: 0;
+  place-items: center;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  pointer-events: none;
+}
+.sk-symbols-tools {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  color: var(--muted-foreground);
+}
+.sk-symbols .sk-symbols-tools button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 6px;
+}
+.sk-symbols .sk-symbols-tools button:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.sk-symbols-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.sk-symbols-found {
+  padding: 0 6px 8px;
+}
+.sk-symbols-label {
+  padding: 6px 6px 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.sk-symbols-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 3px 8px 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sk-symbols-row:hover {
+  background: var(--accent);
+}
+.sk-symbols-row[aria-selected="true"] {
+  background: var(--tint-soft);
+}
+.sk-symbols-sign {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 28px;
+  place-items: center;
+}
+.sk-symbols-sign svg {
+  overflow: visible;
+  fill: currentColor;
+}
+.sk-symbols-text {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  min-width: 0;
+  line-height: 1.35;
+}
+.sk-symbols-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sk-symbols-text code {
+  grid-column: 1 / -1;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+}
+.sk-symbols-text span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.sk-symbols-note {
+  margin: 0;
+  padding: 6px 12px 12px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.sk-symbols .sk-symbols-note button {
+  padding: 0;
+  color: var(--tint-foreground);
+  text-decoration: underline;
+}
+/* Under an equation: what it finds has a place of its own from the start, so nothing moves. */
+[data-wide] .sk-symbols-pad > svg {
+  height: 176px;
+  aspect-ratio: auto;
+}
+[data-wide] .sk-symbols-results {
+  flex: none;
+  height: 190px;
+  border-top: 1px solid var(--border);
+}
+[data-wide] .sk-symbols-found {
+  padding-top: 4px;
+}
+@container (min-width: 480px) {
+  .sk-symbols-body[data-wide] {
+    flex-direction: row;
+  }
+  [data-wide] .sk-symbols-ask {
+    width: 45%;
+    border-right: 1px solid var(--border);
+  }
+  [data-wide] .sk-symbols-pad > svg {
+    height: 148px;
+  }
+  [data-wide] .sk-symbols-results {
+    flex: 1;
+    height: 212px;
+    border-top: 0;
+  }
+}
+@media (pointer: coarse) {
+  .sk-symbols-field,
+  .sk-symbols .sk-symbols-draw {
+    height: 36px;
+  }
+  .sk-symbols .sk-symbols-draw,
+  .sk-symbols .sk-symbols-tools button {
+    width: 36px;
+  }
+  .sk-symbols .sk-symbols-tools button {
+    height: 36px;
+  }
+  /* Smaller letters make a phone zoom in on the field. */
+  .sk-symbols-field input {
+    font-size: 16px;
+  }
+  .sk-symbols-row {
+    min-height: 44px;
+  }
+}

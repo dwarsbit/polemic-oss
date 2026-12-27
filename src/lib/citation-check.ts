@@ -314,7 +314,7 @@ export function citationsInLatex(source: string): FoundCitation[] {
   return found;
 }
 
-const field = (entry: BibEntry, ...names: string[]) => {
+export const field = (entry: Pick<BibEntry, "fields">, ...names: string[]) => {
   for (const name of names) {
     const value = entry.fields.find((f) => f.name.toLowerCase() === name)?.value;
     if (value?.trim()) return value.trim();
@@ -323,7 +323,7 @@ const field = (entry: BibEntry, ...names: string[]) => {
 };
 
 /** LaTeX accents and commands in a .bib value, as plain letters: {\"u} is ü. */
-function plainOf(value: string): string {
+export function plainOf(value: string): string {
   const accents: Record<string, string> = {
     '"': "\u0308",
     "'": "\u0301",

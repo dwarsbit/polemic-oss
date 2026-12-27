@@ -1,7 +1,7 @@
 // Works out a formula at given values, without Compute Engine or the server: it draws the plots
 // and checks what those two answer. Real numbers only; a value that doesn't exist is NaN.
 
-import { CONSTANTS, head, isBranch, parts, type Tree } from "./tree";
+import { CONSTANTS, head, isBranch, parts, piecesOf, type Tree } from "./tree";
 
 export type Values = Record<string, number>;
 type Run = (values: Values) => number;
@@ -108,6 +108,13 @@ export function compile(tree: Tree): Run {
     return (values) => one(x(values));
   }
   if (["D", "Integrate", "Sum", "Product", "Limit"].includes(kind)) return work(tree);
+  if (kind === "Which") {
+    const pieces = piecesOf(tree).map(({ where, is }) => ({
+      holds: where === null ? () => true : test(where),
+      run: compile(is),
+    }));
+    return (values) => pieces.find(({ holds }) => holds(values))?.run(values) ?? NaN;
+  }
   const runs = parts(tree)
     .filter((part) => !isBranch(part) || part[0] !== "List")
     .map(compile);
@@ -170,6 +177,45 @@ export function compile(tree: Tree): Run {
     default:
       return () => NaN;
   }
+}
+
+/**
+ * Whether a relation holds at given values. Numbers that only differ in their last digits count as
+ * equal, so that a place that was worked out lies on the side it was written on.
+ */
+export function test(tree: Tree): (values: Values) => boolean {
+  const kind = head(tree);
+  if (kind === "And" || kind === "Or") {
+    const all = parts(tree).map(test);
+    return kind === "And"
+      ? (values) => all.every((one) => one(values))
+      : (values) => all.some((one) => one(values));
+  }
+  const [a, b] = parts(tree).map(compile);
+  if (!a || !b) return () => false;
+  return (values) => {
+    const [left, right] = [a(values), b(values)];
+    if (Number.isNaN(left) || Number.isNaN(right)) return false;
+    const same =
+      left === right ||
+      Math.abs(left - right) <= 1e-12 * Math.max(1, Math.abs(left), Math.abs(right));
+    switch (kind) {
+      case "Equal":
+        return same;
+      case "NotEqual":
+        return !same;
+      case "Less":
+        return !same && left < right;
+      case "LessEqual":
+        return same || left < right;
+      case "Greater":
+        return !same && left > right;
+      case "GreaterEqual":
+        return same || left > right;
+      default:
+        return false;
+    }
+  };
 }
 
 const gcd = (a: number, b: number): number => (b < 1e-9 ? a : gcd(b, a % b));

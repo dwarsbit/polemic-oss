@@ -80,7 +80,10 @@ describe("Code-face Insert menu", () => {
     const inserted: { text: string; offset?: number }[] = [];
     const packages: string[][] = [];
     setInsertHandler((text, offset) => inserted.push({ text, offset }));
-    setEnsurePackagesHandler((pkgs) => packages.push(pkgs));
+    setEnsurePackagesHandler((pkgs) => {
+      packages.push(pkgs);
+      return null;
+    });
     const { host, root } = await mount(<EditorToolbar />);
     await pickInsertItem(host, "Theorem");
     expect(packages).toEqual([["amsthm"]]);
@@ -100,7 +103,10 @@ describe("Code-face Insert menu", () => {
       const packages: string[][] = [];
       const inserted: string[] = [];
       setInsertHandler((text) => inserted.push(text));
-      setEnsurePackagesHandler((pkgs) => packages.push(pkgs));
+      setEnsurePackagesHandler((pkgs) => {
+        packages.push(pkgs);
+        return null;
+      });
       setApplyEditsHandler((list) => {
         edits.push(...list);
         return true;
@@ -230,6 +236,7 @@ describe("Insert menu search and keys", () => {
     const { press, close } = await open();
     await press("ArrowDown");
     await press("ArrowDown");
+    await press("ArrowDown");
     const row = document.querySelector('[role="option"][aria-selected="true"]')!;
     const about = document.getElementById(row.getAttribute("aria-describedby")!);
     expect(about?.textContent).toBe("Rows and columns with a caption");
@@ -333,7 +340,10 @@ describe("NewTheoremDialog", () => {
       edits.push(...list);
       return true;
     });
-    setEnsurePackagesHandler((pkgs) => packages.push(pkgs));
+    setEnsurePackagesHandler((pkgs) => {
+      packages.push(pkgs);
+      return null;
+    });
     const { host, root } = await mount(<EditorToolbar />);
     // The dialog sits inside the toolbar; open it via the menu.
     await pickInsertItem(host, "New theorem environment");

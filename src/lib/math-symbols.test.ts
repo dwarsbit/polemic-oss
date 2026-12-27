@@ -29,4 +29,21 @@ describe("math symbols data", () => {
     );
     expect(frac?.cursorOffset).toBe("\\frac{".length);
   });
+
+  it("shows \\phi and \\varphi as LaTeX prints them", () => {
+    const glyph = (command: string) =>
+      MATH_SYMBOL_CATEGORIES.flatMap((c) => c.symbols).find((s) => s.insert === command)
+        ?.glyph;
+    expect(glyph("\\phi")).toBe("\u03d5");
+    expect(glyph("\\varphi")).toBe("\u03c6");
+  });
+
+  it("knows the packages its commands come from", () => {
+    const pkg = (insert: string) =>
+      MATH_SYMBOL_CATEGORIES.flatMap((c) => c.symbols).find((s) => s.insert === insert)
+        ?.package;
+    expect(pkg("\\because")).toBe("amssymb");
+    expect(pkg("\\mathbb{}")).toBe("amssymb");
+    expect(pkg("\\leq")).toBeUndefined();
+  });
 });

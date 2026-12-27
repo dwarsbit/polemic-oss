@@ -1,14 +1,14 @@
 import {
-  lookOf,
+  isShown,
+  keptOf,
+  namesIn,
   picture,
-  toPdf,
-  toSvg,
-  withLegend,
   type PlotBlock,
   type PlotResult,
   type Results,
   type Sheet,
 } from "@scholarkit/formula";
+import { lookOf, toPdf, toSvg, withLegend } from "@scholarkit/plots";
 
 /** The size of a plot on paper, in pixels: as wide as a column of text can be. */
 const SIZE = { width: 640, height: 300 };
@@ -26,17 +26,19 @@ export async function plotFiles(
   result: PlotResult,
   tint: string,
 ): Promise<PlotFiles> {
-  const bare = picture(block, result.curves, result.marks, SIZE);
+  const bare = picture(block, result, SIZE);
   const look = lookOf(tint);
   let own = bare;
-  if (bare.lines.length > 1) {
+  const named = namesIn(bare, block, result);
+  if (named.length > 1) {
     // What sets the names of the curves is large, so it only loads for this.
     const { formulaOf, loadFormulas } = await import("@scholarkit/diagrams/formula");
     // Without it, on a lost connection, they show as plain text.
     await loadFormulas().catch(() => {});
-    own = withLegend(bare, block, result.curves, formulaOf);
+    own = withLegend(bare, named, formulaOf);
   }
-  return { svg: toSvg(own, look, sheet), pdf: () => toPdf(own, look, sheet) };
+  const kept = keptOf(sheet);
+  return { svg: toSvg(own, look, kept), pdf: () => toPdf(own, look, kept) };
 }
 
 /** The first plot of a sheet that shows something. */
@@ -47,8 +49,7 @@ export function shownPlot(
   for (const block of sheet.blocks) {
     if (block.kind !== "plot") continue;
     const result = results.get(block.id);
-    if (result?.kind === "plot" && result.curves.some((one) => one?.kind === "curve"))
-      return { block, result };
+    if (result?.kind === "plot" && isShown(block, result)) return { block, result };
   }
   return null;
 }

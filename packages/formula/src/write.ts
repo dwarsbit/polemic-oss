@@ -6,6 +6,7 @@ import {
   head,
   isBranch,
   parts,
+  piecesOf,
   rowsOf,
   sameTree,
   someTree,
@@ -222,7 +223,15 @@ function write(tree: Tree): Written {
       return { tex: chain(all), hold: LOOSE.relation };
     case "Or":
       return { tex: all.map(writeTex).join(" \\lor "), hold: LOOSE.relation };
+    case "Which":
+      return {
+        tex: `\\begin{cases}${piecesOf(tree)
+          .map(({ where, is }) => writeTex(is) + (where ? `&${writeTex(where)}` : ""))
+          .join("\\\\")}\\end{cases}`,
+        hold: LOOSE.atom,
+      };
     case "Tuple":
+    case "Point":
       return { tex: `(${all.map(writeTex).join(", ")})`, hold: LOOSE.atom };
   }
   if (kind in RELATION_TEX)

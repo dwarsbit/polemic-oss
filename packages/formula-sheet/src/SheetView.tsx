@@ -606,13 +606,14 @@ export function StepsOf({
 }
 
 function PlotLine({ block, result }: { block: PlotBlock; result: Result | null }) {
-  const { sheet, onChange, fresh } = useDesk();
+  const { sheet, onChange, fresh, add } = useDesk();
   return (
     <Plot
       block={block}
       result={result?.kind === "plot" ? result : null}
       fresh={fresh === block.id && !block.curves.some((tex) => tex.trim())}
       onChange={(next, key) => onChange(replaceBlock(sheet, next), key)}
+      onUse={(tex) => add(mathBlock(tex), block.id)}
     />
   );
 }
