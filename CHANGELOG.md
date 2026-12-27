@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.51.0 (unreleased)
+## 0.51.0 (2026-12-27)
 
 - **Templates for diagrams**: a new diagram shows four more: a procedure in lanes, a class diagram, a sequence diagram and a database model.
 - **Tables and lanes in diagrams**: **More shapes** has a table, and lanes that show who does what. Double-click a cell and type: **Tab** goes on to the next one, and makes a new row at the end. Drag rows, columns and lanes to move them, or their lines to resize them.
