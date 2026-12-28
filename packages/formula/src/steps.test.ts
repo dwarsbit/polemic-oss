@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JOBS } from "./jobs.js";
-import { taskOf } from "./problems.test";
+import { taskOf } from "./problems.js";
 import { readTex } from "./read.js";
 import { stepsHere } from "./steps.js";
 import type { Tree } from "./tree.js";

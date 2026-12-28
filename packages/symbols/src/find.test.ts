@@ -68,7 +68,7 @@ describe("drawing", () => {
     expect(Object.keys(DRAWINGS)).toHaveLength(34);
     expect(missed.length, missed.join(" ")).toBeLessThanOrEqual(2);
     expect(later.length, later.join(" ")).toBeLessThanOrEqual(1);
-  });
+  }, 30_000); // It reads 34 drawings: slow on a busy CI runner.
 
   it("gives the symbols that look the same together, and then others", () => {
     const { best, others } = matches(look("\\perp"));

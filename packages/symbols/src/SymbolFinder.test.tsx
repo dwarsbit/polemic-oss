@@ -29,7 +29,7 @@ const settled = async (check: () => void) => {
   await vi.waitFor(async () => {
     await act(async () => new Promise((done) => setTimeout(done, 20)));
     check();
-  });
+  }, 10_000); // It loads what recognizes a drawing: slow on a busy CI runner.
 };
 
 function type(text: string) {
@@ -111,7 +111,7 @@ describe("SymbolFinder", () => {
     act(() => button("Clear the drawing")!.click());
     expect(rows()).toEqual([]);
     expect(page.textContent).toContain("Draw the symbol here");
-  });
+  }, 30_000);
 
   it("says so when nothing fits", async () => {
     act(() => root.render(<SymbolFinder onPick={onPick} />));

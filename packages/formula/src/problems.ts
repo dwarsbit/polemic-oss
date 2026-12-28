@@ -1,6 +1,10 @@
 // What students ask, with the answers as the page shows them. Null is for the server: the engine
 // in the browser can't do those.
 
+import { readLine } from "./line.js";
+import type { Ask } from "./model.js";
+import { EMPTY } from "./scope.js";
+
 export type Problem = [tex: string, ask: string | null, answer: string | null];
 
 export const PROBLEMS: Problem[] = [
@@ -185,3 +189,12 @@ export const PROBLEMS: Problem[] = [
     "\\frac{x^{2}}{2}-\\frac{\\ln\\left(x^{2}+1\\right)}{2}+C",
   ],
 ];
+
+/** What the page would work out for a line and what is asked of it. */
+export const taskOf = (tex: string, asked: string | null = null) => {
+  const [what, name] = asked?.split(" ") ?? [];
+  const ask = what ? ({ do: what, ...(name ? { name } : {}) } as Ask) : null;
+  const line = readLine(tex, EMPTY, ask);
+  if (line.kind !== "task") throw new Error(`${tex}: ${JSON.stringify(line)}`);
+  return line.task;
+};

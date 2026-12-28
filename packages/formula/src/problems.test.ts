@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { answerTex } from "./latex.js";
-import { readLine } from "./line.js";
-import type { Ask } from "./model.js";
-import { PROBLEMS } from "./problems.js";
-import { EMPTY } from "./scope.js";
+import { PROBLEMS, taskOf } from "./problems.js";
 import type { Answer } from "./task.js";
 import { answerByNumbers, answerFrom, answerHere } from "./work.js";
 import { readTex } from "./read.js";
@@ -15,16 +12,9 @@ const say = (answer: Answer | null): string | null => {
   return answerTex(answer)!.exact;
 };
 
-export const taskOf = (tex: string, asked: string | null = null) => {
-  const [what, name] = asked?.split(" ") ?? [];
-  const ask = what ? ({ do: what, ...(name ? { name } : {}) } as Ask) : null;
-  const line = readLine(tex, EMPTY, ask);
-  if (line.kind !== "task") throw new Error(`${tex}: ${JSON.stringify(line)}`);
-  return line.task;
-};
-
 describe("what students ask", () => {
-  it.each(PROBLEMS)("%s, %s", { timeout: 20_000 }, (tex, ask, answer) => {
+  // The slowest takes a few seconds alone, and more beside the rest of CI.
+  it.each(PROBLEMS)("%s, %s", { timeout: 60_000 }, (tex, ask, answer) => {
     expect(say(answerHere(taskOf(tex, ask)))).toBe(answer);
   });
 });

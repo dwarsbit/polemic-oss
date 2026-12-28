@@ -2,6 +2,9 @@ import { describe, expect, test } from "vitest";
 import { sameAnswer, workOut, type Exercise } from "./mark.js";
 import { variants } from "./vary.js";
 
+/** Milliseconds to look for them: enough while every package is tested at once. */
+const BUSY = 100_000;
+
 const answerOf = (exercise: Exercise) => {
   const out = workOut(exercise);
   return out.is === "solved" ? out.answer : out.is;
@@ -13,25 +16,24 @@ describe("the same exercise with other numbers", () => {
     ["a system", { from: "2x+y=7,\\;x-y=2", goal: "solve", name: "" }],
     ["a derivative", { from: "3x^2\\sin(4x)", goal: "derive", name: "x" }],
     ["an integral", { from: "\\int_0^2 3x^2\\,dx", goal: "calculate", name: "" }],
-  ])("%s", { timeout: 30_000 }, (_, exercise) => {
-    // Time enough for a busy computer.
-    const own = variants(exercise, 8, 1, 20_000);
-    expect(own.length).toBeGreaterThanOrEqual(5);
+  ])("%s", { timeout: 120_000 }, (_, exercise) => {
+    const own = variants(exercise, 5, 1, BUSY);
+    expect(own).toHaveLength(5);
     const all = [exercise.from, ...own].map((from) => answerOf({ ...exercise, from }));
     expect(new Set(all).size).toBe(all.length);
   });
 
-  test("keeps whole answers whole, and as many of them", () => {
+  test("keeps whole answers whole, and as many of them", { timeout: 120_000 }, () => {
     const exercise: Exercise = { from: "x^2-6x+5=0", goal: "solve", name: "x" };
-    for (const from of variants(exercise, 6)) {
+    for (const from of variants(exercise, 6, 1, BUSY)) {
       expect(from).toMatch(/^x\^2-\d+x\+\d+=0$/);
       expect(answerOf({ ...exercise, from })).toMatch(/^x=-?\d+\s*\\lor\s*x=-?\d+$/);
     }
   });
 
-  test("gives the same ones for the same seed", () => {
+  test("gives the same ones for the same seed", { timeout: 120_000 }, () => {
     const exercise: Exercise = { from: "3x+4=19", goal: "solve", name: "x" };
-    expect(variants(exercise, 4, 7)).toEqual(variants(exercise, 4, 7));
+    expect(variants(exercise, 4, 7, BUSY)).toEqual(variants(exercise, 4, 7, BUSY));
   });
 
   test("has none for what has no numbers or no answer", () => {
