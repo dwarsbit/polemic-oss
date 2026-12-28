@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.53.0 (unreleased)
+## 0.53.0 (2026-12-28)
 
 - **Column widths**: drag the edge of a column in a table to set its width and see its text wrap. Double-click the edge to go back to the width of the text.
 - **Fit to the page**: after a compile, a note under a table that is too wide or too long says how much it sticks out, with a button that fixes it. **Width** in the table's toolbar makes a table as wide as the page's text, sets its text size, turns it sideways or lets it take both columns. **Issues** lists these tables too.
