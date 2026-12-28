@@ -237,6 +237,7 @@ describe("Insert menu search and keys", () => {
     await press("ArrowDown");
     await press("ArrowDown");
     await press("ArrowDown");
+    await press("ArrowDown");
     const row = document.querySelector('[role="option"][aria-selected="true"]')!;
     const about = document.getElementById(row.getAttribute("aria-describedby")!);
     expect(about?.textContent).toBe("Rows and columns with a caption");

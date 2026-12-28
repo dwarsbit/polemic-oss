@@ -56,6 +56,7 @@ import {
   takeFaceAnchor,
 } from "@/lib/visual/face-anchor";
 import { equationAt, formulaOffer, openEquation } from "@/lib/formula-offer";
+import { moleculeAt, moleculeCode } from "@/lib/molecule-code";
 import { mathHover, mathHoverEnabled } from "@/lib/math-hover";
 import { pasteTableOffer } from "@/lib/paste-table-offer";
 import { explainIssue } from "@/lib/explain-issue";
@@ -208,6 +209,12 @@ function diagramEntries(source: string, pos: number): MenuItem[] {
     : include && editableTest(include.spec);
   if (!diagram) return [];
   return [{ label: editLabel(diagram), onSelect: () => editDiagram(diagram) }];
+}
+
+/** Edit molecule, for a drawing's code at `pos`. */
+function moleculeEntries(view: EditorView, pos: number): MenuItem[] {
+  const open = moleculeAt(view, pos);
+  return open ? [{ label: t("Edit molecule"), onSelect: open }] : [];
 }
 
 export function LatexEditor({ visible = true }: { visible?: boolean }) {
@@ -552,6 +559,7 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
           ),
           mathHover,
           formulaOffer,
+          moleculeCode,
           pasteTableOffer,
           EditorView.lineWrapping,
           lineWidthGutter,
@@ -832,6 +840,7 @@ export function LatexEditor({ visible = true }: { visible?: boolean }) {
                     },
                     "separator",
                     ...diagramEntries(view.state.doc.toString(), pos),
+                    ...moleculeEntries(view, pos),
                     ...(equationAt(view, pos)
                       ? [
                           {

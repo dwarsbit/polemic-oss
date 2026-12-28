@@ -7,17 +7,21 @@ import { escapeLatex } from "@/lib/table-grid";
  * `figures/study-design.figure.svg`, and the PDF `\includegraphics`
  * embeds, `figures/study-design.pdf`, made again at every save. A plot
  * made with Formula, `figures/cooling.formula.svg`, does the same, and
- * so does a chart, `figures/mass.chart.svg`.
+ * so do a chart, `figures/mass.chart.svg`, and a molecule,
+ * `figures/aspirin.molecule.svg`.
  */
 
 /** The end of a plot's name. */
 export const PLOT = ".formula.svg";
 /** The end of a chart's name. */
 export const CHART = ".chart.svg";
-const DRAWN = /\.(?:figure|formula|chart)\.svg$/i;
+/** The end of a molecule's name. */
+export const MOLECULE = ".molecule.svg";
+const DRAWN = /\.(?:figure|formula|chart|molecule)\.svg$/i;
 
 export const isPlotPath = (path: string): boolean => /\.formula\.svg$/i.test(path);
 export const isChartPath = (path: string): boolean => /\.chart\.svg$/i.test(path);
+export const isMoleculePath = (path: string): boolean => /\.molecule\.svg$/i.test(path);
 /**
  * What a chart's test found is a file of its own beside the chart, `figures/mass.test.tex`, so that
  * the paper follows when the chart changes: `\input{figures/mass.test}`.
@@ -43,7 +47,8 @@ export const diagramPdf = (path: string): string => path.replace(DRAWN, ".pdf");
  */
 export function diagramOf(ref: string, files: Iterable<string>): string | null {
   const pdf =
-    ref.trim().replace(/(?:\.(?:figure|formula|chart)\.svg|\.pdf)$/i, "") + ".pdf";
+    ref.trim().replace(/(?:\.(?:figure|formula|chart|molecule)\.svg|\.pdf)$/i, "") +
+    ".pdf";
   for (const file of files)
     if (isDrawingPath(file) && diagramPdf(file) === pdf) return file;
   return null;
@@ -71,7 +76,9 @@ export function freeDiagramPath(
       .replace(/^-+|-+$/g, "") || "diagram";
   for (let n = 1; ; n++) {
     const stem = `figures/${n === 1 ? slug : `${slug}-${n}`}`;
-    if (![ENDING, PLOT, CHART, ".pdf"].some((one) => taken.has(`${stem}${one}`)))
+    if (
+      ![ENDING, PLOT, CHART, MOLECULE, ".pdf"].some((one) => taken.has(`${stem}${one}`))
+    )
       return `${stem}${ending}`;
   }
 }
@@ -102,7 +109,7 @@ export const noTestFile = (chart: string): string =>
 export const testInput = (chart: string): string =>
   `\\input{${testPath(chart).replace(/\.tex$/, "")}}`;
 
-/** The figure of a chart that goes in as code. */
+/** The figure of a chart or a molecule that goes in as code. */
 export const codeFigure = (code: string, path: string, name: string): string =>
   wrapIncludeFigure(
     code.trim().replaceAll("\n", "\n  "),

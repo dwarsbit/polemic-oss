@@ -22,6 +22,8 @@ COPY packages/formula-sheet/package.json packages/formula-sheet/
 COPY packages/plots/package.json packages/plots/
 COPY packages/chart/package.json packages/chart/
 COPY packages/chart-editor/package.json packages/chart-editor/
+COPY packages/molecule/package.json packages/molecule/
+COPY packages/molecule-editor/package.json packages/molecule-editor/
 COPY packages/symbols/package.json packages/symbols/
 COPY packages/words/package.json packages/words/
 COPY packages/updates/package.json packages/updates/
@@ -44,6 +46,8 @@ COPY packages/formula-sheet packages/formula-sheet
 COPY packages/plots packages/plots
 COPY packages/chart packages/chart
 COPY packages/chart-editor packages/chart-editor
+COPY packages/molecule packages/molecule
+COPY packages/molecule-editor packages/molecule-editor
 COPY packages/symbols packages/symbols
 COPY packages/words packages/words
 COPY packages/updates packages/updates

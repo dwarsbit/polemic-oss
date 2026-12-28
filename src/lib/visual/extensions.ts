@@ -45,7 +45,8 @@ import { showDirectNote } from "@/lib/direct-note";
 import { editTitleText, titleFieldText } from "@/lib/title-edit";
 import { assetKind } from "@/lib/assets";
 import { includeInSnippet } from "@/lib/doc-structure";
-import { usepackage } from "@/lib/editor-figure";
+import { ensurePackages, usepackage } from "@/lib/editor-figure";
+import { moleculePicture, moleculesIn } from "@/lib/molecule";
 import { ensureInMainFile } from "@/lib/main-preamble";
 import { openIncludeTarget } from "@/lib/include-nav";
 import { createElement } from "react";
@@ -59,6 +60,7 @@ import {
   editableDiagram,
   editDiagram,
   editLabel,
+  editMolecule,
   useDiagramsStore,
 } from "@/store/diagrams";
 import { useEditorStore } from "@/store/editor";
@@ -66,6 +68,7 @@ import { useProjectStore } from "@/store/project";
 import { useUiStore } from "@/store/ui";
 import { renderMathHtml, splitMathSrc } from "./math-render";
 import { t } from "@scholarkit/i18n";
+import { withMoleculeCode } from "@scholarkit/molecule-editor/host";
 import { openContextMenu, showMenu, type MenuItem } from "@scholarkit/menu";
 
 // ---------------------------------------------------------------------------
@@ -405,10 +408,24 @@ class FigureView extends EditableRawView {
       frame.classList.toggle("vis-figure-diagram", diagram !== null);
       void this.loadThumb(path, img, diagram);
     }
+    const [molecule] = path === null ? moleculesIn(src) : [];
+    if (molecule) {
+      const code = src.slice(molecule.from, molecule.to);
+      const frame = document.createElement("div");
+      frame.className = "vis-figure-frame vis-figure-diagram";
+      const img = document.createElement("img");
+      img.alt = molecule.name;
+      img.className = "vis-figure-img";
+      frame.replaceChildren(img);
+      if (this.editor.isEditable)
+        frame.append(this.button(t("Edit molecule"), () => this.editMolecule(code)));
+      card.append(frame);
+      void this.drawMolecule(code, img);
+    }
     const meta = document.createElement("figcaption");
     const badge = document.createElement("span");
     badge.className = "vis-figure-path";
-    badge.textContent = path ?? "float";
+    badge.textContent = path ?? (molecule ? t("Molecule") : "float");
     meta.append(badge);
     if (caption !== null) {
       const cap = document.createElement("span");
@@ -421,14 +438,46 @@ class FigureView extends EditableRawView {
   }
 
   private editButton(diagram: string): HTMLButtonElement {
+    return this.button(editLabel(diagram), () => editDiagram(diagram));
+  }
+
+  /** Opens the drawing in a figure's code, and puts what comes back in its place. */
+  private editMolecule(code: string) {
+    const { view } = this.editor;
+    editMolecule(code, (next) => {
+      // The text may have changed meanwhile, by someone else too.
+      let done = false;
+      view.state.doc.descendants((node, pos) => {
+        if (done || typeof node.attrs.src !== "string") return !done;
+        const src = node.attrs.src;
+        const change = withMoleculeCode(src, code, next);
+        if (!change) return true;
+        const text = src.slice(0, change.from) + change.insert + src.slice(change.to);
+        view.dispatch(
+          view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: text }),
+        );
+        done = true;
+        return false;
+      });
+      if (done) ensurePackages(["chemfig"]);
+      return done;
+    });
+  }
+
+  private async drawMolecule(code: string, img: HTMLImageElement) {
+    const svg = await moleculePicture(code).catch(() => null);
+    if (svg) img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  }
+
+  private button(label: string, act: () => void): HTMLButtonElement {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "vis-figure-edit";
-    button.textContent = editLabel(diagram);
+    button.textContent = label;
     // The figure stays as it is: no selection, no source on a double click.
     for (const type of ["mousedown", "dblclick"])
       button.addEventListener(type, (event) => event.stopPropagation());
-    button.addEventListener("click", () => editDiagram(diagram));
+    button.addEventListener("click", act);
     return button;
   }
 

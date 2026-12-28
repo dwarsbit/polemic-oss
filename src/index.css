@@ -699,6 +699,26 @@ body {
   background: var(--accent);
 }
 
+/* In place of the comment that holds a molecule's drawing. */
+.cm-molecule-edit {
+  height: 1.375rem;
+  padding: 0 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+.cm-molecule-edit:hover {
+  background: var(--accent);
+}
+.cm-molecule-kept {
+  color: var(--muted-foreground);
+}
+
 /* The path argument of a hovered \includegraphics. */
 .cm-graphics-path {
   background-color: var(--tint-soft);

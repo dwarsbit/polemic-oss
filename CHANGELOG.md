@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.52.1 (unreleased)
+
+- **Chemistry**: the word count and the spelling and grammar checks leave out structures and reactions drawn with `chemfig`.
+
 ## 0.52.0 (2026-12-27)
 
 - **Find a symbol**: search over 800 symbols in the **Symbols** panel by name or by what they mean, such as "element of", or click **Draw a symbol** and draw the one you're after. It reads your drawing on your own device. It works on every plan, and offline in the desktop app.

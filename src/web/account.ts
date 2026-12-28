@@ -61,6 +61,7 @@ async function lookup(args: Record<string, unknown>): Promise<LookupAnswer> {
 /** What a lookup may be asked with a body, as the desktop command allows it. */
 const LOOKUP_POSTS = [
   "/api/lookup/binders/citations/check",
+  "/api/lookup/molecule-names",
   "/api/lookup/notices",
   "/api/lookup/references",
 ];

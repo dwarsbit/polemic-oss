@@ -40,7 +40,8 @@ import { missingPackages, setEnsurePackagesHandler } from "@/lib/editor-figure";
 import { ensureInMainFile } from "@/lib/main-preamble";
 import { emptyTable } from "@/lib/table-generate";
 import { hasChart } from "@/lib/chart";
-import { newChart, newDiagram } from "@/store/diagrams";
+import { hasMolecule } from "@/lib/molecule";
+import { newChart, newDiagram, newMolecule } from "@/store/diagrams";
 import { useDialogsStore } from "@/store/dialogs";
 import { Separator } from "@/components/ui/separator";
 import { InsertMenu } from "@/components/InsertMenu";
@@ -230,6 +231,7 @@ function VisualToolbar({ editor }: { editor: Editor }) {
         onFigure={toggle(() => insertAtCursor(FIGURE_SCAFFOLD))}
         onDiagram={newDiagram}
         onChart={hasChart ? () => newChart() : undefined}
+        onMolecule={hasMolecule ? newMolecule : undefined}
         onTableSize={(columns, rows) => {
           ensurePackage(editor, "booktabs");
           focusNextInsertedTable();

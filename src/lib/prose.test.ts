@@ -64,6 +64,18 @@ describe("extractProse", () => {
     expect(texts(source)).toEqual(["Text", "the site"]);
   });
 
+  it("skips what chemfig draws", () => {
+    const source = String.raw`Before.
+
+\schemestart
+  \chemname{\chemfig{H|O-[:30,,2]-[:330]}}{2-methylpropan-2-ol}
+  \arrow(.mid east--.mid west){->[{heat}][{2 h}]}
+\schemestop
+
+After.`;
+    expect(texts(source).join(" ")).not.toMatch(/methylpropan|heat|H\|O/);
+  });
+
   it("keeps style command text and maps characters back to the source", () => {
     const source = "Some \\emph{bold} words";
     const [block] = extractProse(source);

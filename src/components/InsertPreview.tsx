@@ -140,6 +140,49 @@ function Plot() {
   );
 }
 
+/** Caffeine, as Molecule draws it. */
+function Caffeine() {
+  return (
+    <svg
+      width="126"
+      height="104"
+      viewBox="0 0 105 86"
+      fill="none"
+      stroke="#111"
+      strokeWidth="0.8"
+      strokeLinecap="round"
+      className="mx-auto"
+    >
+      <path d="M99.7 42L88.8 35.7M82.4 25.9L81.1 13.3M81.1 13.3L68.7 10.7M77.8 16.2L68 14.1M59 15L52.7 26M52.7 26L65.5 40.2M57 25.6L66.4 36M77.1 35.1L65.5 40.2M65.5 40.2L59.6 58.5M58.3 59.6L66.7 68.9M60.9 57.3L69.3 66.6M59.6 58.5L47.2 61.1M38.8 68.7L34.9 80.7M36.4 57.6L28 48.2M27.6 46.5L15.6 49.1M28.3 49.9L16.3 52.5M28 48.2L31.9 36.2M52.7 26L40.3 28.6M29.5 25.1L21.1 15.7" />
+      <g
+        fill="#111"
+        stroke="none"
+        fontSize="13.3"
+        fontFamily="Helvetica, Arial, sans-serif"
+      >
+        <text x="78.3" y="37.2">
+          N
+        </text>
+        <text x="57.5" y="14.1">
+          N
+        </text>
+        <text x="67.3" y="77.5">
+          O
+        </text>
+        <text x="36" y="67.3">
+          N
+        </text>
+        <text x="4" y="57">
+          O
+        </text>
+        <text x="29.1" y="34.8">
+          N
+        </text>
+      </g>
+    </svg>
+  );
+}
+
 function Rows() {
   const row = (values: string[]) => (
     <tr key={values[0]}>
@@ -185,6 +228,13 @@ function paper(id: string, name: string): ReactNode {
       return (
         <div className="flex flex-col gap-2.5">
           <Plot />
+          <Caption name="Figure 1:" />
+        </div>
+      );
+    case "molecule":
+      return (
+        <div className="flex flex-col gap-2.5">
+          <Caffeine />
           <Caption name="Figure 1:" />
         </div>
       );

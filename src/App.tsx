@@ -19,6 +19,7 @@ import { ChartEditor } from "@/components/ChartEditor";
 import { CsvImportDialog } from "@/components/CsvImportDialog";
 import { DiagramEditor } from "@/components/DiagramEditor";
 import { FormulaEditor } from "@/components/FormulaEditor";
+import { MoleculeEditor } from "@/components/MoleculeEditor";
 import { DocumentSettingsDialog } from "@/components/DocumentSettingsDialog";
 import { ShareDialog } from "@/components/ShareDialog";
 import { AccountProjectsDialog } from "@/components/AccountProjectsDialog";
@@ -604,6 +605,7 @@ function App() {
             {hasProject && <DiagramEditor />}
             {hasProject && <FormulaEditor />}
             {hasProject && <ChartEditor />}
+            {hasProject && <MoleculeEditor />}
             <PackagesDialog
               open={packagesDialogOpen}
               onOpenChange={setPackagesDialogOpen}

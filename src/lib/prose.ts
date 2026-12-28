@@ -70,6 +70,13 @@ const SKIP_ARGS = new Set([
   "institute",
   "keywords",
   "nocite",
+  // Structures and reactions drawn with chemfig.
+  "chemfig",
+  "chemname",
+  "chemmove",
+  "setchemfig",
+  "charge",
+  "fontsize",
 ]);
 
 /** Commands that stand in for a word in the sentence. */
@@ -363,6 +370,12 @@ function extractRawProse(source: string): ProseBlock[] {
         i = env.length > 0 ? envEnd : after;
         // \begin{figure}[htbp]: the placement option is not prose.
         if (bare === "begin") pending = { command: "begin", arg: 1 };
+        continue;
+      }
+      if (bare === "schemestart") {
+        // A reaction drawn with chemfig.
+        const close = source.indexOf("\\schemestop", after);
+        i = close === -1 ? after : close + "\\schemestop".length;
         continue;
       }
       if (bare === "item" || bare === "par") {

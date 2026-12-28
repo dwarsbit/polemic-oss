@@ -82,3 +82,18 @@ describe("countWords with track changes", () => {
     expect(totalWords(countWords(text))).toBe(4);
   });
 });
+
+describe("countWords with chemistry", () => {
+  it("leaves out what chemfig draws", () => {
+    const text = String.raw`One two.
+{\setchemfig{atom sep=14.4pt, bond style={line width=0.6pt}}%
+\schemestart
+  \hspace{9pt}\chemname{$\vcenter{\hbox{\chemfig{H|O-[:30,,2]-[:330]}}}$}{Ethanol}\hspace{9pt}
+  \arrow(.mid east--.mid west){->[{heat}][{2 h}]}
+  \chemfig{=[:30]}
+\schemestop\chemnameinit{}
+\chemmove{\draw[->](m1)..controls +(90:4mm)..(m2);}}
+Three.`;
+    expect(totalWords(countWords(text))).toBe(3);
+  });
+});

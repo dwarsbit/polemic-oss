@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { hasChart } from "@/lib/chart";
-import { newChart, newDiagram } from "@/store/diagrams";
+import { hasMolecule } from "@/lib/molecule";
+import { newChart, newDiagram, newMolecule } from "@/store/diagrams";
 import { useDialogsStore } from "@/store/dialogs";
 import { insertOrEditTable } from "@/lib/editor-table";
 import {
@@ -135,6 +136,7 @@ export function EditorToolbar() {
         }
         onDiagram={newDiagram}
         onChart={hasChart ? () => newChart() : undefined}
+        onMolecule={hasMolecule ? newMolecule : undefined}
         onTable={() => insertAtCursor(TABLE_SCAFFOLD, TABLE_SCAFFOLD.indexOf("a & b"))}
         onCsv={() => useDialogsStore.getState().setCsvImport({ path: null })}
         onMath={() => insertAtCursor("\\[\n  \n\\]", "\\[\n  ".length)}

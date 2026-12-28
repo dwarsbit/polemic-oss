@@ -773,10 +773,11 @@ pub async fn support_with(
     Ok(serde_json::json!({ "status": status.as_u16(), "body": body }))
 }
 
-/// What a lookup may be asked with a body: checking citations against Binder, the notices of
-/// papers, and the DOIs and published versions of references.
-const LOOKUP_POSTS: [&str; 3] = [
+/// What a lookup may be asked with a body: checking citations against Binder, the names of a
+/// molecule, the notices of papers, and the DOIs and published versions of references.
+const LOOKUP_POSTS: [&str; 4] = [
     "/api/lookup/binders/citations/check",
+    "/api/lookup/molecule-names",
     "/api/lookup/notices",
     "/api/lookup/references",
 ];

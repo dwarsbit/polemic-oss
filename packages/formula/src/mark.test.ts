@@ -152,9 +152,14 @@ const RIGHT: Case[] = [
 ];
 
 describe("a right solution", () => {
-  it.each(RIGHT)("%j", (exercise, answer, lines) => {
-    expect(marks(exercise, answer, ...lines)).toMatch(/^[+n](?: [+n])* \| reached$/);
-  });
+  // The slowest takes a second, and several times that while every package is tested at once.
+  it.each(RIGHT)(
+    "%j",
+    (exercise, answer, lines) => {
+      expect(marks(exercise, answer, ...lines)).toMatch(/^[+n](?: [+n])* \| reached$/);
+    },
+    30_000,
+  );
 });
 
 const quadratic = solve("x^2-6x+5=0");

@@ -12,6 +12,7 @@ import {
   diagramFigure,
   freeDiagramPath,
   isChartPath,
+  isMoleculePath,
   isPlotPath,
 } from "@/lib/diagrams";
 import { ensurePackages } from "@/lib/editor-figure";
@@ -102,10 +103,14 @@ export function DiagramEditor() {
   });
 
   useEffect(() => {
-    // Plots open in components/FormulaEditor, and charts in components/ChartEditor.
-    if (!request || (request !== "new" && "chart" in request)) return;
+    // Plots open in components/FormulaEditor, charts in ChartEditor and molecules in MoleculeEditor.
+    if (
+      !request ||
+      (request !== "new" && ("chart" in request || "molecule" in request))
+    )
+      return;
     const path = request !== "new" && "path" in request ? request.path : null;
-    if (path && (isPlotPath(path) || isChartPath(path))) return;
+    if (path && (isPlotPath(path) || isChartPath(path) || isMoleculePath(path))) return;
     useDiagramsStore.getState().open(null);
     void useAssistantStore.getState().refreshUsage();
     if (path) return edit(path);

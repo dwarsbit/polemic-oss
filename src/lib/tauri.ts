@@ -869,8 +869,8 @@ export async function saveDiagram(
   return invoke<string>("save_diagram", { projectDir, path, svg, pdf });
 }
 
-/** Save a plot (`….formula.svg`) or a chart (`….chart.svg`) and the PDF beside it that LaTeX
- *  embeds, both or neither; returns the PDF's path. */
+/** Save a plot (`….formula.svg`) a chart (`….chart.svg`) or a molecule (`….molecule.svg`) and the PDF
+ *  beside it that LaTeX embeds, both or neither; returns the PDF's path. */
 export const savePlot = (
   projectDir: string,
   path: string,
@@ -1300,11 +1300,13 @@ export function accountMath(json: string): Promise<LookupAnswer> {
 
 /**
  * POST a question to the account's server, signed in: citations to check
- * against Binder, or the notices, DOIs and published versions of references.
+ * against Binder, a molecule to name, or the notices, DOIs and published
+ * versions of references.
  */
 export function accountLookupPost(
   path:
     | "/api/lookup/binders/citations/check"
+    | "/api/lookup/molecule-names"
     | "/api/lookup/notices"
     | "/api/lookup/references",
   question: unknown,

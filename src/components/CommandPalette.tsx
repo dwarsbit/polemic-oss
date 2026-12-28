@@ -34,6 +34,7 @@ import {
   WandSparkles,
   Zap,
   ChartColumn,
+  Hexagon,
   Workflow,
 } from "lucide-react";
 import { exportPdfAs } from "@/lib/pdf-export";
@@ -53,7 +54,8 @@ import {
   type FileEntry,
 } from "@/lib/tauri";
 import { hasChart } from "@/lib/chart";
-import { newChart, newDiagram } from "@/store/diagrams";
+import { hasMolecule } from "@/lib/molecule";
+import { newChart, newDiagram, newMolecule } from "@/store/diagrams";
 import { useDialogsStore } from "@/store/dialogs";
 import { usePreviewStore } from "@/store/preview";
 import { useProjectStore } from "@/store/project";
@@ -347,6 +349,17 @@ export function CommandPalette() {
               icon: ChartColumn,
               keywords: t("plot graph bars box histogram scatter data csv excel"),
               run: () => newChart(),
+            },
+          ]
+        : []),
+      ...(hasMolecule
+        ? [
+            {
+              id: "insert-molecule",
+              title: t("Insert molecule…"),
+              icon: Hexagon,
+              keywords: t("chemistry structure reaction mechanism chemfig smiles"),
+              run: newMolecule,
             },
           ]
         : []),

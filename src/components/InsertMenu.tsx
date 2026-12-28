@@ -19,6 +19,7 @@ import {
   ListChecks,
   MessageSquareText,
   ChartColumn,
+  Hexagon,
   Pin,
   Plus,
   Puzzle,
@@ -77,6 +78,8 @@ export interface InsertMenuProps {
   onCsv: () => void;
   /** Missing while Chart is hidden: then a plot comes with the CSV assistant. */
   onChart?: () => void;
+  /** Missing while Molecule is hidden. */
+  onMolecule?: () => void;
   /** Inserts a table as it is (Code)… */
   onTable?: () => void;
   /** …or asks for its size first (Visual). */
@@ -164,6 +167,20 @@ function insertGroups(props: InsertMenuProps): Group[] {
                 icon: ChartColumn,
                 keywords: "plot graph pgfplots data",
                 run: props.onChart,
+              },
+            ]
+          : []),
+        ...(props.onMolecule
+          ? [
+              {
+                id: "molecule",
+                label: t("Molecule…"),
+                description: t(
+                  "Structures, reactions and mechanisms. Draw them, or type a name.",
+                ),
+                icon: Hexagon,
+                keywords: "chemistry chemfig smiles reaction",
+                run: props.onMolecule,
               },
             ]
           : []),

@@ -6,7 +6,10 @@ import {
   diagramOf,
   diagramPdf,
   freeDiagramPath,
+  isChartPath,
+  isMoleculePath,
   isPlotPath,
+  MOLECULE,
   PLOT,
   chartOfTest,
   testFile,
@@ -138,5 +141,15 @@ describe("the test of a chart", () => {
     expect(chartOfTest("figures/mass.test.tex", [chart])).toBe(chart);
     expect(chartOfTest("chapters/intro", [chart])).toBeNull();
     expect(chartOfTest("figures/other.test", [chart])).toBeNull();
+  });
+});
+
+describe("a molecule", () => {
+  it("lies beside its PDF as a diagram does", () => {
+    const path = freeDiagramPath("(S)-Ibuprofen", [], MOLECULE);
+    expect(path).toBe("figures/s-ibuprofen.molecule.svg");
+    expect(diagramOf("figures/s-ibuprofen.pdf", [path])).toBe(path);
+    expect(isMoleculePath(path)).toBe(true);
+    expect(isChartPath(path)).toBe(false);
   });
 });

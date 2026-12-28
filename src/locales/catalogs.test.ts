@@ -18,6 +18,7 @@ describe("catalogs", () => {
         "node_modules/@scholarkit/formula-sheet/src",
         "node_modules/@scholarkit/chart-editor/src",
         "node_modules/@scholarkit/chart/src/testing/words.ts",
+        "node_modules/@scholarkit/molecule-editor/src",
         "node_modules/@scholarkit/symbols/src",
       ],
       localesDir: "src/locales",
