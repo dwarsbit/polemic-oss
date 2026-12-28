@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.54.0 (unreleased)
+## 0.54.0 (2026-12-28)
 
 - **Comments on your dashboard**: open comments from your review links now show on the Scholarkit dashboard. Click one and the project opens with its **Comments** panel.
 - **App list**: the list behind Polemic's icon at the top left shows the main apps and the smaller ones side by side, so it fits on your screen. **Dashboard** opens all your projects, and **Scholarkit home** and **Documentation** open our website.
