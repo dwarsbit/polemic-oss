@@ -16,6 +16,7 @@ export {
   type WorkedOut,
 } from "./mark.js";
 export type { ReadProblem } from "./read.js";
+export type { Versions } from "./vary.js";
 export type { Slip } from "./verify.js";
 
 /** Opens a thread for a Desk. It never keeps the server running, and `memory` (MB) is its most. */

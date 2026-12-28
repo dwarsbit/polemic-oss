@@ -27,31 +27,54 @@ export function seeded(seed: number): () => number {
   };
 }
 
-/** Up to `count` other formulas to start from, found within about `time` milliseconds. */
+/** Tries before the numbers that work out nicely count as all found. */
+const MOST_TRIES = 2000;
+
+/** The other formulas found so far. Give it back to go on where it stopped. */
+export interface Versions {
+  found: Array<{ from: string; answer: string }>;
+  tries: number;
+  /** It has as many as were asked for, or there are no more to find. */
+  done: boolean;
+}
+
+/** One that can't be read or worked out has no answer: another one may. */
+function answerTo(exercise: Exercise): string | null {
+  try {
+    const out = workOut(exercise);
+    return out.is === "solved" ? out.answer : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Looks for up to `count` other formulas to start from, and stops after about `time`
+ * milliseconds. A slow or busy computer needs more rounds for the same ones.
+ */
 export function variants(
   exercise: Exercise,
   count: number,
   seed = 1,
   time = 3500,
-): string[] {
+  before: Versions = { found: [], tries: 0, done: false },
+): Versions {
   const { from } = exercise;
-  const first = workOut(exercise);
-  if (first.is !== "solved") return [];
-  const found = [...from.matchAll(NUMBERS)].map((one) => ({
+  const none: Versions = { found: [], tries: 0, done: true };
+  const first = answerTo(exercise);
+  if (first === null) return none;
+  const numbers = [...from.matchAll(NUMBERS)].map((one) => ({
     at: one.index,
     text: one[0],
   }));
-  const larger = found.filter(({ text }) => Number(text) > 1);
-  const places = larger.length ? larger : found.filter(({ text }) => text === "1");
-  if (places.length === 0) return [];
+  const larger = numbers.filter(({ text }) => Number(text) > 1);
+  const places = larger.length ? larger : numbers.filter(({ text }) => text === "1");
+  if (places.length === 0) return none;
 
   const random = seeded(seed);
-  const end = Date.now() + time;
   const forms = new Set([from]);
-  const answers = new Set([first.answer]);
-  const good: string[] = [];
-  for (let tries = 0; good.length < count && tries < 2000; tries++) {
-    if (Date.now() > end) break;
+  /** The next one to try, or null when it was tried already. */
+  const next = (): string | null => {
     let own = "";
     let at = 0;
     for (const { at: place, text } of places) {
@@ -60,19 +83,37 @@ export function variants(
       at = place + text.length;
     }
     own += from.slice(at);
-    if (forms.has(own)) continue;
+    if (forms.has(own)) return null;
     forms.add(own);
-    const out = workOut({ ...exercise, from: own });
-    if (
-      out.is !== "solved" ||
-      answers.has(out.answer) ||
-      answersIn(out.answer) !== answersIn(first.answer) ||
-      roughness(out.answer) > roughness(first.answer) ||
-      out.answer.length > first.answer.length * 1.4 + 4
-    )
-      continue;
-    answers.add(out.answer);
-    good.push(own);
+    return own;
+  };
+  let tries = 0;
+  while (tries < before.tries) {
+    next();
+    tries++;
   }
-  return good;
+
+  const end = Date.now() + time;
+  const found = [...before.found];
+  const answers = new Set([first, ...found.map(({ answer }) => answer)]);
+  const isDone = () => found.length >= count || tries >= MOST_TRIES;
+  // At least one a round, so that every round gets further.
+  while (!isDone()) {
+    tries++;
+    const own = next();
+    const answer = own === null ? null : answerTo({ ...exercise, from: own });
+    if (
+      own !== null &&
+      answer !== null &&
+      !answers.has(answer) &&
+      answersIn(answer) === answersIn(first) &&
+      roughness(answer) <= roughness(first) &&
+      answer.length <= first.length * 1.4 + 4
+    ) {
+      answers.add(answer);
+      found.push({ from: own, answer });
+    }
+    if (Date.now() > end) break;
+  }
+  return { found, tries, done: isDone() };
 }
