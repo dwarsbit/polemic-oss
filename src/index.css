@@ -165,7 +165,7 @@ html.mac.dark body {
   --primary: oklch(68% 0.08 325); /* primary-light */
   --primary-foreground: oklch(14.5% 0.008 326); /* mauve-950 */
   --primary-fill: oklch(68% 0.08 325);
-  --primary-edge: oklch(68% 0.08 325);
+  --primary-edge: color-mix(in oklab, var(--primary-fill) 80%, black);
   --secondary: oklch(26.3% 0.024 320.12); /* mauve-800 */
   --secondary-foreground: oklch(98.5% 0 0);
   --muted: oklch(26.3% 0.024 320.12);

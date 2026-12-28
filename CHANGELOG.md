@@ -7,6 +7,7 @@
 - **Long tables**: choose **Width**, **Continue on the next page** for a table that is longer than a page. Its header repeats on every page. A `longtable` or `xltabular` you already have opens as a grid now.
 - **Paste a table**: merged cells, bold, italics, superscripts and alignment come along from Excel, Word, Google Sheets and web pages. Signs such as −, ± and ≥ become their LaTeX: a typed minus sign disappeared from the PDF. A table in Markdown becomes a table too.
 - **Chemistry**: the word count and the spelling and grammar checks leave out structures and reactions drawn with `chemfig`.
+- **Buttons**: main buttons have a thin border in dark mode too, and no shadow.
 
 ## 0.52.0 (2026-12-27)
 
