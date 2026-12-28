@@ -3084,6 +3084,7 @@ pub fn run() {
             account::account_usage,
             account::account_support,
             account::account_lookup_post,
+            account::account_features,
             account::account_math,
             account::account_lookup,
             account::account_memory,

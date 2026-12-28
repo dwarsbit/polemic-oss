@@ -740,6 +740,25 @@ async fn signed_in_within(
     Ok(serde_json::json!({ "status": status.as_u16(), "body": body }))
 }
 
+/// Which new features to show: the one question Polemic also asks signed out, then without a
+/// token. Answers the status and the JSON body, as `lookup_with` does.
+pub async fn features_with(server: &str, store: &impl Store) -> Result<serde_json::Value, String> {
+    let mut request = client()?.get(format!("{server}/api/features"));
+    if let Some(token) = token_with(server, store) {
+        request = request.bearer_auth(token);
+    }
+    let response = request
+        .send()
+        .await
+        .map_err(|_| format!("Could not reach {server}."))?;
+    let status = response.status().as_u16();
+    let body = response
+        .json::<serde_json::Value>()
+        .await
+        .unwrap_or(serde_json::Value::Null);
+    Ok(serde_json::json!({ "status": status, "body": body }))
+}
+
 /// A message to support through the account's server. Signed in, it goes with the token, so
 /// the server knows the sender and emails them a copy; signed out, the message carries the
 /// email the user typed. Answers the status and the JSON body, as `lookup_with` does.
@@ -852,6 +871,13 @@ pub async fn account_set_server(
 pub async fn account_usage(app: tauri::AppHandle) -> Result<Option<serde_json::Value>, String> {
     let server = server_of(&app)?;
     usage_with(&server, &STORE).await
+}
+
+/// Which new features the window shows (`features_with`).
+#[tauri::command]
+pub async fn account_features(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    let server = server_of(&app)?;
+    features_with(&server, &STORE).await
 }
 
 /// Looks up through the account's server: papers by title or authors, a work by its ID.

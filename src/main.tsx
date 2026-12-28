@@ -1,7 +1,9 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { askThrough, startFeatures } from "@scholarkit/features";
 import { startLanguage } from "@scholarkit/i18n";
 import { guardStartUp } from "@scholarkit/updates/web/start-up";
+import { invoke } from "@tauri-apps/api/core";
 import { catalogs } from "@/lib/languages";
 import { startMonitoring } from "@/lib/monitoring";
 import { hasTrafficLights } from "@/lib/platform";
@@ -36,12 +38,18 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has("lab")) {
 }
 
 /**
- * The language comes first: the app's modules translate their text as they
- * load, so they load once it is set.
+ * The language and the features come first: the app's modules translate their
+ * text and look at the features as they load, so they load once both are known.
  */
 async function start() {
   void startMonitoring();
-  await startLanguage({ loaders: catalogs, dev: import.meta.env.DEV });
+  await Promise.all([
+    startLanguage({ loaders: catalogs, dev: import.meta.env.DEV }),
+    startFeatures({
+      ask: isWeb ? undefined : askThrough(() => invoke("account_features")),
+      dev: import.meta.env.DEV,
+    }),
+  ]);
   const [{ default: App }, { translateMenus }, { updater }, { useProjectStore }] =
     await Promise.all([
       import("./App"),

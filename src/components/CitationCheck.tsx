@@ -31,6 +31,7 @@ import {
   useNumbers,
   type NumberMark,
 } from "@scholarkit/chart-editor/number-check";
+import { isShown } from "@scholarkit/features";
 import { t } from "@scholarkit/i18n";
 import { useSource } from "@/components/Assistant";
 import { EntryChange } from "@/components/EntryChange";
@@ -72,10 +73,13 @@ function citationsOf(file: string, source: string): FoundCitation[] {
   return found;
 }
 
-/** Nothing while the tests are hidden: vite.config.ts says when. */
-const readNumbers = __CHART_TESTS__
-  ? (file: string, source: string) => numbersIn(file, source, "latex")
-  : () => [];
+/** Whether the numbers of tests are checked too. */
+const hasNumbers = __CHART_TESTS__ && isShown("chart-tests");
+
+const readNumbers =
+  __CHART_TESTS__ && hasNumbers
+    ? (file: string, source: string) => numbersIn(file, source, "latex")
+    : () => [];
 
 const rangeOf = ({ found: { from, to } }: Cited) => ({ from, to });
 
@@ -300,7 +304,7 @@ export function CitationCheckDock() {
       draft="text"
       scope={scopes}
       numbers={
-        __CHART_TESTS__
+        __CHART_TESTS__ && hasNumbers
           ? {
               count: numbers.count,
               wrong: numbers.wrong.length,
