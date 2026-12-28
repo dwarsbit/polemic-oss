@@ -65,6 +65,7 @@ pub struct ToolInfo {
 pub struct CompileOutcome {
     pub success: bool,
     pub issues: Vec<logparse::CompileIssue>,
+    pub overfull: Vec<logparse::OverfullBox>,
     pub log: String,
     /// The engine latexmk drove, e.g. "xelatex".
     pub engine: String,
@@ -1448,9 +1449,9 @@ fn compile_outcome(
     started: std::time::SystemTime,
 ) -> CompileOutcome {
     let base = dir.join("build").join(pdf_output_path(main_tex));
-    let mut issues = fs::read_to_string(base.with_extension("log"))
-        .map(|text| logparse::parse_issues(&text))
-        .unwrap_or_default();
+    let tex_log = fs::read_to_string(base.with_extension("log")).unwrap_or_default();
+    let mut issues = logparse::parse_issues(&tex_log);
+    let overfull = logparse::parse_overfull(&tex_log);
     // A .blg left over from an earlier run says nothing about this one.
     let blg_path = base.with_extension("blg");
     let blg = fs::metadata(&blg_path)
@@ -1468,6 +1469,7 @@ fn compile_outcome(
     CompileOutcome {
         success,
         issues,
+        overfull,
         log,
         engine: engine.into(),
     }

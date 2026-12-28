@@ -2,18 +2,21 @@ import { StateEffect, StateField, type Extension } from "@codemirror/state";
 import { EditorView, keymap, showTooltip, type Tooltip } from "@codemirror/view";
 import { t, tn } from "@scholarkit/i18n";
 import { ensurePackages } from "@/lib/editor-figure";
-import { pastedCells, tableFromCells } from "@/lib/table-paste";
+import { projectSetup } from "@/lib/project-texts";
+import { pastedTable, type ClipboardText } from "@/lib/table-paste";
 
 /**
- * The Code face's spreadsheet paste: cells go in as the plain text they
- * are, and a card under them offers to make them a LaTeX table. The
+ * The Code face's paste of a table: it goes in as the plain text it is,
+ * and a card under it offers to make it a LaTeX table. The
  * card goes with the next edit, a click elsewhere or Escape.
  */
 
 interface Offer {
   from: number;
   to: number;
-  cells: string[][];
+  clipboard: ClipboardText;
+  rows: number;
+  columns: number;
 }
 
 const setOffer = StateEffect.define<Offer | null>();
@@ -46,9 +49,9 @@ function offerCard(view: EditorView, offer: Offer): HTMLElement {
   dom.className = "paste-table-offer";
   dom.setAttribute("role", "status");
   const text = document.createElement("span");
-  text.textContent = t("Pasted {rows} and {columns} from a spreadsheet", {
-    rows: tn(offer.cells.length, "{count} row", "{count} rows"),
-    columns: tn(offer.cells[0]?.length ?? 0, "{count} column", "{count} columns"),
+  text.textContent = t("Pasted {rows} and {columns}", {
+    rows: tn(offer.rows, "{count} row", "{count} rows"),
+    columns: tn(offer.columns, "{count} column", "{count} columns"),
   });
   const button = document.createElement("button");
   button.type = "button";
@@ -56,16 +59,19 @@ function offerCard(view: EditorView, offer: Offer): HTMLElement {
   button.textContent = t("Insert as a table");
   // Keep the editor's focus and selection on click.
   button.addEventListener("mousedown", (event) => event.preventDefault());
-  button.addEventListener("click", () => insertAsTable(view));
+  button.addEventListener("click", () => void insertAsTable(view));
   dom.append(text, button);
   return dom;
 }
 
 /** Swap the pasted text for a table float. */
-function insertAsTable(view: EditorView): boolean {
+async function insertAsTable(view: EditorView) {
   const offer = view.state.field(offerField, false) ?? null;
-  if (offer === null) return false;
-  const latex = tableFromCells(offer.cells);
+  if (offer === null) return;
+  const table = pastedTable(offer.clipboard, (await projectSetup()).twoColumns);
+  // The text changed while the main file was read.
+  if (table === null || view.state.field(offerField, false) !== offer) return;
+  const { latex, packages } = table;
   view.dispatch({
     changes: { from: offer.from, to: offer.to, insert: latex },
     selection: { anchor: offer.from + latex.length },
@@ -73,9 +79,8 @@ function insertAsTable(view: EditorView): boolean {
     userEvent: "input.paste",
     scrollIntoView: true,
   });
-  ensurePackages(["booktabs"]);
+  ensurePackages(packages);
   view.focus();
-  return true;
 }
 
 /** Paste the clipboard as text, and offer a table when it holds cells. */
@@ -84,15 +89,22 @@ function onPaste(event: ClipboardEvent, view: EditorView): boolean {
   const data = event.clipboardData;
   if (data === null) return false;
   const text = data.getData("text/plain");
-  const cells = pastedCells({ html: data.getData("text/html"), text });
-  if (cells === null || text.length === 0) return false;
+  const clipboard = { html: data.getData("text/html"), text };
+  const table = text === "" ? null : pastedTable(clipboard, false);
+  if (table === null) return false;
   event.preventDefault();
   const range = view.state.selection.main;
   const insert = view.state.toText(text);
   view.dispatch({
     changes: { from: range.from, to: range.to, insert },
     selection: { anchor: range.from + insert.length },
-    effects: setOffer.of({ from: range.from, to: range.from + insert.length, cells }),
+    effects: setOffer.of({
+      from: range.from,
+      to: range.from + insert.length,
+      clipboard,
+      rows: table.rows,
+      columns: table.columns,
+    }),
     userEvent: "input.paste",
     scrollIntoView: true,
   });

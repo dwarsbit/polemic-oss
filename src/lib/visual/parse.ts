@@ -7,6 +7,7 @@
  * source, so no content is lost or mangled on the way back.
  */
 
+import { isLongTable } from "@/lib/table-float";
 import { readChangeAt } from "@/lib/changes";
 import { findDocumentBegin, findDocumentEnd, verbEnd } from "@/lib/document-markers";
 import {
@@ -216,6 +217,9 @@ const FLOAT_ENVS = new Set([
   "subfigure",
   "subfigure*",
   "sidewaysfigure",
+  "sidewaysfigure*",
+  "sidewaystable",
+  "sidewaystable*",
 ]);
 
 /** Pairs the halves of each parsed `\replaced`. */
@@ -977,7 +981,8 @@ function parseEnv(c: Cursor, env: string, ctx: EnvCtx): Block {
     }
   }
   if (MATH_ENVS.has(env)) return { type: "mathBlock", attrs: { src: raw } };
-  if (FLOAT_ENVS.has(env)) return { type: "figureBlock", attrs: { src: raw } };
+  if (FLOAT_ENVS.has(env) || isLongTable(raw))
+    return { type: "figureBlock", attrs: { src: raw } };
   return { type: "rawTexBlock", attrs: { src: raw } };
 }
 

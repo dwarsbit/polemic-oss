@@ -299,7 +299,7 @@ function CsvImport({ initialPath }: { initialPath: string | null }) {
                 <p className="text-xs text-muted-foreground">
                   {t("The values are copied into the document; numbers align right.")}
                   {bodyRows > 40 &&
-                    ` ${t("A table this long may not fit on one page; consider the longtable package.")}`}
+                    ` ${t("A table this long may not fit on one page. Choose Continue on the next page in its Width menu.")}`}
                 </p>
               ) : (
                 <div className="space-y-2 text-xs">

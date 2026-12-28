@@ -7,6 +7,7 @@
  * desktop app's and the browser's), so the wording lives in one place.
  */
 
+import { paperLength } from "@/lib/table-problems";
 import type { CompileIssue } from "@/lib/tauri";
 import { t } from "@scholarkit/i18n";
 
@@ -768,9 +769,18 @@ const SECTIONS: { topic: Topic; rules: Rule[] }[] = [
           round: Math.round(Number(m[1])),
         }),
         help: t(
-          "Make it smaller, for example with a smaller height for \\includegraphics.",
+          "Make a figure smaller, for example with a smaller height for \\includegraphics. Let a table continue on the next page.",
         ),
         many: t("figures or tables too tall for the page"),
+      })),
+      on(/^Overfull \\hbox \(([\d.]+)pt too wide\) in a table/, (m) => ({
+        title: t("A table sticks out {length} past the text", {
+          length: paperLength(Number(m[1])),
+        }),
+        help: t(
+          "Fit it to the page: columns with long text wrap, and the letters stay the same size.",
+        ),
+        many: t("tables that stick out past the text"),
       })),
       on(/^LaTeX Warning: Marginpar on page \d+ moved/, () => ({
         title: t("A margin note was moved"),

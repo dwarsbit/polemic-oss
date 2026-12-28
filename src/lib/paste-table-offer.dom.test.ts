@@ -49,12 +49,10 @@ describe("pasteTableOffer", () => {
     const v = mount("Before\n");
     paste(v, "Item\tMean\nTrust\t3.82\n");
     expect(v.state.doc.toString()).toBe("Before\nItem\tMean\nTrust\t3.82\n");
-    expect(offer()?.textContent).toContain(
-      "Pasted 2 rows and 2 columns from a spreadsheet",
-    );
+    expect(offer()?.textContent).toContain("Pasted 2 rows and 2 columns");
   });
 
-  it("swaps the text for a table and asks for booktabs", () => {
+  it("swaps the text for a table and asks for its packages", async () => {
     const ensure = vi.fn();
     setEnsurePackagesHandler(ensure);
     const v = mount("Before\n");
@@ -62,6 +60,7 @@ describe("pasteTableOffer", () => {
     const button = offer()!.querySelector("button")!;
     expect(button.textContent).toBe("Insert as a table");
     button.click();
+    await vi.waitFor(() => expect(ensure).toHaveBeenCalled());
     const doc = v.state.doc.toString();
     expect(doc.startsWith("Before\n\\begin{table}[htbp]")).toBe(true);
     expect(doc).toContain("\\begin{tabular}{lr}");

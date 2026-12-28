@@ -1,7 +1,11 @@
 # Changelog
 
-## 0.52.1 (unreleased)
+## 0.53.0 (unreleased)
 
+- **Column widths**: drag the edge of a column in a table to set its width and see its text wrap. Double-click the edge to go back to the width of the text.
+- **Fit to the page**: after a compile, a note under a table that is too wide or too long says how much it sticks out, with a button that fixes it. **Width** in the table's toolbar makes a table as wide as the page's text, sets its text size, turns it sideways or lets it take both columns. **Issues** lists these tables too.
+- **Long tables**: choose **Width**, **Continue on the next page** for a table that is longer than a page. Its header repeats on every page. A `longtable` or `xltabular` you already have opens as a grid now.
+- **Paste a table**: merged cells, bold, italics, superscripts and alignment come along from Excel, Word, Google Sheets and web pages. Signs such as −, ± and ≥ become their LaTeX: a typed minus sign disappeared from the PDF. A table in Markdown becomes a table too.
 - **Chemistry**: the word count and the spelling and grammar checks leave out structures and reactions drawn with `chemfig`.
 
 ## 0.52.0 (2026-12-27)

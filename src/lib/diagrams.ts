@@ -1,6 +1,6 @@
 import { diagramName, ENDING } from "@scholarkit/diagrams/svg";
 import { wrapIncludeFigure } from "@/lib/editor-figure";
-import { escapeLatex } from "@/lib/table-grid";
+import { escapeLatex } from "@/lib/latex-text";
 
 /**
  * Diagrams in a LaTeX project are two files side by side: the drawing,

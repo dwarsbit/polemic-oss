@@ -11,6 +11,13 @@ import {
   type CompileProgress,
   type TexEngine,
 } from "@/lib/tauri";
+import { currentText } from "@/lib/project-texts";
+import {
+  findTableProblems,
+  wideTableIssues,
+  type TableProblem,
+} from "@/lib/table-problems";
+import { useEditorStore } from "@/store/editor";
 import { useProjectStore } from "@/store/project";
 import { t } from "@scholarkit/i18n";
 
@@ -45,6 +52,8 @@ interface PreviewState {
   /** What kind of failure `error` is, for the actions shown with it. */
   errorKind: CompileError["kind"] | null;
   issues: CompileIssue[];
+  /** Tables of the last compile that don't fit the page. */
+  tables: TableProblem[];
   log: string | null;
   /** The engine of the last finished compile. */
   engine: TexEngine | null;
@@ -82,6 +91,7 @@ export const usePreviewStore = create<PreviewState>((set) => ({
   error: null,
   errorKind: null,
   issues: [],
+  tables: [],
   log: null,
   engine: null,
   notice: null,
@@ -109,6 +119,7 @@ export const usePreviewStore = create<PreviewState>((set) => ({
       error: null,
       errorKind: null,
       issues: [],
+      tables: [],
       log: null,
       engine: null,
       notice: null,
@@ -134,17 +145,22 @@ export const usePreviewStore = create<PreviewState>((set) => ({
 async function runCompile(
   set: (partial: Partial<PreviewState>) => void,
 ): Promise<void> {
-  const { project, mainFile } = useProjectStore.getState();
+  const { project, mainFile, activeFile, buffers } = useProjectStore.getState();
   if (!project || !mainFile) {
     set({
       status: "error",
       error: t("No project with a main .tex file is open."),
       errorKind: "failed",
       issues: [],
+      tables: [],
       log: null,
     });
     return;
   }
+  // The texts this run compiles: the log's line numbers count in them, not in
+  // what is typed meanwhile.
+  const texts = { ...buffers };
+  if (activeFile !== null) texts[activeFile] = useEditorStore.getState().content;
   const generation = compileGeneration;
   const before = usePreviewStore.getState().status;
   set({ status: "compiling", progress: null, notice: null });
@@ -158,6 +174,12 @@ async function runCompile(
     const outcome = await compileProject(project.path, mainFile, onProgress);
     if (generation !== compileGeneration) return;
     set({ engine: outcome.engine, progress: null });
+    const tables = await findTableProblems(
+      outcome.overfull,
+      outcome.issues,
+      async (file) => texts[file] ?? (await currentText(file)),
+    );
+    const issues = [...outcome.issues, ...wideTableIssues(tables)];
     if (outcome.success) {
       try {
         const pdfBytes = await getPdf(project.path, mainFile);
@@ -165,7 +187,8 @@ async function runCompile(
         set({
           status: "ok",
           pdfBytes,
-          issues: outcome.issues,
+          issues,
+          tables,
           log: outcome.log,
           error: null,
           errorKind: null,
@@ -177,7 +200,8 @@ async function runCompile(
           status: "error",
           error: errorText(e),
           errorKind: "failed",
-          issues: outcome.issues,
+          issues,
+          tables,
           log: outcome.log,
         });
       }
@@ -188,7 +212,8 @@ async function runCompile(
         status: "error",
         error: null,
         errorKind: null,
-        issues: outcome.issues,
+        issues,
+        tables,
         log: outcome.log,
       });
     }
@@ -208,6 +233,7 @@ async function runCompile(
       error: error.message,
       errorKind: error.kind,
       issues: [],
+      tables: [],
       log: null,
     });
   }

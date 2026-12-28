@@ -11,7 +11,9 @@ import { extractCiteKeys } from "./bibtex";
 import { applyEditsInView, queueEditsForView } from "./editor-edits";
 import { detectFixRule, planFix, type FixContext, type TexFix } from "./latex-fixes";
 import type { SourceEdit } from "./label-index";
+import { ensureInMainFile } from "./main-preamble";
 import { projectBibKeys } from "./project-bib";
+import { projectSetup } from "./project-texts";
 import { readProjectFile, type CompileIssue, type FileEntry } from "./tauri";
 import { useEditorStore } from "@/store/editor";
 import { usePreviewStore } from "@/store/preview";
@@ -84,6 +86,7 @@ export async function planIssueFixes(
     return issues.map(() => null);
   const { files, mainFile } = useProjectStore.getState();
   const places = projectPlaces(files, mainFile);
+  const setup = await projectSetup();
   const bibKeys = await citableKeys();
   const bibFailed = bibToolFailed(issues);
   const texts = new Map<string, string | null>();
@@ -101,7 +104,9 @@ export async function planIssueFixes(
     }
     if (!texts.has(file)) texts.set(file, await fileText(file));
     const doc = texts.get(file) ?? null;
-    plans.push(doc === null ? null : planFix(issue, { doc, ...places, bibKeys }));
+    plans.push(
+      doc === null ? null : planFix(issue, { doc, ...places, setup, bibKeys }),
+    );
   }
   return plans;
 }
@@ -135,6 +140,7 @@ export async function fixIssue(issue: CompileIssue): Promise<FixOutcome> {
     const ctx: FixContext = {
       doc: useEditorStore.getState().content,
       ...projectPlaces(files, mainFile),
+      setup: await projectSetup(),
       bibKeys: await citableKeys(),
     };
     const fix = planFix(issue, ctx);
@@ -144,6 +150,7 @@ export async function fixIssue(issue: CompileIssue): Promise<FixOutcome> {
       return "recompiled";
     }
     applyFixEdits(fix.edits);
+    if (fix.packages !== undefined) void ensureInMainFile({ packages: fix.packages });
     if (issue.line !== null) useEditorStore.getState().jumpTo(issue.line);
     return "fixed";
   } catch (e) {

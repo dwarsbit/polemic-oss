@@ -1444,6 +1444,19 @@ svg.vis-title-icon {
   vertical-align: middle;
   cursor: text;
 }
+.visual-editor .vis-table-grid.is-page-wide {
+  width: 100%;
+}
+.visual-editor .vis-table-grid.has-wraps .vis-table-cell {
+  vertical-align: top;
+}
+.visual-editor .vis-table-grid.has-wraps .vis-table-cell[rowspan]:not([rowspan="1"]) {
+  vertical-align: middle;
+}
+.visual-editor .vis-table-cell.is-wrapping {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
 .visual-editor .vis-table-cell.line-top-thick {
   border-top: 1.5px solid color-mix(in oklab, var(--foreground) 80%, transparent);
 }
@@ -1493,6 +1506,15 @@ svg.vis-title-icon {
   line-height: 1.25rem;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
 }
+/* What the last compile says about a table: it stays, so it takes its
+   own place instead of covering the text below. */
+.visual-editor .vis-table-notice.is-problem {
+  position: static;
+  width: max-content;
+  max-width: 100%;
+  margin: 0.375rem auto 0;
+  transform: none;
+}
 .visual-editor .vis-table-notice-action {
   padding: 0.125rem 0.5rem;
   border-left: 1px solid var(--border);
@@ -1515,8 +1537,76 @@ svg.vis-title-icon {
   text-align: inherit;
   outline: none;
 }
+.visual-editor .vis-table-input.is-wrapping {
+  display: block;
+  width: 100%;
+  max-width: none;
+  overflow: hidden;
+  resize: none;
+  line-height: inherit;
+}
 .visual-editor .vis-table-handles td {
-  padding: 0 1px 0.3rem;
+  position: relative;
+  padding: 0 0 0.3rem;
+}
+.visual-editor .vis-table-rooms td {
+  padding: 0;
+  line-height: 0;
+}
+/* A column's edge: a wide strip to grab, a thin line to see. */
+.visual-editor .vis-table-grip {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  z-index: 5;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.visual-editor .vis-table-grip::after {
+  content: "";
+  position: absolute;
+  inset: 0 4px;
+  border-radius: 999px;
+  background: transparent;
+}
+.visual-editor .vis-table-grip:hover::after,
+.visual-editor .vis-table-grip.is-dragging::after {
+  background: var(--tint);
+}
+.visual-editor .vis-table-grip-share {
+  position: absolute;
+  top: -2px;
+  left: 14px;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--tint);
+  color: var(--tint-contrast, var(--primary-foreground));
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.visual-editor .vis-table-grip-share.is-before {
+  right: 14px;
+  left: auto;
+}
+.visual-editor .vis-table-grip-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  width: 1.125rem;
+  height: 1.125rem;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  pointer-events: none;
 }
 .visual-editor .vis-table-row-handle-cell {
   width: 0.75rem;
@@ -1524,12 +1614,14 @@ svg.vis-title-icon {
 }
 .visual-editor .vis-table-handle {
   display: block;
-  width: 100%;
+  width: calc(100% - 2px);
+  margin-inline: 1px;
   height: 6px;
   border-radius: 999px;
   background: var(--border);
 }
 .visual-editor .vis-table-handle.is-row {
+  margin-inline: 0;
   width: 6px;
   height: 1.4em;
 }

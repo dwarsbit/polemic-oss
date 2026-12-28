@@ -1,11 +1,19 @@
 /**
- * Cells pasted from a spreadsheet (Excel, Numbers, Google Sheets, a
- * Word or web table) and the table float they become. The clipboard's
- * HTML table wins; tab-separated text is the fallback.
+ * Tables on the clipboard (from Excel, Numbers, Google Sheets, Word, a
+ * web page, Markdown or CSV) and the table float they become. The
+ * clipboard's HTML wins, because it has the merged cells and the
+ * formatting; its text is the fallback.
  */
 
 import { csvTable, parseCsv } from "@/lib/csv";
-import { addCaption } from "@/lib/table-float";
+import { escapeCell, escapeLatex } from "@/lib/latex-text";
+import { tablePackages } from "@/lib/table-borders";
+import { writeColumn } from "@/lib/table-columns";
+import { addCaption, fitToPageWidth, tableIn } from "@/lib/table-float";
+import { layoutTable, serializeTable, type TableGrid } from "@/lib/table-grid";
+import { readHtmlTable } from "@/lib/table-html";
+import { cellsFromCsv, readMarkdownTable } from "@/lib/table-text";
+import { looksTooWide } from "@/lib/table-width";
 
 /** The two clipboard flavors a paste reads. */
 export interface ClipboardText {
@@ -13,72 +21,20 @@ export interface ClipboardText {
   text: string;
 }
 
-/** A cell's text: line breaks and paragraphs as spaces, runs of white
- *  space as one. */
-function cellText(cell: Element): string {
-  const parts: string[] = [];
-  const walk = (node: Node) => {
-    if (node.nodeType === 3) {
-      parts.push(node.textContent ?? "");
-      return;
-    }
-    if (node.nodeType !== 1) return;
-    const tag = (node as Element).tagName.toLowerCase();
-    if (tag === "style" || tag === "script") return;
-    if (tag === "br") parts.push(" ");
-    for (const child of Array.from(node.childNodes)) walk(child);
-    if (tag === "p" || tag === "div" || tag === "li") parts.push(" ");
-  };
-  walk(cell);
-  return parts.join("").replace(/\s+/g, " ").trim();
-}
+/** Cells copied out of a table here: LaTeX, so nothing in them is
+ *  escaped when they are pasted into another one. */
+export const LATEX_CELLS = "application/x-polemic-cells";
 
-/** The first HTML table's cells, merged cells spread out as empty
- *  ones; null without a table of at least two cells. */
-export function cellsFromHtml(html: string): string[][] | null {
-  if (!/<table[\s>]/i.test(html)) return null;
-  // ProseMirror's own copy: the editor pastes its nodes itself.
-  if (html.includes("data-pm-slice")) return null;
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const table = doc.querySelector("table");
-  if (table === null) return null;
-  const rows: string[][] = [];
-  // Cells a rowspan above already holds: "row,col".
-  const taken = new Set<string>();
-  const trs = Array.from(table.querySelectorAll("tr")).filter(
-    (tr) => tr.closest("table") === table,
-  );
-  trs.forEach((tr, r) => {
-    const row: string[] = rows[r] ?? [];
-    rows[r] = row;
-    let c = 0;
-    for (const cell of Array.from(tr.children)) {
-      const tag = cell.tagName.toLowerCase();
-      if (tag !== "td" && tag !== "th") continue;
-      while (taken.has(`${r},${c}`)) c++;
-      const cols = Math.max(1, Number(cell.getAttribute("colspan")) || 1);
-      const down = Math.max(1, Number(cell.getAttribute("rowspan")) || 1);
-      for (let dr = 0; dr < down; dr++) {
-        for (let dc = 0; dc < cols; dc++) {
-          if (dr === 0 && dc === 0) continue;
-          taken.add(`${r + dr},${c + dc}`);
-        }
-      }
-      row[c] = cellText(cell);
-      c += cols;
-    }
-  });
-  const width = Math.max(
-    0,
-    ...rows.map((row) => row.length),
-    ...Array.from(taken).map((key) => Number(key.split(",")[1]) + 1),
-  );
-  const filled = rows.map((row) =>
-    Array.from({ length: width }, (_, c) => row[c] ?? ""),
-  );
-  const kept = filled.filter((row) => row.some((cell) => cell.length > 0));
-  if (kept.length === 0 || kept.length * width < 2) return null;
-  return kept;
+/** A table that was pasted, ready to go into a document. */
+export interface TablePaste {
+  rows: number;
+  columns: number;
+  /** The table float, as wide as the page when its text needs that. */
+  latex: string;
+  packages: string[];
+  /** The same without merged cells, bold and the like; null when that
+   *  makes no difference. */
+  plainLatex: string | null;
 }
 
 /** Tab-separated text with at least two rows of the same number of
@@ -104,12 +60,7 @@ export function cellsFromText(text: string): string[][] | null {
   return data.rows;
 }
 
-/** The cells a paste holds, or null when it is not a table. */
-export function pastedCells(clipboard: ClipboardText): string[][] | null {
-  return cellsFromHtml(clipboard.html) ?? cellsFromText(clipboard.text);
-}
-
-/** The cells as a table float: the first row as the header, booktabs
+/** Plain cells as a table float: the first row as the header, booktabs
  *  lines, numbers right-aligned, an empty caption on top. */
 export function tableFromCells(cells: string[][]): string {
   return addCaption(
@@ -118,4 +69,95 @@ export function tableFromCells(cells: string[][]): string {
       { header: cells.length > 1, caption: "", label: "" },
     ),
   );
+}
+
+/** The float with another table and caption in it. */
+function withTable(src: string, grid: TableGrid, caption: string): string {
+  const table = tableIn(src)!;
+  return (
+    src.slice(0, table.from) +
+    serializeTable(grid) +
+    src.slice(table.to)
+  ).replace("\\caption{}", () => `\\caption{${escapeLatex(caption)}}`);
+}
+
+/** Text that doesn't fit on one line wraps from the start. */
+function fitted(src: string, twoColumns: boolean): string {
+  const table = tableIn(src);
+  return table !== null && looksTooWide(table.grid, twoColumns)
+    ? fitToPageWidth(src, twoColumns)
+    : src;
+}
+
+/** The table a paste holds, or null when it is not one. */
+export function pastedTable(
+  clipboard: ClipboardText,
+  twoColumns: boolean,
+): TablePaste | null {
+  const html = readHtmlTable(clipboard.html);
+  const markdown = html === null ? readMarkdownTable(clipboard.text) : null;
+  const cells =
+    html?.cells ??
+    markdown?.cells ??
+    cellsFromText(clipboard.text) ??
+    cellsFromCsv(clipboard.text);
+  if (cells === null) return null;
+
+  const plain = tableFromCells(cells);
+  let rich = plain;
+  if (html !== null) rich = withTable(plain, html.grid, html.caption);
+  if (markdown !== null) {
+    const { grid } = tableIn(plain)!;
+    const columns = grid.columns.map((column, c) => {
+      const align = markdown.aligns[c] ?? column.align ?? "l";
+      return { raw: writeColumn(align, { kind: "text" }), align };
+    });
+    rich = withTable(plain, { ...grid, columns, rows: markdown.latex }, "");
+  }
+  const latex = fitted(rich, twoColumns);
+  const unformatted =
+    html === null ? plain : withTable(plain, tableIn(plain)!.grid, html.caption);
+  return {
+    rows: cells.length,
+    columns: cells[0].length,
+    latex,
+    packages: tablePackages(latex),
+    plainLatex: rich === unformatted ? null : fitted(unformatted, twoColumns),
+  };
+}
+
+/** The cells to put into a table that is open, as LaTeX: formatted when
+ *  the clipboard has that, merged cells spread out. null for text that
+ *  belongs in one cell. */
+export function pastedCells(
+  clipboard: ClipboardText,
+  latexCells: string,
+): string[][] | null {
+  if (latexCells !== "") return latexCells.split("\n").map((line) => line.split("\t"));
+  const html = readHtmlTable(clipboard.html);
+  if (html !== null) {
+    const { owner, width } = layoutTable(html.grid);
+    return owner.map((row, r) =>
+      Array.from({ length: width }, (_, c) => {
+        const cell = row[c];
+        return cell !== undefined && cell.row === r && cell.col === c
+          ? cell.content
+          : "";
+      }),
+    );
+  }
+  const text = clipboard.text.replace(/\r\n?/g, "\n").replace(/\n$/, "");
+  const markdown = readMarkdownTable(text);
+  if (markdown !== null) return markdown.latex;
+  if (!/[\t\n]/.test(text)) return null;
+  return text.split("\n").map((line) => line.split("\t").map(escapeCell));
+}
+
+/** The cells on a paste event's clipboard. */
+export function cellsOnClipboard(data: DataTransfer): string[][] | null {
+  const clipboard = {
+    html: data.getData("text/html"),
+    text: data.getData("text/plain"),
+  };
+  return pastedCells(clipboard, data.getData(LATEX_CELLS));
 }

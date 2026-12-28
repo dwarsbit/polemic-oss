@@ -4,6 +4,7 @@ import {
   addFontHints,
   parseBibToolFailure,
   parseIssues,
+  parseOverfull,
   parseRunFailure,
 } from "@/lib/logparse";
 
@@ -229,6 +230,29 @@ l.5 y_1
         "<recently read> x.y:3: z\nl.4 a.tex:12: b\nsee (table) 1.tex:3: x\n",
       ),
     ).toEqual([]);
+  });
+});
+
+describe("parseOverfull", () => {
+  it("reads what sticks out, with its file and lines", () => {
+    const log = [
+      "(./main.tex",
+      "Overfull \\hbox (51.19pt too wide) in paragraph at lines 4--11",
+      " [][]",
+      "(./chapters/results.tex",
+      "Overfull \\hbox (3.5pt too wide) in alignment at lines 20--24",
+      ")",
+      "Overfull \\hbox (12.0pt too wide) detected at line 30",
+      // Too tall, and words with too much space: other things.
+      "Overfull \\vbox (8.0pt too high) has occurred while \\output is active []",
+      "Underfull \\hbox (badness 10000) in paragraph at lines 40--41",
+      ")",
+    ].join("\n");
+    expect(parseOverfull(log)).toEqual([
+      { file: "main.tex", from: 4, to: 11, points: 51.19 },
+      { file: "chapters/results.tex", from: 20, to: 24, points: 3.5 },
+      { file: "main.tex", from: 30, to: 30, points: 12 },
+    ]);
   });
 });
 

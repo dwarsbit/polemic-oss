@@ -12,7 +12,16 @@ import { extractCitePositions } from "./cite-refs";
 import { extractLabelPositions, extractRefPositions } from "./label-refs";
 import type { SourceEdit } from "./label-index";
 import { loadedPackages } from "./packages";
-import { missingPackages, usepackage } from "./editor-figure";
+import {
+  DOCUMENTCLASS_LINE_RE,
+  missingPackages,
+  packageLines,
+  usepackage,
+} from "./editor-figure";
+import { tablePackages } from "./table-borders";
+import { documentSetup, type DocumentSetup } from "./document-setup";
+import { fitFloat, toLongTable } from "./table-float";
+import { tableBlocks } from "./table-problems";
 import { SYMBOLS } from "@scholarkit/symbols";
 import { MATH_SYMBOL_CATEGORIES } from "./math-symbols";
 import type { CompileIssue } from "./tauri";
@@ -29,6 +38,8 @@ export type FixRule =
   | "missing-file"
   | "undefined-reference"
   | "undefined-citation"
+  | "wide-table"
+  | "tall-table"
   | "rerun";
 
 export interface TexFix {
@@ -36,6 +47,8 @@ export interface TexFix {
   title: string;
   /** Document edits; empty for action fixes. */
   edits: SourceEdit[];
+  /** Packages the edits need, for a chapter whose preamble is elsewhere. */
+  packages?: string[];
   /** "recompile": the fix is a fresh compile, not an edit. */
   action?: "recompile";
 }
@@ -50,6 +63,8 @@ export interface FixContext {
   /** The folder of the main file, which paths in the source start from
    *  ("" when it is the project folder). */
   baseDir?: string;
+  /** How the main file sets up its pages. */
+  setup?: DocumentSetup;
   /** Cite keys available in the bibliography sources. */
   bibKeys: string[];
 }
@@ -307,6 +322,54 @@ function planLoadPackage(doc: string, pkg: string, title: string): TexFix | null
     title,
     edits: [{ from: offset - 1, to: offset - 1, insert }],
   };
+}
+
+/** Replaces a table, with the packages the new one needs. */
+function planTable(
+  ctx: FixContext,
+  table: { src: string; from: number },
+  next: string,
+  title: string,
+): TexFix | null {
+  const line = lineRange(ctx.doc, table.from);
+  const from = line === null ? -1 : ctx.doc.indexOf(table.src, line.from);
+  if (from === -1) return null;
+  const packages = tablePackages(next);
+  const edits = [{ from, to: from + table.src.length, insert: next }];
+  const preamble = DOCUMENTCLASS_LINE_RE.exec(ctx.doc);
+  if (preamble === null) return { title, edits, packages };
+  const insert = packageLines(ctx.doc, packages);
+  const start = preamble.index + preamble[0].length;
+  if (insert !== "") edits.unshift({ from: start, to: start, insert });
+  return { title, edits };
+}
+
+/** Makes the table at the issue's line fit, one step further each time. */
+function fixWideTable(issue: CompileIssue, ctx: FixContext): TexFix | null {
+  const table = tableBlocks(ctx.doc).find((block) => block.from === issue.line);
+  if (table === undefined) return null;
+  const { twoColumns } = ctx.setup ?? documentSetup(ctx.doc);
+  const next = fitFloat(table.src, twoColumns)?.src;
+  return next === undefined
+    ? null
+    : planTable(ctx, table, next, t("Fit the table to the page"));
+}
+
+/** Lets a table that is too long for its page run over to the next one.
+ *  LaTeX gives the line where the float ends. */
+function fixTallTable(issue: CompileIssue, ctx: FixContext): TexFix | null {
+  const line = issue.line;
+  if (line === null) return null;
+  const table = tableBlocks(ctx.doc).find(
+    (block) => block.from <= line && line <= block.to,
+  );
+  const { twoColumns, continued } = ctx.setup ?? documentSetup(ctx.doc);
+  // Tables over pages don't work in two columns.
+  if (table === undefined || twoColumns) return null;
+  const next = toLongTable(table.src, continued);
+  return next === null
+    ? null
+    : planTable(ctx, table, next, t("Continue the table on the next page"));
 }
 
 /** The environments open at `offset`, outermost first. Comments are
@@ -599,6 +662,8 @@ export function detectFixRule(issue: CompileIssue): FixRule | null {
   }
   if (/^LaTeX Warning: Reference [`']/.test(message)) return "undefined-reference";
   if (/^LaTeX Warning: Citation [`']/.test(message)) return "undefined-citation";
+  if (/^Overfull \\hbox .* in a table$/.test(message)) return "wide-table";
+  if (/^LaTeX Warning: Float too large/.test(message)) return "tall-table";
   if (/^LaTeX Warning: Label\(s\) may have changed/.test(message)) return "rerun";
   return null;
 }
@@ -627,6 +692,10 @@ export function planFix(issue: CompileIssue, ctx: FixContext): TexFix | null {
       return fixUndefinedReference(issue, ctx);
     case "undefined-citation":
       return fixUndefinedCitation(issue, ctx);
+    case "wide-table":
+      return fixWideTable(issue, ctx);
+    case "tall-table":
+      return fixTallTable(issue, ctx);
     case "rerun":
       return fixRerun();
     default:

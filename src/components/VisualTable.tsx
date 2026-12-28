@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import {
   AlignCenter,
   AlignLeft,
@@ -10,6 +17,7 @@ import {
   ChevronDown,
   Code2,
   Grid2x2,
+  MoveHorizontal,
   TableCellsMerge,
   TableCellsSplit,
   Trash2,
@@ -23,6 +31,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  CELL_GAP,
+  ColumnGrip,
+  drawnShare,
+  TableProblemNote,
+  useContentSize,
+  useDocumentSetup,
+  WidthMenuItems,
+  type ColumnDrag,
+} from "@/components/TableWidths";
 import {
   BORDER_STYLES,
   borderLabel,
@@ -39,6 +57,8 @@ import {
   replaceTable,
   setCaptionText,
   tableIn,
+  tableSize,
+  type TableSize,
 } from "@/lib/table-float";
 import {
   deleteColumn,
@@ -60,6 +80,17 @@ import {
   type TableGrid,
 } from "@/lib/table-grid";
 import { parseCell } from "@/lib/table-cells";
+import { readColumn, wraps } from "@/lib/table-columns";
+import {
+  clearColumnWidth,
+  isPageWide,
+  MAX_SHARE,
+  MIN_SHARE,
+  setColumnShare,
+  settleWidths,
+} from "@/lib/table-width";
+import { cellsOnClipboard, LATEX_CELLS } from "@/lib/table-paste";
+import { usePreviewStore } from "@/store/preview";
 import { renderCellHtml } from "@/lib/table-render";
 import { cn } from "cn";
 import { t, tn } from "@scholarkit/i18n";
@@ -81,9 +112,14 @@ export interface VisualTableProps {
   onUndo: () => void;
   onRedo: () => void;
   onDelete: () => void;
-  /** A table just pasted from a spreadsheet: says so, with a way back
-   *  to the plain text. */
-  pasted?: { rows: number; columns: number; onPlain: () => void };
+  /** A table that was just pasted: says so, with a way to the table
+   *  without formatting and to the plain text, where they differ. */
+  pasted?: {
+    rows: number;
+    columns: number;
+    onUnformatted?: () => void;
+    onPlain?: () => void;
+  };
 }
 
 /** Lines between rows, as the Visual face draws them. */
@@ -269,6 +305,15 @@ export function VisualTable(props: VisualTableProps) {
       range.c1 !== active.col + active.cols - 1);
   const open = !readOnly && (anchor !== null || captionFocus);
 
+  // Widths: the room there is, and the column edge being dragged.
+  const [frameEl, setFrameEl] = useState<HTMLElement | null>(null);
+  const [tableEl, setTableEl] = useState<HTMLTableElement | null>(null);
+  const room = useContentSize(frameEl).width - (readOnly ? 0 : HANDLE_GAP);
+  const tableHeight = useContentSize(tableEl).height;
+  const [drag, setDrag] = useState<ColumnDrag | null>(null);
+  const setup = useDocumentSetup(open);
+  const problem = usePreviewStore((s) => s.tables.find((table) => table.src === src));
+
   // The source changed elsewhere (undo, a co-author): the cell shows it.
   useEffect(() => {
     if (src === written.current) return;
@@ -316,18 +361,71 @@ export function VisualTable(props: VisualTableProps) {
   const borders = detectBorders(grid);
 
   const write = (next: TableGrid, place?: Place | null) => {
-    const latex = serializeTable(next);
-    const nextSrc = replaceTable(src, table.from, table.to, latex);
-    written.current = nextSrc;
-    props.onChange(nextSrc);
-    const packages = tablePackages(latex);
-    if (packages.length > 0) props.onPackages(packages);
+    writeSrc(replaceTable(src, table.from, table.to, serializeTable(next)));
     if (place !== undefined) moveTo(place, next);
   };
 
   const writeSrc = (nextSrc: string) => {
     written.current = nextSrc;
     props.onChange(nextSrc);
+    const packages = tablePackages(nextSrc);
+    if (packages.length > 0) props.onPackages(packages);
+  };
+
+  // While an edge is dragged the table shows the width it would get.
+  const shown = drag?.moved ? setColumnShare(grid, drag.col, drag.share) : grid;
+  const pageWide = isPageWide(shown);
+
+  const startDrag = (col: number, x: number, grip: HTMLElement) => {
+    const cell = grip.closest("td")!.getBoundingClientRect();
+    const tableLeft = tableEl!.getBoundingClientRect().left;
+    const frameLeft = tableEl!.parentElement!.getBoundingClientRect().left;
+    setDrag({
+      col,
+      startX: x,
+      startWidth: cell.width,
+      left:
+        tableLeft -
+        frameLeft -
+        parseFloat(getComputedStyle(tableEl!.parentElement!).paddingLeft) +
+        tableEl!.parentElement!.scrollLeft,
+      share: (cell.width - CELL_GAP) / room,
+      moved: false,
+    });
+  };
+
+  const moveDrag = (x: number) => {
+    if (drag === null) return;
+    if (!drag.moved && Math.abs(x - drag.startX) < 3) return;
+    const width = drag.startWidth + x - drag.startX - CELL_GAP;
+    const share = Math.round((width / room) * 100) / 100;
+    setDrag({
+      ...drag,
+      share: Math.min(MAX_SHARE, Math.max(MIN_SHARE, share)),
+      moved: true,
+    });
+  };
+
+  const endDrag = (cancelled: boolean) => {
+    if (drag?.moved && !cancelled) write(shown);
+    setDrag(null);
+  };
+
+  /** The width of a column that has one of its own, in pixels. */
+  const columnRoom = (col: number): number | undefined => {
+    const share = drawnShare(shown.columns[col]?.raw ?? "");
+    return share === null ? undefined : Math.round(share * room + CELL_GAP);
+  };
+
+  /** How a column shares a table that is as wide as the page's text: X
+   *  columns take what the others leave. */
+  const columnStyle = (col: number): CSSProperties | undefined => {
+    if (!pageWide || shown.columns[col] === undefined) return undefined;
+    const sharing = shown.columns.map(
+      (column) => readColumn(column.raw).width?.kind === "rest",
+    );
+    if (!sharing[col]) return { width: 1 };
+    return { width: `${100 / sharing.filter(Boolean).length}%` };
   };
 
   function moveTo(place: Place | null, current: TableGrid = grid!) {
@@ -341,8 +439,9 @@ export function VisualTable(props: VisualTableProps) {
     setAnchor(owner === null ? place : { row: owner.row, col: owner.col });
   }
 
-  const typed = (text: string) => {
+  const typed = (value: string) => {
     if (active === null) return;
+    const text = value.replace(/\n/g, " ");
     setDraft(text);
     write(setCell(grid, active.row, active.col, text));
   };
@@ -364,7 +463,7 @@ export function VisualTable(props: VisualTableProps) {
     write(next);
   };
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (event: React.KeyboardEvent<CellField>) => {
     if (active === null) return;
     const input = event.currentTarget;
     const mod = event.metaKey || event.ctrlKey;
@@ -396,6 +495,8 @@ export function VisualTable(props: VisualTableProps) {
         return;
       }
       case "ArrowDown": {
+        // Through the lines of a cell that wraps first.
+        if (input instanceof HTMLTextAreaElement && !atEnd(input)) return;
         event.preventDefault();
         const below = active.row + active.rows;
         if (below < grid.rows.length) moveTo({ row: below, col: active.col });
@@ -406,6 +507,7 @@ export function VisualTable(props: VisualTableProps) {
         return;
       }
       case "ArrowUp": {
+        if (input instanceof HTMLTextAreaElement && input.selectionStart > 0) return;
         event.preventDefault();
         if (active.row > 0) moveTo({ row: active.row - 1, col: active.col });
         else {
@@ -460,14 +562,15 @@ export function VisualTable(props: VisualTableProps) {
       lines.push(cells.join("\t"));
     }
     event.clipboardData.setData("text/plain", lines.join("\n"));
+    event.clipboardData.setData(LATEX_CELLS, lines.join("\n"));
   };
 
   const onPaste = (event: React.ClipboardEvent) => {
     if (active === null) return;
-    const text = event.clipboardData.getData("text/plain");
-    if (!text.includes("\t") && !text.replace(/\n$/, "").includes("\n")) return;
+    const cells = cellsOnClipboard(event.clipboardData);
+    if (cells === null) return;
     event.preventDefault();
-    write(pasteCells(grid, active.row, active.col, text), {
+    write(pasteCells(grid, active.row, active.col, cells), {
       row: active.row,
       col: active.col,
     });
@@ -525,12 +628,12 @@ export function VisualTable(props: VisualTableProps) {
 
   const toolbar = open && (
     <div
-      className="absolute -top-10 left-1/2 z-10 -translate-x-1/2"
+      className="@container pointer-events-none absolute inset-x-0 -top-10 z-10 flex justify-center"
       contentEditable={false}
       role="toolbar"
       aria-label={t("Table")}
     >
-      <div className="flex items-center gap-0.5 rounded-lg border bg-popover p-0.5 text-popover-foreground shadow-md">
+      <div className="pointer-events-auto flex shrink-0 items-center gap-0.5 rounded-lg border bg-popover p-0.5 text-popover-foreground shadow-md">
         <ToolButton
           label={caption === null ? t("Add a caption") : t("Remove the caption")}
           active={caption !== null}
@@ -539,7 +642,7 @@ export function VisualTable(props: VisualTableProps) {
           }
         >
           <Captions className="size-4" />
-          <span className="text-foreground">{t("Caption")}</span>
+          <span className="hidden text-foreground @lg:inline">{t("Caption")}</span>
         </ToolButton>
         <div className="mx-0.5 h-5 w-px bg-border" />
         <DropdownMenu modal={false}>
@@ -593,6 +696,17 @@ export function VisualTable(props: VisualTableProps) {
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+        <DropdownMenu modal={false}>
+          <MenuButton label={t("Width")}>
+            <MoveHorizontal className="size-4" />
+            <span className="hidden px-0.5 text-xs text-foreground @lg:inline">
+              {t("Width")}
+            </span>
+          </MenuButton>
+          <DropdownMenuContent align="start" className="w-64">
+            <WidthMenuItems src={src} grid={grid} setup={setup} onChange={writeSrc} />
+          </DropdownMenuContent>
+        </DropdownMenu>
         {active !== null && isMerged(grid, active.row, active.col) && !several ? (
           <ToolButton
             label={t("Unmerge")}
@@ -604,7 +718,7 @@ export function VisualTable(props: VisualTableProps) {
             }
           >
             <TableCellsSplit className="size-4" />
-            <span className="text-foreground">{t("Unmerge")}</span>
+            <span className="hidden text-foreground @lg:inline">{t("Unmerge")}</span>
           </ToolButton>
         ) : (
           <ToolButton
@@ -617,7 +731,7 @@ export function VisualTable(props: VisualTableProps) {
             }
           >
             <TableCellsMerge className="size-4" />
-            <span className="text-foreground">{t("Merge")}</span>
+            <span className="hidden text-foreground @lg:inline">{t("Merge")}</span>
           </ToolButton>
         )}
         <div className="mx-0.5 h-5 w-px bg-border" />
@@ -681,6 +795,7 @@ export function VisualTable(props: VisualTableProps) {
               onSelect={() => {
                 let next = grid;
                 for (let c = c1; c >= c0; c--) next = deleteColumn(next, c);
+                next = settleWidths(next);
                 write(next, {
                   row: r0,
                   col: Math.max(0, Math.min(c0, layoutTable(next).width - 1)),
@@ -745,7 +860,7 @@ export function VisualTable(props: VisualTableProps) {
       onMouseUp={() => (dragging.current = false)}
     >
       {toolbar}
-      <div className="vis-table-frame">
+      <div ref={setFrameEl} className="vis-table-frame">
         {(caption !== null || label !== null) && (
           <div className="vis-table-caption">
             {caption !== null &&
@@ -782,13 +897,54 @@ export function VisualTable(props: VisualTableProps) {
             {label !== null && <span className="vis-table-label">{label}</span>}
           </div>
         )}
-        <table className="vis-table-grid" onCopy={onCopy}>
+        <table
+          ref={setTableEl}
+          className={cn(
+            "vis-table-grid",
+            pageWide && "is-page-wide",
+            shown.columns.some((column) => wraps(column.raw)) && "has-wraps",
+          )}
+          style={{
+            fontSize: TEXT_SIZES[tableSize(src) ?? "normal"],
+            marginLeft: drag?.moved && !pageWide ? drag.left : undefined,
+          }}
+          onCopy={onCopy}
+        >
+          <colgroup>
+            {!readOnly && <col style={{ width: HANDLE_GAP }} />}
+            {Array.from({ length: layout.width }, (_, c) => (
+              <col key={c} style={columnStyle(c)} />
+            ))}
+          </colgroup>
           <tbody>
-            {!readOnly && (
+            {readOnly ? (
+              <tr className="vis-table-rooms" aria-hidden>
+                {Array.from({ length: layout.width }, (_, c) => (
+                  <td key={c} style={columnStyle(c)}>
+                    <div style={{ width: columnRoom(c) }} />
+                  </td>
+                ))}
+              </tr>
+            ) : (
               <tr className="vis-table-handles" aria-hidden>
                 <td />
                 {Array.from({ length: layout.width }, (_, c) => (
-                  <td key={c}>
+                  <td key={c} style={columnStyle(c)}>
+                    <div style={{ width: columnRoom(c) }} />
+                    {/* A page's edge doesn't move: the last column takes the rest. */}
+                    {open &&
+                      grid.columns[c] !== undefined &&
+                      room > 0 &&
+                      !(isPageWide(grid) && c === layout.width - 1) && (
+                        <ColumnGrip
+                          height={tableHeight}
+                          drag={drag?.col === c ? drag : null}
+                          onStart={(x, grip) => startDrag(c, x, grip)}
+                          onMove={moveDrag}
+                          onEnd={endDrag}
+                          onReset={() => write(clearColumnWidth(grid, c))}
+                        />
+                      )}
                     <button
                       type="button"
                       tabIndex={-1}
@@ -852,6 +1008,7 @@ export function VisualTable(props: VisualTableProps) {
                         data-col={p.col}
                         className={cn(
                           "vis-table-cell",
+                          wrapsAt(shown, p) && "is-wrapping",
                           align === "c" && "text-center",
                           align === "r" && "text-right",
                           top !== null && `line-top-${top}`,
@@ -878,8 +1035,8 @@ export function VisualTable(props: VisualTableProps) {
                         }}
                       >
                         {editing ? (
-                          <input
-                            className="vis-table-input"
+                          <CellInput
+                            wrapping={wrapsAt(shown, p)}
                             aria-label={t("Row {row}, column {column}", {
                               row: p.row + 1,
                               column: p.col + 1,
@@ -887,7 +1044,6 @@ export function VisualTable(props: VisualTableProps) {
                             spellCheck={false}
                             autoFocus
                             value={draft ?? p.content}
-                            size={Math.max((draft ?? p.content).length, 2) + 1}
                             onFocus={(event) => {
                               const end = caretAtEnd.current
                                 ? event.currentTarget.value.length
@@ -916,6 +1072,15 @@ export function VisualTable(props: VisualTableProps) {
           </tbody>
         </table>
       </div>
+      {!readOnly && !notice && problem !== undefined && (
+        <TableProblemNote
+          problem={problem}
+          src={src}
+          grid={grid}
+          setup={setup}
+          onChange={writeSrc}
+        />
+      )}
       {notice && props.pasted !== undefined && (
         <div ref={noticeRef} className="vis-table-notice" role="status">
           <Check className="size-4 text-success" aria-hidden />
@@ -925,19 +1090,90 @@ export function VisualTable(props: VisualTableProps) {
               columns: tn(props.pasted.columns, "{count} column", "{count} columns"),
             })}
           </span>
-          <button
-            type="button"
-            className="vis-table-notice-action"
-            onClick={() => {
-              setNotice(false);
-              props.pasted?.onPlain();
-            }}
-          >
-            {t("Paste as plain text")}
-          </button>
+          {props.pasted.onUnformatted !== undefined && (
+            <button
+              type="button"
+              className="vis-table-notice-action"
+              onClick={() => {
+                setNotice(false);
+                props.pasted?.onUnformatted?.();
+              }}
+            >
+              {t("Without formatting")}
+            </button>
+          )}
+          {props.pasted.onPlain !== undefined && (
+            <button
+              type="button"
+              className="vis-table-notice-action"
+              onClick={() => {
+                setNotice(false);
+                props.pasted?.onPlain?.();
+              }}
+            >
+              {t("As plain text")}
+            </button>
+          )}
         </div>
       )}
     </div>
+  );
+}
+
+/** The row handles' own column, in pixels. */
+const HANDLE_GAP = 17;
+
+/** The table's letters, drawn as much smaller as LaTeX prints them. */
+const TEXT_SIZES: Record<TableSize, string> = {
+  normal: "0.9em",
+  small: "0.82em",
+  footnotesize: "0.74em",
+  scriptsize: "0.65em",
+};
+
+/** Whether a cell's text breaks over lines: its column has a width, and
+ *  no merge gives the cell another. */
+function wrapsAt(grid: TableGrid, placed: PlacedCell): boolean {
+  if (placed.cols > 1 || grid.columns[placed.col] === undefined) return false;
+  if (!wraps(grid.columns[placed.col].raw)) return false;
+  return parseCell(grid.rows[placed.row][placed.index]).multirow?.width !== "*";
+}
+
+type CellField = HTMLInputElement | HTMLTextAreaElement;
+
+const atEnd = (field: CellField) =>
+  field.selectionStart === field.value.length &&
+  field.selectionEnd === field.value.length;
+
+/** The field a cell is typed in: one line, or as many as its text
+ *  takes in a column with a width. */
+function CellInput({
+  wrapping,
+  ...field
+}: {
+  wrapping: boolean;
+  value: string;
+} & Pick<React.ComponentProps<"input">, "aria-label" | "spellCheck" | "autoFocus"> & {
+    onFocus: (event: React.FocusEvent<CellField>) => void;
+    onChange: (event: React.ChangeEvent<CellField>) => void;
+    onKeyDown: (event: React.KeyboardEvent<CellField>) => void;
+    onPaste: (event: React.ClipboardEvent) => void;
+  }) {
+  const area = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (el === null) return;
+    el.style.height = "0";
+    el.style.height = `${el.scrollHeight}px`;
+  });
+  return wrapping ? (
+    <textarea ref={area} rows={1} className="vis-table-input is-wrapping" {...field} />
+  ) : (
+    <input
+      className="vis-table-input"
+      size={Math.max(field.value.length, 2) + 1}
+      {...field}
+    />
   );
 }
 

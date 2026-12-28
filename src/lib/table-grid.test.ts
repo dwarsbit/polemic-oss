@@ -153,8 +153,11 @@ describe("grid edits", () => {
     expect(grid.rows[1][1]).toBe("3.0"); // the original is untouched
   });
 
-  it("pastes spreadsheet cells, growing the grid and escaping LaTeX", () => {
-    const next = pasteCells(grid, 2, 1, "1\t2\t3\n50%\t$4\tx_y\n");
+  it("pastes spreadsheet cells, growing the grid", () => {
+    const next = pasteCells(grid, 2, 1, [
+      ["1", "2", "3"],
+      ["50\\%", "\\$4", "x\\_y"],
+    ]);
     expect(next.columns).toHaveLength(4);
     expect(next.rows[2]).toEqual(["Mass", "1", "2", "3"]);
     expect(next.rows[3]).toEqual(["", "50\\%", "\\$4", "x\\_y"]);

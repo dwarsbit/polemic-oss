@@ -12,6 +12,7 @@ import {
 import { serializeTex } from "@/lib/visual/serialize";
 import { emptyTable } from "@/lib/table-generate";
 import { tableFromCells } from "@/lib/table-paste";
+import { usePreviewStore } from "@/store/preview";
 import type { DocNode } from "@/lib/visual/doc-types";
 
 /** Tables in the Visual face, edited where they stand. */
@@ -177,7 +178,12 @@ describe("Visual table", () => {
   });
 
   it("says a pasted table was pasted and puts the plain text back", async () => {
-    noteNextPastedTable({ rows: 2, columns: 2, text: "Item\tMean\nTrust\t3.82\n" });
+    noteNextPastedTable({
+      rows: 2,
+      columns: 2,
+      plainLatex: null,
+      text: "Item\tMean\nTrust\t3.82\n",
+    });
     await mount(
       tableFromCells([
         ["Item", "Mean"],
@@ -187,7 +193,7 @@ describe("Visual table", () => {
     const notice = document.querySelector(".vis-table-notice");
     expect(notice?.textContent).toContain("Pasted 2 rows and 2 columns as a table");
     const plain = [...notice!.querySelectorAll("button")].find(
-      (b) => b.textContent === "Paste as plain text",
+      (b) => b.textContent === "As plain text",
     )!;
     await act(async () => plain.click());
     expect(document.querySelector(".vis-table-grid")).toBeNull();
@@ -196,8 +202,24 @@ describe("Visual table", () => {
     expect(tex()).not.toContain("tabular");
   });
 
+  it("swaps a pasted table for the one without formatting", async () => {
+    const cells = [
+      ["Item", "Mean"],
+      ["Trust", "3.82"],
+    ];
+    const plainLatex = tableFromCells(cells);
+    noteNextPastedTable({ rows: 2, columns: 2, plainLatex, text: "" });
+    await mount(plainLatex.replace("Trust", "\\textbf{Trust}"));
+    const buttons = [...document.querySelectorAll(".vis-table-notice button")];
+    expect(buttons.map((b) => b.textContent)).toEqual(["Without formatting"]);
+    await act(async () => (buttons[0] as HTMLButtonElement).click());
+    expect(tex()).toContain("Trust");
+    expect(tex()).not.toContain("\\textbf");
+    expect(document.querySelector(".vis-table-notice")).toBeNull();
+  });
+
   it("drops the pasted notice at the next key", async () => {
-    noteNextPastedTable({ rows: 2, columns: 2, text: "a\tb\nc\td" });
+    noteNextPastedTable({ rows: 2, columns: 2, plainLatex: null, text: "a\tb\nc\td" });
     await mount(
       tableFromCells([
         ["a", "b"],
@@ -213,5 +235,100 @@ describe("Visual table", () => {
     await mount("\\begin{table}\n\\includegraphics{a.png}\n\\end{table}");
     expect(document.querySelector(".vis-table-grid")).toBeNull();
     expect(document.querySelector(".vis-figure-card")).not.toBeNull();
+  });
+});
+
+describe("a table's width", () => {
+  const LONG = "Readers skipped the notes when they opened in a new window";
+  const WIDE = TABLE.replace("Speed", LONG);
+
+  /** Opens the table's Width menu. */
+  async function widthMenu(from = "Name") {
+    await press(cell(from));
+    const button = document.querySelector("button[aria-label='Width']")!;
+    await act(async () => {
+      button.dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true, button: 0 }),
+      );
+    });
+  }
+
+  async function choose(name: string) {
+    const item = [...document.querySelectorAll<HTMLElement>("[role^='menuitem']")].find(
+      (el) => el.textContent === name,
+    );
+    if (item === undefined) throw new Error(`no item ${name}`);
+    await act(async () => {
+      item.click();
+    });
+  }
+
+  it("fits the page, and goes back to its text", async () => {
+    await mount(WIDE);
+    await widthMenu();
+    await choose("As wide as the page's text");
+    expect(tex()).toContain(
+      "\\begin{tabularx}{\\linewidth}{>{\\raggedright\\arraybackslash}Xr}",
+    );
+    // Text in a column with a width is typed over lines.
+    await press(cell(LONG));
+    expect(document.querySelector(".vis-table-input")!.tagName).toBe("TEXTAREA");
+    await widthMenu();
+    await choose("As wide as its text");
+    expect(tex()).toContain("\\begin{tabular}{lr}");
+  });
+
+  it("turns sideways", async () => {
+    await mount(TABLE);
+    await widthMenu();
+    await choose("Turn sideways");
+    expect(tex()).toContain("\\begin{sidewaystable}");
+    expect(tex()).toContain("\\end{sidewaystable}");
+  });
+
+  it("says what the last compile found, until the table changes", async () => {
+    await mount(WIDE);
+    await act(async () => {
+      usePreviewStore.setState({
+        tables: [{ file: "main.tex", line: 1, src: WIDE, wide: 51.2, tall: null }],
+      });
+    });
+    const note = document.querySelector(".vis-table-notice.is-problem")!;
+    expect(note.textContent).toBe("1.8 cm wider than the page's textFit to the page");
+    await act(async () => {
+      note.querySelector("button")!.click();
+    });
+    expect(tex()).toContain("\\begin{tabularx}");
+    expect(document.querySelector(".vis-table-notice")).toBeNull();
+  });
+
+  it("continues on the next page, and back", async () => {
+    await mount(TABLE);
+    await widthMenu();
+    await choose("Continue on the next page");
+    expect(tex()).toContain("\\begin{longtable}");
+    expect(tex()).toContain("\\textit{Continued on the next page}");
+    // The table still shows and edits as one.
+    await type(input(), "Reader");
+    await key(input(), "Enter");
+    expect(tex().match(/Reader/g)).toHaveLength(2);
+    await widthMenu("Reader");
+    await choose("Continue on the next page");
+    expect(tex()).toContain("\\begin{table}");
+  });
+
+  it("offers the next page when the table is too long", async () => {
+    await mount(TABLE);
+    await act(async () => {
+      usePreviewStore.setState({
+        tables: [{ file: "main.tex", line: 1, src: TABLE, wide: null, tall: 200 }],
+      });
+    });
+    const note = document.querySelector(".vis-table-notice.is-problem")!;
+    expect(note.textContent).toMatch(/too long for one pageContinue on the next page$/);
+    await act(async () => {
+      note.querySelector("button")!.click();
+    });
+    expect(tex()).toContain("\\begin{longtable}");
   });
 });

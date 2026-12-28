@@ -287,7 +287,7 @@ export function readPaper(expanded: string): Paper {
       });
     } else {
       const tabular =
-        /\\begin\{(tabular\*?|tabularx|tblr|longtable)\}[\s\S]*?\\end\{\1\}/.exec(
+        /\\begin\{(tabular\*?|tabularx|tblr|longtable|xltabular)\}[\s\S]*?\\end\{\1\}/.exec(
           inner,
         )?.[0];
       if (!tabular) continue;
@@ -330,7 +330,10 @@ export function numbersNotIn(draft: string, paper: string): string[] {
     [...text.matchAll(/(?<![\w.,])\d+(?:[.,]\d+)*/g)].map((match) => match[0]);
   const begin = draft.indexOf("\\begin{document}");
   const text = withoutComments(begin < 0 ? draft : draft.slice(begin))
-    .replace(/\\begin\{(tabular\*?|tabularx|tblr|longtable)\}[\s\S]*?\\end\{\1\}/g, "")
+    .replace(
+      /\\begin\{(tabular\*?|tabularx|tblr|longtable|xltabular)\}[\s\S]*?\\end\{\1\}/g,
+      "",
+    )
     .replace(/\\[A-Za-z]+\*?\s*\[[^\]]*\]/g, "")
     .replace(
       /\\(?:cite[a-z]*|[a-z]*cite|ref|eqref|autoref|cref|Cref|label|includegraphics|column|bibliography|bibliographystyle|addbibresource|resizebox|vspace|hspace|fontsize|postercolor|posterqr)\*?\s*\{[^}]*\}(\s*\{[^}]*\})?/g,

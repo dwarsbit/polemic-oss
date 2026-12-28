@@ -52,6 +52,7 @@ import {
   type Align,
   type TableGrid,
 } from "@/lib/table-grid";
+import { cellsOnClipboard } from "@/lib/table-paste";
 import { useDialogsStore, type TableGridRequest } from "@/store/dialogs";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
@@ -167,10 +168,10 @@ function TableGridEditor({ request }: { request: TableGridRequest }) {
   };
 
   const onPaste = (event: React.ClipboardEvent, r: number, c: number) => {
-    const text = event.clipboardData.getData("text/plain");
-    if (!text.includes("\t") && !text.replace(/\n$/, "").includes("\n")) return;
+    const cells = cellsOnClipboard(event.clipboardData);
+    if (cells === null) return;
     event.preventDefault();
-    update(pasteCells(grid, r, c, text), { row: r, col: c });
+    update(pasteCells(grid, r, c, cells), { row: r, col: c });
   };
 
   const inRange = (r: number, c: number) =>

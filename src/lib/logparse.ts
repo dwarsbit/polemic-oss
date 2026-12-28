@@ -5,7 +5,7 @@
  * ones.
  */
 
-import type { CompileIssue } from "@/lib/tauri";
+import type { CompileIssue, OverfullBox } from "@/lib/tauri";
 import { t } from "@scholarkit/i18n";
 
 /** The place of an error that -file-line-error prints: a file of the
@@ -351,6 +351,33 @@ export function parseIssues(log: string): CompileIssue[] {
   return [...kept].sort(
     (a, b) => Number(a.severity !== "error") - Number(b.severity !== "error"),
   );
+}
+
+const OVERFULL =
+  /^Overfull \\hbox \(([\d.]+)pt too wide\) (?:in (?:paragraph|alignment) at lines (\d+)--(\d+)|detected at line (\d+))/;
+
+/**
+ * The boxes that stick out of the text, with the lines they come from.
+ * They are no issues by themselves: in running text most are a few
+ * points and don't show. The editor looks which ones are tables.
+ */
+export function parseOverfull(log: string): OverfullBox[] {
+  const boxes: OverfullBox[] = [];
+  const files = new FileStack();
+  for (const line of log.split("\n").map((text) => text.trimEnd())) {
+    const match = OVERFULL.exec(line);
+    const file = match === null ? null : files.currentProjectFile();
+    if (match !== null && file !== null) {
+      boxes.push({
+        file,
+        from: Number(match[2] ?? match[4]),
+        to: Number(match[3] ?? match[4]),
+        points: Number(match[1]),
+      });
+    }
+    files.read(line);
+  }
+  return boxes;
 }
 
 // --- bibliography tools --------------------------------------------------

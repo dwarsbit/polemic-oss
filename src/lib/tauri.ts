@@ -401,9 +401,20 @@ export interface CompileIssue {
   reading?: string | null;
 }
 
+/** Text that sticks out of its line, from the log. */
+export interface OverfullBox {
+  file: string;
+  /** The first and last source line of its paragraph or table. */
+  from: number;
+  to: number;
+  /** How far, in points. */
+  points: number;
+}
+
 export interface CompileOutcome {
   success: boolean;
   issues: CompileIssue[];
+  overfull: OverfullBox[];
   log: string;
   /** The engine latexmk drove, e.g. "xelatex". */
   engine: TexEngine;

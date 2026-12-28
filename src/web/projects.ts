@@ -32,6 +32,7 @@ import {
   isRerunBibToolWarning,
   parseBibToolFailure,
   parseIssues,
+  parseOverfull,
   parseRunFailure,
 } from "@/lib/logparse";
 import {
@@ -924,7 +925,8 @@ async function compile(
     }
     const log = fetched.get("log");
     const blg = fetched.get("blg");
-    let issues: CompileIssue[] = log ? parseIssues(decoder.decode(log)) : [];
+    const texLog = log ? decoder.decode(log) : "";
+    let issues: CompileIssue[] = parseIssues(texLog);
     const failure = parseBibToolFailure(
       answer.output,
       blg ? decoder.decode(blg) : null,
@@ -948,6 +950,7 @@ async function compile(
     return {
       success: answer.status === "success",
       issues,
+      overfull: parseOverfull(texLog),
       log: answer.output,
       engine: answer.engine,
     };

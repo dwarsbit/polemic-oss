@@ -1,4 +1,5 @@
-import { escapeLatex, serializeTable, type TableGrid } from "@/lib/table-grid";
+import { allNumeric, escapeCell, escapeLatex } from "@/lib/latex-text";
+import { serializeTable, type TableGrid } from "@/lib/table-grid";
 
 /**
  * CSV data for the import assistant: parsing (quoted fields, comma,
@@ -17,7 +18,7 @@ export interface CsvData {
 }
 
 /** Parse one delimiter's worth of CSV (RFC 4180 quoting). */
-function parseWith(text: string, delimiter: Delimiter): string[][] {
+export function parseWith(text: string, delimiter: Delimiter): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -134,8 +135,9 @@ export interface TableOptions {
 /** The data as a booktabs table float: numbers right-aligned, text
  *  left, values escaped as plain text. Needs the booktabs package. */
 export function csvTable(data: CsvData, options: TableOptions): string {
-  const numeric = numericColumns(data, options.header);
-  const rows = data.rows.map((r) => r.map(escapeLatex));
+  const body = options.header ? data.rows.slice(1) : data.rows;
+  const numeric = data.rows[0].map((_, c) => allNumeric(body.map((r) => r[c])));
+  const rows = data.rows.map((r) => r.map(escapeCell));
   const grid: TableGrid = {
     head: "\\begin{tabular}",
     env: "tabular",
@@ -156,6 +158,7 @@ export function csvTable(data: CsvData, options: TableOptions): string {
         : [["\\toprule"], ...rows.slice(1).map(() => []), ["\\bottomrule"]],
     hasSpans: false,
     indent: "  ",
+    long: null,
   };
   const lines = ["\\begin{table}[htbp]", "  \\centering", `  ${serializeTable(grid)}`];
   if (options.caption) lines.push(`  \\caption{${escapeLatex(options.caption)}}`);

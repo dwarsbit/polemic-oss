@@ -427,6 +427,63 @@ describe("planFix rules", () => {
   });
 });
 
+describe("a table that is too wide", () => {
+  const long = "Readers skipped the notes when they opened in a new window";
+  const table = [
+    "\\begin{table}",
+    "\\begin{tabular}{ll}",
+    `${long} & ${long} \\\\`,
+    "\\end{tabular}",
+    "\\end{table}",
+  ].join("\n");
+  const message = "Overfull \\hbox (51.2pt too wide) in a table";
+
+  it("is fitted to the page, with the package in the preamble", () => {
+    const doc = `\\documentclass{article}\n\\begin{document}\n${table}\n\\end{document}\n`;
+    const plan = planFix(issue({ severity: "warning", line: 3, message }), ctx(doc))!;
+    const fixed = apply(doc, plan.edits);
+    expect(fixed).toContain("\\begin{tabularx}{\\linewidth}");
+    expect(fixed).toMatch(/\\usepackage\{[^}]*tabularx[^]*\\begin\{document\}/);
+  });
+
+  it("names the package for a chapter, whose preamble is elsewhere", () => {
+    const plan = planFix(issue({ severity: "warning", line: 1, message }), ctx(table))!;
+    expect(plan.packages).toContain("tabularx");
+    expect(plan.edits).toHaveLength(1);
+  });
+});
+
+describe("a table that is too long for its page", () => {
+  const table = [
+    "\\begin{table}",
+    "\\begin{tabular}{ll}",
+    "Reader & Words \\\\",
+    "\\hline",
+    "P01 & 212 \\\\",
+    "\\end{tabular}",
+    "\\end{table}",
+  ].join("\n");
+  // LaTeX gives the line of \end{table}.
+  const tall = issue({
+    severity: "warning",
+    line: 9,
+    message: "LaTeX Warning: Float too large for page by 187.4pt on input line 9.",
+  });
+  const doc = (options: string) =>
+    `\\documentclass${options}{article}\n\\begin{document}\n${table}\n\\end{document}\n`;
+
+  it("continues on the next page, with the package in the preamble", () => {
+    const fixed = apply(doc(""), planFix(tall, ctx(doc("")))!.edits);
+    expect(fixed).toContain("\\begin{longtable}{ll}");
+    expect(fixed).toMatch(/\\usepackage\{longtable\}[^]*\\begin\{document\}/);
+  });
+
+  it("has no fix in two columns, where such tables don't work", () => {
+    const two = doc("[twocolumn]");
+    expect(planFix(tall, ctx(two))).toBeNull();
+  });
+});
+
 /** Apply SourceEdits (from/to/insert) like the editor does. */
 function apply(
   doc: string,

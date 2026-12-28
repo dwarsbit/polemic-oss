@@ -161,6 +161,7 @@ const CODE_ENVIRONMENTS = new Set([
   "tabular*",
   "tabularx",
   "longtable",
+  "xltabular",
   "thebibliography",
   "comment",
 ]);

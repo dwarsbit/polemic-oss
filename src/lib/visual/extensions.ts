@@ -37,7 +37,7 @@ import {
   type ViewMutationRecord,
 } from "@tiptap/pm/view";
 import type { PreambleAttrs } from "./doc-types";
-import { REF_CMDS, THEOREM_ENVS, missingTheoremName } from "./parse";
+import { REF_CMDS, THEOREM_ENVS, missingTheoremName, parseTex } from "./parse";
 import { suggestInPreamble, visualSuggestAuthor } from "./track-changes";
 import { reportSuggestMessage } from "@/lib/changes-view";
 import { parseChanges } from "@/lib/changes";
@@ -52,7 +52,9 @@ import { openIncludeTarget } from "@/lib/include-nav";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { VisualTable } from "@/components/VisualTable";
+import { tablePackages } from "@/lib/table-borders";
 import { tableIn } from "@/lib/table-float";
+import type { TablePaste } from "@/lib/table-paste";
 import { runPanelCommand } from "@/lib/panel-commands";
 import { readAsset, readProjectFile, type FileEntry } from "@/lib/tauri";
 import {
@@ -516,18 +518,15 @@ export function focusNextInsertedTable() {
   focusNextTable = true;
 }
 
-/** Set by a spreadsheet paste so the next table view says so. */
+/** Set by the paste of a table so the next table view says so. */
 let pastedNextTable: PastedTable | null = null;
 
-/** What a table pasted from a spreadsheet was: its size and its text. */
-export interface PastedTable {
-  rows: number;
-  columns: number;
-  /** The clipboard's plain text, for Paste as plain text. */
+/** A table that was pasted, with the clipboard's plain text. */
+export type PastedTable = Pick<TablePaste, "rows" | "columns" | "plainLatex"> & {
   text: string;
-}
+};
 
-/** The next table float that appears was pasted from a spreadsheet. */
+/** The next table float that appears was pasted. */
 export function noteNextPastedTable(pasted: PastedTable) {
   pastedNextTable = pasted;
 }
@@ -588,16 +587,7 @@ class TableView implements NodeView {
         src: this.node.attrs.src as string,
         readOnly: !editor.isEditable,
         autoFocus: this.autoFocus,
-        onChange: (src: string) => {
-          const pos = this.getPos();
-          if (pos === undefined || src === this.node.attrs.src) return;
-          editor.view.dispatch(
-            editor.view.state.tr.setNodeMarkup(pos, undefined, {
-              ...this.node.attrs,
-              src,
-            }),
-          );
-        },
+        onChange: (src: string) => this.setSource(src),
         onPackages: (packages: string[]) => {
           for (const pkg of packages) ensurePackage(editor, pkg);
         },
@@ -618,11 +608,44 @@ class TableView implements NodeView {
             : {
                 rows: this.pasted.rows,
                 columns: this.pasted.columns,
-                onPlain: () => this.pasteAsPlainText(),
+                onUnformatted:
+                  this.pasted.plainLatex === null
+                    ? undefined
+                    : () => this.pasteWithoutFormatting(),
+                onPlain:
+                  this.pasted.text === "" ? undefined : () => this.pasteAsPlainText(),
               },
       }),
     );
     this.autoFocus = false;
+  }
+
+  private setSource(src: string) {
+    const pos = this.getPos();
+    if (pos === undefined || src === this.node.attrs.src) return;
+    if (!/\\end\s*\{[^}]*\}\s*$/.test(src)) {
+      // A note from under the table that is text after it now.
+      this.editor.commands.insertContentAt(
+        { from: pos, to: pos + this.node.nodeSize },
+        parseTex(src).content ?? [],
+      );
+      return;
+    }
+    this.editor.view.dispatch(
+      this.editor.view.state.tr.setNodeMarkup(pos, undefined, {
+        ...this.node.attrs,
+        src,
+      }),
+    );
+  }
+
+  /** Swap the pasted table for the one with only its text. */
+  private pasteWithoutFormatting() {
+    const latex = this.pasted?.plainLatex ?? null;
+    if (latex === null) return;
+    this.pasted = null;
+    for (const pkg of tablePackages(latex)) ensurePackage(this.editor, pkg);
+    this.setSource(latex);
   }
 
   /** Swap the pasted table for the clipboard's plain text. */

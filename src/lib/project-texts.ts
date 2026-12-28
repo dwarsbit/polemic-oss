@@ -6,6 +6,7 @@
 
 import { applyEdits, type SourceEdit } from "@/lib/changes";
 import { applyEditsInView, type ApplyEditsOptions } from "@/lib/editor-edits";
+import { documentSetup, type DocumentSetup } from "@/lib/document-setup";
 import { invalidateGitState } from "@/lib/query-client";
 import { readProjectFile, writeProjectFile, type FileEntry } from "@/lib/tauri";
 import { useEditorStore } from "@/store/editor";
@@ -27,6 +28,12 @@ export async function currentText(path: string): Promise<string | null> {
   if (store.buffers[path] !== undefined) return store.buffers[path];
   if (!store.project) return null;
   return readProjectFile(store.project.path, path).catch(() => null);
+}
+
+/** How the project's main file sets up its pages. */
+export async function projectSetup(): Promise<DocumentSetup> {
+  const { mainFile } = useProjectStore.getState();
+  return documentSetup((mainFile === null ? null : await currentText(mainFile)) ?? "");
 }
 
 /**

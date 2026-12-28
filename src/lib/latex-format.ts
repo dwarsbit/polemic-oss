@@ -46,6 +46,7 @@ const ALIGNMENT_ENVIRONMENTS = new Set([
   "tabular*",
   "tabularx",
   "longtable",
+  "xltabular",
   "matrix",
   "pmatrix",
   "bmatrix",

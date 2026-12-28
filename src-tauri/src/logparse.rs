@@ -23,6 +23,20 @@ pub struct CompileIssue {
     pub reading: Option<String>,
 }
 
+/// Text that sticks out of its line. No issue by itself: in running text
+/// most are a few points and don't show. The editor looks which ones are
+/// tables.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct OverfullBox {
+    pub file: String,
+    /// The first and last source line of its paragraph or table.
+    pub from: u32,
+    pub to: u32,
+    /// How far, in points.
+    pub points: f64,
+}
+
 /// The place of an error that -file-line-error prints: a file of the
 /// project, or one outside it (the TeX distribution, a parent folder).
 enum Place {
@@ -517,6 +531,49 @@ pub fn parse_issues(log_text: &str) -> Vec<CompileIssue> {
     issues
 }
 
+/// `Overfull \hbox (51.2pt too wide) in paragraph at lines 4--11`, as the
+/// first line, the last line and the points.
+fn overfull_line(line: &str) -> Option<(u32, u32, f64)> {
+    let rest = line.strip_prefix("Overfull \\hbox (")?;
+    let (points, rest) = rest.split_once("pt too wide) ")?;
+    let points = points.parse::<f64>().ok()?;
+    let number = |text: &str| {
+        let end = text
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(text.len());
+        text[..end].parse::<u32>().ok()
+    };
+    if let Some(at) = rest.strip_prefix("detected at line ") {
+        let n = number(at)?;
+        return Some((n, n, points));
+    }
+    let lines = rest
+        .strip_prefix("in paragraph at lines ")
+        .or_else(|| rest.strip_prefix("in alignment at lines "))?;
+    let (from, to) = lines.split_once("--")?;
+    Some((number(from)?, number(to)?, points))
+}
+
+/// The boxes that stick out of the text, with the lines they come from.
+pub fn parse_overfull(log_text: &str) -> Vec<OverfullBox> {
+    let mut boxes = Vec::new();
+    let mut files = FileStack::new();
+    for line in log_text.lines().map(|l| l.trim_end()) {
+        if let Some((from, to, points)) = overfull_line(line) {
+            if let Some(file) = files.current_project_file() {
+                boxes.push(OverfullBox {
+                    file,
+                    from,
+                    to,
+                    points,
+                });
+            }
+        }
+        files.read(line);
+    }
+    boxes
+}
+
 /// The bibliography tool latexmk ran for the document.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum BibTool {
@@ -835,6 +892,23 @@ pub fn add_font_hints(issues: &mut [CompileIssue]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_what_sticks_out() {
+        let log = "(./main.tex\nOverfull \\hbox (51.19pt too wide) in paragraph at lines 4--11\n [][]\n(./chapters/results.tex\nOverfull \\hbox (3.5pt too wide) in alignment at lines 20--24\n)\nOverfull \\hbox (12.0pt too wide) detected at line 30\nOverfull \\vbox (8.0pt too high) has occurred while \\output is active []\nUnderfull \\hbox (badness 10000) in paragraph at lines 40--41\n)\n";
+        let boxes: Vec<_> = parse_overfull(log)
+            .into_iter()
+            .map(|b| (b.file, b.from, b.to, b.points))
+            .collect();
+        assert_eq!(
+            boxes,
+            vec![
+                ("main.tex".to_string(), 4, 11, 51.19),
+                ("chapters/results.tex".to_string(), 20, 24, 3.5),
+                ("main.tex".to_string(), 30, 30, 12.0),
+            ]
+        );
+    }
 
     #[test]
     fn hints_at_fonts_missing_on_the_server() {

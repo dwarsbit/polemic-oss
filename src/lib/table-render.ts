@@ -5,6 +5,7 @@
  */
 
 import { renderMathHtml } from "@/lib/visual/math-render";
+import { signOf } from "@/lib/latex-text";
 import { group } from "@/lib/table-cells";
 
 function escapeHtml(text: string): string {
@@ -25,6 +26,8 @@ const STYLES: Record<string, [string, string]> = {
   underline: ["<u>", "</u>"],
   texttt: ['<code class="vis-cell-tt">', "</code>"],
   textsc: ['<span class="vis-cell-sc">', "</span>"],
+  textsuperscript: ["<sup>", "</sup>"],
+  textsubscript: ["<sub>", "</sub>"],
   textrm: ["<span>", "</span>"],
   textsf: ["<span>", "</span>"],
   textup: ["<span>", "</span>"],
@@ -46,6 +49,10 @@ const SYMBOLS: Record<string, string> = {
   "\\textasciicircum{}": "^",
   "\\ldots": "…",
   "\\dots": "…",
+  "\\textdegree{}": "°",
+  "\\textdegree": "°",
+  "\\textpm{}": "±",
+  "\\texttimes{}": "×",
   "\\textendash": "–",
   "\\textemdash": "—",
   "---": "—",
@@ -71,7 +78,10 @@ export function renderCellHtml(latex: string): string {
       const close = text.indexOf(display ? "$$" : "$", i + open);
       if (close !== -1) {
         const body = text.slice(i + open, close);
-        const html = renderMathHtml(`$${body}$`, false);
+        // A lone sign is drawn in the letters around it.
+        const sign = signOf(body);
+        const html =
+          sign === null ? renderMathHtml(`$${body}$`, false) : escapeHtml(sign);
         out +=
           html ??
           `<span class="vis-cell-src">${escapeHtml(text.slice(i, close + open))}</span>`;

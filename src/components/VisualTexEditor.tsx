@@ -78,7 +78,8 @@ import {
   type FaceAnchor,
 } from "@/lib/visual/face-anchor";
 import { fragmentToContent, looksLikeLatex } from "@/lib/visual/insert";
-import { pastedCells, tableFromCells } from "@/lib/table-paste";
+import { pastedTable } from "@/lib/table-paste";
+import { useDocumentSetup } from "@/components/TableWidths";
 import {
   flushPendingSerialize,
   setPendingSerializeFlush,
@@ -413,6 +414,12 @@ export function VisualTexEditor() {
   // resyncs on the way back (its docVersion effect replaces the doc).
   const [entryContent] = useState(() => useEditorStore.getState().content);
   const anchorRef = useRef<FaceAnchor>({ headingIndex: 0, text: "" });
+  // The paste handler below is made once: it reads the current answer.
+  const { twoColumns } = useDocumentSetup();
+  const twoColumnsRef = useRef(twoColumns);
+  useEffect(() => {
+    twoColumnsRef.current = twoColumns;
+  }, [twoColumns]);
 
   const editor = useEditor({
     extensions: [
@@ -461,23 +468,15 @@ export function VisualTexEditor() {
       // Pasted LaTeX becomes nodes, not literal text.
       handlePaste: (view, event) => {
         const text = event.clipboardData?.getData("text/plain") ?? "";
-        // Cells from a spreadsheet become a table.
+        // Cells from a spreadsheet, a page or Markdown become a table.
         const html = event.clipboardData?.getData("text/html") ?? "";
-        const cells = view.state.selection.$from.parent.type.spec.code
+        const table = view.state.selection.$from.parent.type.spec.code
           ? null
-          : pastedCells({ html, text });
-        if (cells !== null && editor !== null) {
-          ensurePackage(editor, "booktabs");
-          noteNextPastedTable({
-            rows: cells.length,
-            columns: cells[0].length,
-            text:
-              text.length > 0 ? text : cells.map((row) => row.join("\t")).join("\n"),
-          });
-          editor
-            .chain()
-            .insertContent(fragmentToContent(tableFromCells(cells)))
-            .run();
+          : pastedTable({ html, text }, twoColumnsRef.current);
+        if (table !== null && editor !== null) {
+          for (const pkg of table.packages) ensurePackage(editor, pkg);
+          noteNextPastedTable({ ...table, text });
+          editor.chain().insertContent(fragmentToContent(table.latex)).run();
           return true;
         }
         if (text.length === 0 || !looksLikeLatex(text)) return false;

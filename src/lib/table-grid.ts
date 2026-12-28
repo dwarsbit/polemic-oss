@@ -8,16 +8,25 @@
  */
 
 import { buildCell, group, parseCell, withContent } from "@/lib/table-cells";
+import { readColumn, writeColumn, type Align } from "@/lib/table-columns";
+import { columnsChanged, longLines, readLong, type LongTable } from "@/lib/table-long";
+import { readRows } from "@/lib/table-rows";
 
-/** Environments the grid edits; tabular* and tabularx take a width. */
-const ENVS = ["tabular", "tabular*", "tabularx", "array"];
+/** Environments the grid edits. */
+const ENVS = ["tabular", "tabular*", "tabularx", "array", "longtable", "xltabular"];
+/** The ones that take a width before the column spec. */
+const WITH_WIDTH = ["tabular*", "tabularx", "xltabular"];
 
-export type Align = "l" | "c" | "r";
+/** The \begin of one of them. */
+export const TABLE_BEGIN = /\\begin\{(tabular\*?|tabularx|array|longtable|xltabular)\}/;
+
+export type { Align };
 
 export interface TableColumn {
   /** The column's spec text, e.g. "l", "p{3cm}", ">{\bfseries}c". */
   raw: string;
-  /** The alignment when the column is plain l, c or r; null otherwise. */
+  /** The alignment of a plain l, c or r, or of a column that wraps and
+   *  says so in front (`>{\centering\arraybackslash}X`); null otherwise. */
   align: Align | null;
 }
 
@@ -43,6 +52,8 @@ export interface TableGrid {
   hasSpans: boolean;
   /** Indentation of the \begin line, for writing the table back. */
   indent: string;
+  /** What a table that runs over pages has besides; null for others. */
+  long: LongTable | null;
 }
 
 /** Parse a column spec into columns and the separators around them. */
@@ -104,7 +115,7 @@ export function parseColumnSpec(spec: string): {
     }
     const raw = prefix + expanded.slice(i, end);
     prefix = "";
-    columns.push({ raw, align: /^[lcr]$/.test(raw) ? (raw as Align) : null });
+    columns.push({ raw, align: readColumn(raw).align });
     separators.push("");
     i = end;
   }
@@ -125,7 +136,7 @@ export interface TableRange {
   to: number;
 }
 
-const BEGIN_RE = /\\begin\{(tabular\*?|tabularx|array)\}/g;
+const BEGIN_RE = new RegExp(TABLE_BEGIN, "g");
 
 /** The innermost table environment containing `pos`, if any. */
 export function tableAt(source: string, pos: number): TableRange | null {
@@ -153,53 +164,25 @@ export function tableAt(source: string, pos: number): TableRange | null {
   return best;
 }
 
-/** Rule commands that sit between rows. */
-const RULE_RE =
-  /^(?:\\(?:hline|toprule|midrule|bottomrule|endhead|endfirsthead|endfoot|endlastfoot)\b|\\(?:cline|cmidrule|addlinespace|specialrule)\b(?:\([^)]*\))?(?:\[[^\]]*\])?(?:\{[^}]*\})*|%[^\n]*)/;
-
-/** Split text on `sep` at brace depth 0, skipping escaped characters. */
-function splitTop(text: string, isSep: (at: number) => number): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === "%") {
-      while (i < text.length && text[i] !== "\n") i++;
-      continue;
-    }
-    if (ch === "{") depth++;
-    else if (ch === "}") depth--;
-    if (depth === 0) {
-      const len = isSep(i);
-      if (len > 0) {
-        parts.push(text.slice(start, i));
-        start = i + len;
-        i += len - 1;
-        continue;
-      }
-    }
-    if (ch === "\\") i++;
-  }
-  parts.push(text.slice(start));
-  return parts;
-}
-
 /** Parse the table environment at `range` of `source`; null when it is
  *  not one the grid understands. */
 export function parseTable(source: string, range: TableRange): TableGrid | null {
   const text = source.slice(range.from, range.to);
-  const begin = /^\\begin\{(tabular\*?|tabularx|array)\}/.exec(text);
+  const begin = /^\\begin\{([a-z]+\*?)\}/.exec(text);
   if (begin === null || !ENVS.includes(begin[1])) return null;
   const env = begin[1];
   let at = begin[0].length;
-  // [pos] option, then the width for tabular* / tabularx.
-  const option = /^\s*\[[^\]]*\]/.exec(text.slice(at));
-  if (option !== null) at += option[0].length;
-  if (env === "tabular*" || env === "tabularx") {
+  // The width, with [pos] before or after it.
+  const skipOption = () => {
+    const option = /^\s*\[[^\]]*\]/.exec(text.slice(at));
+    if (option !== null) at += option[0].length;
+  };
+  skipOption();
+  if (WITH_WIDTH.includes(env)) {
     const width = group(text, at);
     if (width === null) return null;
     at = width.end;
+    skipOption();
   }
   const head = text.slice(0, at);
   const spec = group(text, at);
@@ -209,40 +192,8 @@ export function parseTable(source: string, range: TableRange): TableGrid | null 
   const body = text.slice(spec.end, text.length - endTag.length);
 
   const { columns, separators } = parseColumnSpec(spec.inner);
-  // Rows end at \\ (with an optional [skip]) or \tabularnewline.
-  const ends: string[] = [];
-  const segments = splitTop(body, (i) => {
-    const m = /^(\\\\(?:\s*\[[^\]]*\])?|\\tabularnewline\b)/.exec(
-      body.slice(i, i + 40),
-    );
-    if (m === null) return 0;
-    ends.push(m[0]);
-    return m[0].length;
-  });
-  const rows: string[][] = [];
-  const rowEnds: string[] = [];
-  const rules: string[][] = [];
-  let pending: string[] = [];
-  segments.forEach((segment, index) => {
-    let rest = segment;
-    for (;;) {
-      rest = rest.replace(/^\s+/, "");
-      const rule = RULE_RE.exec(rest);
-      if (rule === null) break;
-      pending.push(rule[0].trim());
-      rest = rest.slice(rule[0].length);
-    }
-    const content = rest.trim();
-    const isLast = index === segments.length - 1;
-    if (content.length === 0 && (isLast || index >= ends.length)) return;
-    rows.push(
-      splitTop(content, (i) => (content[i] === "&" ? 1 : 0)).map((c) => c.trim()),
-    );
-    rowEnds.push(index < ends.length ? ends[index] : "");
-    rules.push(pending);
-    pending = [];
-  });
-  rules.push(pending);
+  const read = env === "longtable" || env === "xltabular" ? readLong(body) : null;
+  const { rows, rowEnds, rules } = read ?? readRows(body);
 
   const lineStart = source.lastIndexOf("\n", range.from - 1) + 1;
   const indent = /^[ \t]*/.exec(source.slice(lineStart, range.from))?.[0] ?? "";
@@ -256,6 +207,7 @@ export function parseTable(source: string, range: TableRange): TableGrid | null 
     rules,
     hasSpans: /\\multi(?:column|row)\b/.test(body),
     indent,
+    long: read === null ? null : { ...read.long, width: columns.length },
   };
   // Rows shorter than the spec get empty cells, so the grid is square.
   for (const row of grid.rows) {
@@ -277,18 +229,25 @@ export function serializeTable(grid: TableGrid): string {
       });
     }
   }
-  const lines = [`${grid.head}{${columnSpec(grid)}}`];
-  grid.rows.forEach((row, r) => {
-    for (const rule of grid.rules[r] ?? []) lines.push(inner + rule);
+  const lines = grid.rows.map((row, r) => {
     const cells = row.map((cell, c) =>
       c < row.length - 1 ? cell.padEnd(widths[c] ?? 0) : cell,
     );
     const end = grid.rowEnds[r] ?? "\\\\";
-    lines.push(`${inner}${cells.join(" & ")}${end === "" ? "" : ` ${end}`}`.trimEnd());
+    return `${cells.join(" & ")}${end === "" ? "" : ` ${end}`}`.trimEnd();
   });
-  for (const rule of grid.rules[grid.rows.length] ?? []) lines.push(inner + rule);
-  lines.push(`${grid.indent}\\end{${grid.env}}`);
-  return lines.join("\n");
+  const body =
+    grid.long !== null
+      ? longLines(grid, grid.long, lines)
+      : [
+          ...lines.flatMap((line, r) => [...(grid.rules[r] ?? []), line]),
+          ...(grid.rules[lines.length] ?? []),
+        ];
+  return [
+    `${grid.head}{${columnSpec(grid)}}`,
+    ...body.map((line) => inner + line),
+    `${grid.indent}\\end{${grid.env}}`,
+  ].join("\n");
 }
 
 // --- Layout: raw cells placed on the logical grid ------------------------
@@ -409,6 +368,7 @@ export function clone(grid: TableGrid): TableGrid {
     rows: grid.rows.map((row) => [...row]),
     rowEnds: [...grid.rowEnds],
     rules: grid.rules.map((r) => [...r]),
+    long: grid.long === null ? null : { ...grid.long },
   };
 }
 
@@ -455,6 +415,7 @@ export function insertRow(grid: TableGrid, at: number): TableGrid {
   next.rowEnds.splice(at, 0, "\\\\");
   if (at < grid.rows.length) next.rules.splice(at + 1, 0, []);
   else next.rules.splice(at, 0, []);
+  if (next.long !== null && at < next.long.head) next.long.head++;
   // The table's last row may have had no \\: it needs one now.
   next.rowEnds = next.rowEnds.map((end, i) =>
     end === "" && i < next.rows.length - 1 ? "\\\\" : end,
@@ -499,6 +460,7 @@ export function deleteRow(grid: TableGrid, at: number): TableGrid {
   next.rules[at] = [...above, ...next.rules[at]];
   next.rows.splice(at, 1);
   next.rowEnds.splice(at, 1);
+  if (next.long !== null && at < next.long.head) next.long.head--;
   return next;
 }
 
@@ -527,6 +489,7 @@ export function insertColumn(grid: TableGrid, at: number): TableGrid {
     if (index !== -1) next.rows[r].splice(index, 0, "");
     else if (cells.reduce((sum, p) => sum + p.cols, 0) >= at) next.rows[r].push("");
   });
+  next.long = columnsChanged(next.long, next.columns.length);
   return next;
 }
 
@@ -554,14 +517,16 @@ export function deleteColumn(grid: TableGrid, at: number): TableGrid {
       next.rows[r].splice(p.index, 1);
     }
   });
+  next.long = columnsChanged(next.long, next.columns.length);
   return next;
 }
 
-/** Set a column's alignment (plain l/c/r columns become that letter). */
+/** Set a column's alignment. A column with a width keeps it. */
 export function setAlign(grid: TableGrid, at: number, align: Align): TableGrid {
   const next = clone(grid);
   if (at >= next.columns.length) return next;
-  next.columns[at] = { raw: align, align };
+  const width = readColumn(next.columns[at].raw).width ?? { kind: "text" };
+  next.columns[at] = { raw: writeColumn(align, width), align };
   return next;
 }
 
@@ -668,28 +633,13 @@ export function isMerged(grid: TableGrid, row: number, col: number): boolean {
   return o !== undefined && (o.cols > 1 || o.rows > 1);
 }
 
-/** Plain text as LaTeX: the characters LaTeX treats specially escaped. */
-export function escapeLatex(text: string): string {
-  return text
-    .replace(/\\/g, "\\textbackslash{}")
-    .replace(/([&%$#_{}])/g, "\\$1")
-    .replace(/~/g, "\\textasciitilde{}")
-    .replace(/\^/g, "\\textasciicircum{}");
-}
-
-/**
- * Paste spreadsheet text (tab-separated rows, as Excel, Numbers or
- * Sheets copy them) starting at a cell; the grid grows to fit. Cells
- * arrive as plain text, so LaTeX specials are escaped.
- */
+/** Put cells, as LaTeX, into the grid from a place on; it grows to fit. */
 export function pasteCells(
   grid: TableGrid,
   row: number,
   col: number,
-  text: string,
+  cells: string[][],
 ): TableGrid {
-  const lines = text.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n");
-  const cells = lines.map((line) => line.split("\t"));
   let next = clone(grid);
   const needCols = col + Math.max(...cells.map((c) => c.length));
   while (layoutTable(next).width < needCols) {
@@ -699,7 +649,7 @@ export function pasteCells(
     next = insertRow(next, next.rows.length);
   cells.forEach((values, r) => {
     values.forEach((value, c) => {
-      next = setCell(next, row + r, col + c, escapeLatex(value.trim()));
+      next = setCell(next, row + r, col + c, value);
     });
   });
   return next;

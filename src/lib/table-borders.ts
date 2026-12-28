@@ -9,6 +9,7 @@
 import { t } from "@scholarkit/i18n";
 import { buildCell, parseCell } from "@/lib/table-cells";
 import { clone, layoutTable, type TableGrid } from "@/lib/table-grid";
+import { footRule } from "@/lib/table-long";
 
 export type BorderStyle = "none" | "booktabs" | "rows" | "all";
 
@@ -42,6 +43,7 @@ function lineName(rule: string): string | null {
  */
 export function headerRows(grid: TableGrid): number {
   if (grid.rows.length <= 1) return 0;
+  if (grid.long !== null && grid.long.head > 0) return grid.long.head;
   for (let r = 1; r < grid.rows.length; r++) {
     if (grid.rules[r].some((rule) => lineName(rule) === "midrule")) return r;
   }
@@ -126,6 +128,10 @@ export function setBorders(grid: TableGrid, style: BorderStyle): TableGrid {
   } else if (style === "rows" || all) {
     next.rules = next.rules.map((list, r) => [...rowLine(layout, r), ...list]);
   }
+  if (next.long?.foot != null) {
+    const rule = style === "booktabs" ? "\\midrule" : style === "none" ? "" : "\\hline";
+    next.long.foot = footRule(next.long.foot, rule);
+  }
   return next;
 }
 
@@ -155,8 +161,16 @@ function rowLine(layout: ReturnType<typeof layoutTable>, r: number): string[] {
 /** Packages a table's LaTeX needs from what it uses. */
 export function tablePackages(latex: string): string[] {
   const packages: string[] = [];
-  if (/\\(?:toprule|midrule|bottomrule|cmidrule)\b/.test(latex))
-    packages.push("booktabs");
-  if (/\\multirow\b/.test(latex)) packages.push("multirow");
+  const has = (re: RegExp) => re.test(latex);
+  if (has(/\\(?:toprule|midrule|bottomrule|cmidrule)\b/)) packages.push("booktabs");
+  if (has(/\\multirow\b/)) packages.push("multirow");
+  if (has(/\\begin\{longtable\}/)) packages.push("longtable");
+  if (has(/\\begin\{landscape\}/)) packages.push("pdflscape");
+  // xltabular loads tabularx and longtable, and tabularx loads array.
+  if (has(/\\begin\{xltabular\}/)) packages.push("xltabular");
+  else if (has(/\\begin\{tabularx\}/)) packages.push("tabularx");
+  else if (has(/\\arraybackslash\b/)) packages.push("array");
+  if (has(/\\begin\{sidewaystable\*?\}/)) packages.push("rotating");
+  if (has(/\\checkmark\b/)) packages.push("amssymb");
   return packages;
 }
