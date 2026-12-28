@@ -1,14 +1,14 @@
 // The steps to an answer: each is a formula and the rule that leads to it. The app has the words.
 
 import type { Expression } from "@cortex-js/compute-engine";
-import { attempt, box, divisor, fromEngine } from "./ce";
-import { fits, sameValue, solves } from "./check";
-import { compile, evaluate, slope } from "./evaluate";
-import { isolate } from "./isolate";
-import { easy, solveEquation } from "./solve";
-import type { Answer, Task } from "./task";
-import { withoutWork } from "./work";
-import { fill, head, minus, names, parts, sameTree, type Tree } from "./tree";
+import { attempt, box, divisor, fromEngine } from "./ce.js";
+import { fits, sameValue, solves } from "./check.js";
+import { compile, evaluate, slope } from "./evaluate.js";
+import { isolate } from "./isolate.js";
+import { easy, solveEquation } from "./solve.js";
+import type { Answer, Task } from "./task.js";
+import { withoutWork } from "./work.js";
+import { fill, head, minus, names, parts, sameTree, type Tree } from "./tree.js";
 
 export interface Step {
   tree: Tree;

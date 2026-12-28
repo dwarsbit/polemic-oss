@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Port } from "./host";
-import { JOBS } from "./jobs";
-import { answerTex } from "./latex";
+import type { Port } from "./host.js";
+import { JOBS } from "./jobs.js";
+import { answerTex } from "./latex.js";
 import {
   checkBlock,
   mathBlock,
@@ -9,10 +9,10 @@ import {
   plotBlock,
   textBlock,
   type Block,
-} from "./model";
-import { Runner, type Results } from "./run";
-import { createSolver, NoServer, type AskServer } from "./solver";
-import type { Request, Response } from "./worker";
+} from "./model.js";
+import { Runner, type Results } from "./run.js";
+import { createSolver, NoServer, type AskServer } from "./solver.js";
+import type { Request, Response } from "./worker.js";
 
 /** A worker on this side, so that the test sees the real engine. */
 export function port(): Port {

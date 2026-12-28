@@ -1,14 +1,14 @@
 import { lookOf, toPdf, toSvg } from "@scholarkit/plots";
 import { describe, expect, it } from "vitest";
-import { readCurve } from "./curve";
-import { keptOf, sheetIn } from "./kept";
-import { plotTex } from "./latex";
-import { fromLink, toLink } from "./link";
-import { checkBlock, mathBlock, newSheet, plotBlock, textBlock } from "./model";
-import { readSheet } from "./open";
-import { namesIn, picture, sidesOf } from "./plot";
-import { slidersOf } from "./runs";
-import { EMPTY } from "./scope";
+import { readCurve } from "./curve.js";
+import { keptOf, sheetIn } from "./kept.js";
+import { plotTex } from "./latex.js";
+import { fromLink, toLink } from "./link.js";
+import { checkBlock, mathBlock, newSheet, plotBlock, textBlock } from "./model.js";
+import { readSheet } from "./open.js";
+import { namesIn, picture, sidesOf } from "./plot.js";
+import { slidersOf } from "./runs.js";
+import { EMPTY } from "./scope.js";
 
 const look = lookOf("#1A8458");
 const size = { width: 720, height: 280 };

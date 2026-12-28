@@ -11,7 +11,7 @@ import {
   sameTree,
   someTree,
   type Tree,
-} from "./tree";
+} from "./tree.js";
 
 const FUNCTION_TEX: Record<string, string> = {
   Sin: "\\sin",

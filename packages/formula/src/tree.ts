@@ -126,6 +126,13 @@ export function names(tree: Tree): string[] {
   return [...found];
 }
 
+/** The name people mean when an equation has several. */
+export function likeliest(all: string[]): string {
+  for (const name of ["x", "y", "z", "t", "u", "v", "w", "n", "theta"])
+    if (all.includes(name)) return name;
+  return all[0];
+}
+
 /** The formula with trees in place of names. */
 export function fill(tree: Tree, values: Record<string, Tree>): Tree {
   if (typeof tree === "string")

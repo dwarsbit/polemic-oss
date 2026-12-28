@@ -1,11 +1,11 @@
 // The shade between a curve and the axis, or another curve: where it lies, and how large it is.
 
 import { short, type Point } from "@scholarkit/plots";
-import type { Curve } from "./curve";
-import { areaUnder, rootsBetween } from "./evaluate";
-import { extraOf, type PlotBlock, type Shade } from "./model";
-import { runsOf, type Along, type Run } from "./runs";
-import type { Range, Sight } from "./sight";
+import type { Curve } from "./curve.js";
+import { areaUnder, rootsBetween } from "./evaluate.js";
+import { extraOf, type PlotBlock, type Shade } from "./model.js";
+import { runsOf, type Along, type Run } from "./runs.js";
+import type { Range, Sight } from "./sight.js";
 
 /** What a shade goes down to when it isn't a curve. */
 const AXIS: Pick<Along, "at" | "breaks"> = { at: () => 0, breaks: () => [] };

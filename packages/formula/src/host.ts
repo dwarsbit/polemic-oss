@@ -1,7 +1,7 @@
 // Runs the jobs in workers from the page, and stops one that takes too long.
 
-import type { Jobs } from "./jobs";
-import type { Request, Response } from "./worker";
+import type { Jobs } from "./jobs.js";
+import type { Request, Response } from "./worker.js";
 
 type Result<J extends keyof Jobs> = ReturnType<Jobs[J]>;
 
@@ -32,8 +32,21 @@ export class Desk {
   private next = 1;
   /** The first job also loads the engine, which can take long on a slow line. */
   private warm = false;
+  private stopped = false;
 
-  constructor(private readonly open: () => Port) {}
+  constructor(
+    private readonly open: () => Port,
+    /** The least time a job gets that loads the engine too: the very first, and after a stop. */
+    private readonly loading: { first: number; again: number } = {
+      first: 30_000,
+      again: 0,
+    },
+  ) {}
+
+  /** How many jobs are waiting or being done. */
+  get busy(): number {
+    return this.queue.length + (this.now ? 1 : 0);
+  }
 
   run<J extends keyof Jobs>(
     job: J,
@@ -65,7 +78,9 @@ export class Desk {
     }
     this.clock = setTimeout(
       () => this.drop(new TooLong()),
-      this.warm ? one.limit : Math.max(one.limit, 30_000),
+      this.warm
+        ? one.limit
+        : Math.max(one.limit, this.stopped ? this.loading.again : this.loading.first),
     );
     this.port.postMessage(one.request);
   }
@@ -86,6 +101,8 @@ export class Desk {
     clearTimeout(this.clock);
     this.port?.terminate();
     this.port = null;
+    this.stopped = true;
+    if (this.loading.again) this.warm = false;
     const one = this.now;
     this.now = null;
     one?.reject(error);

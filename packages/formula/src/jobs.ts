@@ -1,20 +1,23 @@
 // What the worker does for the page. Compute Engine only ever loads in the worker.
 
-import { readCurve } from "./curve";
-import { sameValue } from "./check";
-import { fitTable } from "./fitting";
-import { readLine } from "./line";
-import { RULES, stepsHere, type Step } from "./steps";
-import type { Answer, Reply, Task } from "./task";
-import { head, names, parts, type Tree } from "./tree";
+import { readCurve } from "./curve.js";
+import { sameValue } from "./check.js";
+import { fitTable } from "./fitting.js";
+import { readLine } from "./line.js";
+import { RULES, stepsHere, type Step } from "./steps.js";
+import type { Answer, Reply, Task } from "./task.js";
+import { head, names, parts, type Tree } from "./tree.js";
 import {
   answerByNumbers,
   answerFrom,
   answerHere,
   integralFits,
   isOpenIntegral,
-} from "./work";
-import { checkLines } from "./verify";
+} from "./work.js";
+import { checkLines } from "./verify.js";
+import { markWork, readable, sameAnswer, valueIn, workOut } from "./mark.js";
+import { variants } from "./vary.js";
+import type { Request, Response } from "./worker.js";
 
 export const JOBS = {
   line: readLine,
@@ -26,8 +29,24 @@ export const JOBS = {
   numbers: answerByNumbers,
   steps: stepsHere,
   stepsFrom,
+  mark: markWork,
+  workOut,
+  same: sameAnswer,
+  readable,
+  value: valueIn,
+  variants,
 };
 export type Jobs = typeof JOBS;
+
+/** Does one job, in whatever kind of worker. */
+export function answerTo({ id, job, with: given }: Request): Response {
+  try {
+    const run = JOBS[job] as (...all: unknown[]) => unknown;
+    return { id, result: run(...given) };
+  } catch (error) {
+    return { id, error: String(error) };
+  }
+}
 
 /** The steps the server sent, when each of them holds and they end at the answer. */
 function stepsFrom(task: Task, answer: Answer, reply: Reply): Step[] | null {

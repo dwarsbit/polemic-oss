@@ -1,13 +1,13 @@
 import { lookOf, toSvg, type Point } from "@scholarkit/plots";
 import { describe, expect, it } from "vitest";
-import { readCurve } from "./curve";
-import { plotTex } from "./latex";
-import { readLine } from "./line";
-import { extraOf, plotBlock, withoutCurve, type Extra, type Shade } from "./model";
-import { readSheet } from "./open";
-import { areasIn, namesIn, picture } from "./plot";
-import { EMPTY } from "./scope";
-import { firstShade } from "./shade";
+import { readCurve } from "./curve.js";
+import { plotTex } from "./latex.js";
+import { readLine } from "./line.js";
+import { extraOf, plotBlock, withoutCurve, type Extra, type Shade } from "./model.js";
+import { readSheet } from "./open.js";
+import { areasIn, namesIn, picture } from "./plot.js";
+import { EMPTY } from "./scope.js";
+import { firstShade } from "./shade.js";
 
 const size = { width: 720, height: 300 };
 const shading = (to: number | null, from: number, till: number): Extra => ({

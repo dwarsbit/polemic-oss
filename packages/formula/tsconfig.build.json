@@ -1,0 +1,11 @@
+{
+  "extends": "@scholarkit/tsconfig/library.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["src/node.ts", "src/node-worker.ts"]
+}

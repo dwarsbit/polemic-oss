@@ -1,28 +1,29 @@
 // Check my steps: whether each line of someone's work follows from the line before it.
 
-import { cellsAt, close, fits, holds, lostDigits } from "./check";
-import { compile, evaluate, rootsBetween, type Values } from "./evaluate";
-import { whereApart } from "./equal";
-import { isKept } from "./exact";
-import { measure, near, over, same } from "./near";
-import { likeliest, standAlone } from "./line";
-import type { Scope } from "./scope";
-import { ReadError, type ReadProblem } from "./read";
-import { solveEquation, solveInequality, solveSystem } from "./solve";
-import { openName, slopesOf } from "./work";
+import { cellsAt, close, fits, holds, lostDigits } from "./check.js";
+import { compile, evaluate, rootsBetween, type Values } from "./evaluate.js";
+import { whereApart } from "./equal.js";
+import { isKept } from "./exact.js";
+import { measure, near, over, same } from "./near.js";
+import { standAlone } from "./line.js";
+import type { Scope } from "./scope.js";
+import { ReadError, type ReadProblem } from "./read.js";
+import { solveEquation, solveInequality, solveSystem } from "./solve.js";
+import { openName, slopesOf, worked } from "./work.js";
 import {
   fill,
   hasHead,
   head,
   isMatrix,
   isRelation,
+  likeliest,
   minus,
   names,
   parts,
   rowsOf,
   sameTree,
   type Tree,
-} from "./tree";
+} from "./tree.js";
 
 /** What probably went wrong, for a hint. */
 export type Slip =
@@ -50,6 +51,8 @@ export type Verdict =
       name: string;
       value: Tree;
       slip: Slip;
+      /** The other way round goes wrong too: it has other answers, not fewer. */
+      both?: true;
     }
   | {
       is: "differs";
@@ -87,15 +90,27 @@ export function checkLines(lines: string[], scope: Scope): Verdict[] {
 const isStatement = (tree: Tree): boolean =>
   isRelation(tree) || ["And", "Or", "List"].includes(head(tree) ?? "");
 
+export interface About {
+  /** The letter that the lines are about; left out, the likeliest one. */
+  name?: string;
+  /** Lengths, times and the like: that letter is never below 0. */
+  positive?: boolean;
+}
+
 /** `deep` when it only tries whether another line would have been right. */
-export function follows(before: Tree, after: Tree, deep = false): Verdict {
+export function follows(
+  before: Tree,
+  after: Tree,
+  deep = false,
+  about: About = {},
+): Verdict {
   if (sameTree(before, after) && !lostDigits(after))
     return { is: "right", tree: after, rounded: false };
   const [a, b] = [isStatement(before), isStatement(after)];
   if (!a && !b) return compareValues(before, after);
   // ∫ … = x²/2 + C on one line, and so on.
   if (!a || !b) return { is: "unknown", tree: after };
-  return compareStatements(before, after, deep);
+  return compareStatements(before, after, deep, about);
 }
 
 function compareValues(before: Tree, after: Tree): Verdict {
@@ -180,9 +195,15 @@ function isRounded(exact: number, written: number): boolean {
 /** Values for the other letters, so that one unknown is left. */
 const OTHERS = [1.3, 2.1, 0.7, 3.4, 1.9];
 
-function compareStatements(before: Tree, written: Tree, deep: boolean): Verdict {
-  before = asChoice(before);
-  const after = asChoice(sameConstant(before, written));
+function compareStatements(
+  earlier: Tree,
+  written: Tree,
+  deep: boolean,
+  about: About,
+): Verdict {
+  // The derivative in f'(x) = 0 is taken first, or there is nothing to solve.
+  const before = asChoice(worked(earlier));
+  const after = asChoice(worked(sameConstant(earlier, written)));
   if ([before, after].some(isSystem)) return compareSystems(before, after);
   const right: Verdict = { is: "right", tree: after, rounded: false };
   const all = [...new Set([...names(before), ...names(after)])];
@@ -192,7 +213,9 @@ function compareStatements(before: Tree, written: Tree, deep: boolean): Verdict 
   }
   // x = 2 or x = 3 is about x, whatever the letters.
   const name =
-    [before, after].map(isolated).find((one) => one !== null) ?? likeliest(all);
+    about.name ??
+    [before, after].map(isolated).find((one) => one !== null) ??
+    likeliest(all);
   if (!names(before).includes(name) || !names(after).includes(name))
     return { is: "unknown", tree: after };
   const [one, two] = [repeated(before, name, after), repeated(after, name, before)];
@@ -206,7 +229,11 @@ function compareStatements(before: Tree, written: Tree, deep: boolean): Verdict 
       others.map((one, n) => [one, OTHERS[(round + n) % OTHERS.length]]),
     );
     const [a, b] = [one, two].map((line) => fill(line.is, values));
-    const [p, q] = [one, two].map((line) => pointsOf(fill(line.near, values), name));
+    const [p, q] = [one, two].map((line) =>
+      pointsOf(fill(line.near, values), name)?.filter(
+        ({ at }) => !about.positive || !(evaluate(at) < 0),
+      ),
+    );
     if (!p || !q) continue;
     // Every place that either line is about says something about the other one too.
     const places = [...p, ...q].map((point) => ({
@@ -240,7 +267,9 @@ function compareStatements(before: Tree, written: Tree, deep: boolean): Verdict 
           others.length > 0 ? null : wrong.point.at,
           !!lost,
           deep,
+          about,
         ),
+        ...(lost && extra ? { both: true } : {}),
       };
     if (places.some((one) => one.in.includes(null))) continue;
     // Neither has a solution to compare: then they have to be multiples of each other.
@@ -353,6 +382,7 @@ function compareSystems(before: Tree, after: Tree): Verdict {
         name: over[n],
         value: row[n],
         slip: null,
+        ...(loses && extra.includes(false) ? { both: true } : {}),
       };
 }
 
@@ -489,12 +519,13 @@ function slipOf(
   value: Tree | null,
   lost: boolean,
   deep: boolean,
+  about: About,
 ): Slip {
   const turned = MIRROR[head(after) ?? ""];
   if (
     turned &&
     !deep &&
-    follows(before, [turned, ...parts(after)], true).is === "right"
+    follows(before, [turned, ...parts(after)], true, about).is === "right"
   )
     return "turn";
   if (head(before) !== "Equal") return null;

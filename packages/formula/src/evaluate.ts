@@ -1,7 +1,7 @@
 // Works out a formula at given values, without Compute Engine or the server: it draws the plots
 // and checks what those two answer. Real numbers only; a value that doesn't exist is NaN.
 
-import { CONSTANTS, head, isBranch, parts, piecesOf, type Tree } from "./tree";
+import { CONSTANTS, head, isBranch, parts, piecesOf, type Tree } from "./tree.js";
 
 export type Values = Record<string, number>;
 type Run = (values: Values) => number;

@@ -1,6 +1,6 @@
 // What the lines above a line define.
 
-import type { Tree } from "./tree";
+import type { Tree } from "./tree.js";
 
 /** What a name stands for. */
 export interface Value {

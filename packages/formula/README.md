@@ -21,6 +21,8 @@ Every answer is checked before anyone sees it, whoever found it: a solution is f
 | `isolate.ts`, `steps.ts`                       | How an equation or a derivative is worked out, step by step                  |
 | `equal.ts`, `holds.ts`, `where.ts`             | Shows that two sides are equal, and where that holds                         |
 | `verify.ts`                                    | Check my steps: whether each line follows from the one before                |
+| `mark.ts`                                      | Marks a whole worked solution, and works out the answer and one way to it    |
+| `vary.ts`                                      | The same exercise with other numbers, whose answer is as neat                |
 | `model.ts`, `open.ts`, `link.ts`               | The sheet, the check of one that comes from outside, and a sheet in a link   |
 | `line.ts`, `scope.ts`, `run.ts`                | What each line asks, and what it leaves for the lines below                  |
 | `jobs.ts`, `worker.ts`, `host.ts`, `solver.ts` | The work in a web worker, with a time limit, and the three rounds            |
@@ -29,8 +31,9 @@ Every answer is checked before anyone sees it, whoever found it: a solution is f
 | `shade.ts`                                     | The area under or between curves, and how large it is                        |
 | `table.ts`, `fitting.ts`, `numbers.ts`         | Measured points as they were typed, and the function that fits them          |
 | `plot.ts`                                      | The picture of all that, which `@scholarkit/plots` draws                     |
+| `node.ts`, `node-worker.ts`                    | The same jobs on a server, on threads that can be stopped                    |
 | `latex.ts`, `page.ts`, `kept.ts`               | A sheet as LaTeX and as one picture, and the sheet kept in a file            |
 
 `src/index.ts` is what a page loads. It never imports Compute Engine, which is large: that only loads in the worker, and a test keeps it so.
 
-`src/problems.ts` holds the problems that the tests solve, with the answers as the page shows them. There is no build step.
+`src/problems.ts` holds the problems that the tests solve, with the answers as the page shows them. Apps use the source as it is. `pnpm build` makes `dist` for the API, which imports `@scholarkit/formula/node`: Primer's worked solutions are marked there.

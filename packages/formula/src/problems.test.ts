@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { answerTex } from "./latex";
-import { readLine } from "./line";
-import type { Ask } from "./model";
-import { PROBLEMS } from "./problems";
-import { EMPTY } from "./scope";
-import type { Answer } from "./task";
-import { answerByNumbers, answerFrom, answerHere } from "./work";
-import { readTex } from "./read";
+import { answerTex } from "./latex.js";
+import { readLine } from "./line.js";
+import type { Ask } from "./model.js";
+import { PROBLEMS } from "./problems.js";
+import { EMPTY } from "./scope.js";
+import type { Answer } from "./task.js";
+import { answerByNumbers, answerFrom, answerHere } from "./work.js";
+import { readTex } from "./read.js";
 
 const say = (answer: Answer | null): string | null => {
   if (!answer) return null;

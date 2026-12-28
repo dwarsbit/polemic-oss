@@ -1,10 +1,10 @@
 // Solves an equation the way it is taught, when the unknown is in it once: undo what is done to
 // it, from the outside in. Every move is a step to show.
 
-import { easy } from "./solve";
-import { evaluate } from "./evaluate";
-import type { Rule, Step } from "./steps";
-import { head, isBranch, names, parts, type Tree } from "./tree";
+import { easy } from "./solve.js";
+import { evaluate } from "./evaluate.js";
+import type { Rule, Step } from "./steps.js";
+import { head, isBranch, names, parts, type Tree } from "./tree.js";
 
 export interface Isolated {
   /** None when it asks for something that can't be, such as a root below 0. */

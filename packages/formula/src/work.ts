@@ -1,10 +1,10 @@
 // Answers a task in three rounds: the engine in the browser, then the server, then by numbers.
 // Each round checks what it found, and hands on what it can't finish.
 
-import { attempt, box, easiest, fromEngine } from "./ce";
-import { close, places, sameValue } from "./check";
-import { compile, evaluate, type Values } from "./evaluate";
-import { showEqual } from "./equal";
+import { attempt, box, easiest, fromEngine } from "./ce.js";
+import { close, places, sameValue } from "./check.js";
+import { compile, evaluate, type Values } from "./evaluate.js";
+import { showEqual } from "./equal.js";
 import {
   approxOf,
   asWritten,
@@ -17,8 +17,8 @@ import {
   solveInequality,
   solveSystem,
   systemAnswer,
-} from "./solve";
-import type { Answer, Reply, Task } from "./task";
+} from "./solve.js";
+import type { Answer, Reply, Task } from "./task.js";
 import {
   fill,
   hasHead,
@@ -32,7 +32,7 @@ import {
   someTree,
   type Branch,
   type Tree,
-} from "./tree";
+} from "./tree.js";
 
 /** The first round. Null hands the task on to the server. */
 export function answerHere(given: Task): Answer | null {
@@ -71,7 +71,8 @@ export function withoutWork(task: Task): Task {
   return task;
 }
 
-function worked(tree: Tree): Tree {
+/** Derivatives, sums and the like taken wherever the engine can. */
+export function worked(tree: Tree): Tree {
   if (!isBranch(tree)) return tree;
   if (!WORK.includes(tree[0]) && tree[0] !== "Call")
     return [tree[0], ...parts(tree).map(worked)];

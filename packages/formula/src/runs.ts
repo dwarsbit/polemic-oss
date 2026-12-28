@@ -2,9 +2,9 @@
 // in the plane where a function is 0.
 
 import { SAMPLES, type Point } from "@scholarkit/plots";
-import type { Curve } from "./curve";
-import { compile, evaluate, rootsBetween, type Values } from "./evaluate";
-import { extraOf, type PlotBlock, type Slider } from "./model";
+import type { Curve } from "./curve.js";
+import { compile, evaluate, rootsBetween, type Values } from "./evaluate.js";
+import { extraOf, type PlotBlock, type Slider } from "./model.js";
 import {
   hasHead,
   head,
@@ -15,7 +15,7 @@ import {
   parts,
   piecesOf,
   type Tree,
-} from "./tree";
+} from "./tree.js";
 
 export type Drawn = Exclude<Curve, { kind: "empty" | "problem" }>;
 type Plain = Extract<Curve, { kind: "curve" }>;

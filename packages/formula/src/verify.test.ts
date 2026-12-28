@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY } from "./scope";
-import { checkLines } from "./verify";
-import { writeTex } from "./write";
+import { EMPTY } from "./scope.js";
+import { checkLines } from "./verify.js";
+import { writeTex } from "./write.js";
 
 /** One word for each line, with what went wrong. */
 const check = (...lines: string[]) =>

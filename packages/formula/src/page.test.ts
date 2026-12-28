@@ -1,9 +1,9 @@
 import { lookOf, type Outline } from "@scholarkit/plots";
 import { expect, it } from "vitest";
-import { sheetIn } from "./kept";
-import { checkBlock, mathBlock, newSheet, plotBlock, textBlock } from "./model";
-import { toPageSvg } from "./page";
-import type { Results } from "./run";
+import { sheetIn } from "./kept.js";
+import { checkBlock, mathBlock, newSheet, plotBlock, textBlock } from "./model.js";
+import { toPageSvg } from "./page.js";
+import type { Results } from "./run.js";
 
 const box: Outline = {
   path: [["M", 0, 0], ["L", 1, 0], ["L", 1, -1], ["Z"]],

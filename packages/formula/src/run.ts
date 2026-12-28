@@ -1,18 +1,18 @@
 // Works through a sheet from top to bottom. What a line defines or finds counts in every line
 // below it, so a line waits while something it needs is still being worked out.
 
-import type { Curve } from "./curve";
-import type { Fitted } from "./fitting";
-import type { Line } from "./line";
-import { EMPTY, type Scope } from "./scope";
-import { lineNumbers, type Block, type Sheet } from "./model";
-import type { Solver } from "./solver";
-import type { Answer, Task } from "./task";
-import { evaluate } from "./evaluate";
-import type { Shown } from "./plot";
-import { alongOf } from "./runs";
-import { names } from "./tree";
-import type { Verdict } from "./verify";
+import type { Curve } from "./curve.js";
+import type { Fitted } from "./fitting.js";
+import type { Line } from "./line.js";
+import { EMPTY, type Scope } from "./scope.js";
+import { lineNumbers, type Block, type Sheet } from "./model.js";
+import type { Solver } from "./solver.js";
+import type { Answer, Task } from "./task.js";
+import { evaluate } from "./evaluate.js";
+import type { Shown } from "./plot.js";
+import { alongOf } from "./runs.js";
+import { names } from "./tree.js";
+import type { Verdict } from "./verify.js";
 
 export interface MathResult {
   kind: "math";

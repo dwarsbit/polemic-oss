@@ -1,17 +1,18 @@
 // What one line of a sheet asks for, given what the lines above it define.
 
-import { settleCalls } from "./work";
-import { test } from "./evaluate";
-import { definitionIn, ReadError, readTex, unfold, type ReadProblem } from "./read";
-import { limitsOf } from "./limits";
-import type { Ask } from "./model";
-import type { Scope, Value } from "./scope";
-import type { Task } from "./task";
+import { settleCalls } from "./work.js";
+import { test } from "./evaluate.js";
+import { definitionIn, ReadError, readTex, unfold, type ReadProblem } from "./read.js";
+import { limitsOf } from "./limits.js";
+import type { Ask } from "./model.js";
+import type { Scope, Value } from "./scope.js";
+import type { Task } from "./task.js";
 import {
   fill,
   hasHead,
   head,
   isRelation,
+  likeliest,
   mapTree,
   minus,
   names,
@@ -19,7 +20,7 @@ import {
   piecesOf,
   rowsOf,
   type Tree,
-} from "./tree";
+} from "./tree.js";
 
 export type Line =
   | { kind: "empty" }
@@ -44,13 +45,6 @@ export type Line =
     }
   /** Nothing to work out, only something to look at in a plot. */
   | { kind: "drawn"; tree: Tree };
-
-/** The name people mean when an equation has several. */
-export function likeliest(all: string[]): string {
-  for (const name of ["x", "y", "z", "t", "u", "v", "w", "n", "theta"])
-    if (all.includes(name)) return name;
-  return all[0];
-}
 
 export function readLine(tex: string, scope: Scope, ask: Ask | null = null): Line {
   try {

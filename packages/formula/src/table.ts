@@ -1,8 +1,8 @@
 // The measured points of a plot, as they were typed.
 
 import type { Point } from "@scholarkit/plots";
-import { numberIn } from "./numbers";
-import { MOST_ROWS, type Table } from "./model";
+import { numberIn } from "./numbers.js";
+import { MOST_ROWS, type Table } from "./model.js";
 
 /** The rows that hold two numbers. */
 export const pointsOf = ({ rows }: Table): Point[] =>

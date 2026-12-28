@@ -1,6 +1,6 @@
 import { strFromU8, strToU8, unzlibSync, zlibSync } from "fflate";
-import type { Sheet } from "./model";
-import { readSheet } from "./open";
+import type { Sheet } from "./model.js";
+import { readSheet } from "./open.js";
 
 /** A sheet as the end of a link: the whole of it, so nothing is kept on a server. */
 export function toLink(sheet: Sheet): string {

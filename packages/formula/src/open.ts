@@ -16,7 +16,7 @@ import {
   type Sheet,
   type Slider,
   type Table,
-} from "./model";
+} from "./model.js";
 
 type Fields = Record<string, unknown>;
 

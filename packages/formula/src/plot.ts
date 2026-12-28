@@ -19,17 +19,24 @@ import {
   type PlotNote,
   type Point,
 } from "@scholarkit/plots";
-import type { Curve } from "./curve";
-import { evaluate, rootsBetween } from "./evaluate";
-import type { Fitted } from "./fitting";
-import { alongTree } from "./runs";
-import type { PlotBlock } from "./model";
-import { pointsOf } from "./table";
-import { isDrawn, runsAlong, runsOf, type Along, type Region, type Run } from "./runs";
-import { areaOf, areaText, drawnShade, shadesOf } from "./shade";
-import { sightOf, type Range } from "./sight";
-import { head, parts, type Tree } from "./tree";
-import { writeName } from "./write";
+import type { Curve } from "./curve.js";
+import { evaluate, rootsBetween } from "./evaluate.js";
+import type { Fitted } from "./fitting.js";
+import { alongTree } from "./runs.js";
+import type { PlotBlock } from "./model.js";
+import { pointsOf } from "./table.js";
+import {
+  isDrawn,
+  runsAlong,
+  runsOf,
+  type Along,
+  type Region,
+  type Run,
+} from "./runs.js";
+import { areaOf, areaText, drawnShade, shadesOf } from "./shade.js";
+import { sightOf, type Range } from "./sight.js";
+import { head, parts, type Tree } from "./tree.js";
+import { writeName } from "./write.js";
 
 /** What a plot shows, as the lines above it make it. */
 export interface Shown {

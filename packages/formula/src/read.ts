@@ -3,7 +3,7 @@
 // what the rest of the package can't work with.
 
 import { ComputeEngine } from "@cortex-js/compute-engine";
-import { MAX_TEX } from "./model";
+import { MAX_TEX } from "./model.js";
 import {
   FUNCTIONS,
   HEADS,
@@ -13,11 +13,13 @@ import {
   head,
   isBranch,
   isRelation,
+  likeliest,
+  mapTree,
   names,
   parts,
   type Branch,
   type Tree,
-} from "./tree";
+} from "./tree.js";
 
 /** Why a formula can't be read. The app puts it into words. */
 export type ReadProblem =
@@ -114,6 +116,10 @@ function tidy(tex: string): string {
         /&\s*\\(?:text|textrm|mathrm)\{\s*(?:else|otherwise|anders|sonst|sinon|si no|en otro caso|autrement)\s*\}/g,
         "",
       )
+      // The words between two solutions, in the languages of the apps.
+      .replace(/\\(?:text|textrm|mathrm)\{\s*(?:or|of|oder|ou|o)\s*\}/g, "\\lor ")
+      // Both at once: x₁,₂ = (6 ± 4)/2.
+      .replace(/([a-zA-Z])_\{\s*1\s*,\s*2\s*\}/g, "$1")
       // ln x · x is x ln x; Compute Engine takes the whole product into the logarithm.
       .replace(
         /(\\(?:ln|log|sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh)(?:\s*[_^]\s*(?:\w|\{[^{}]*\}))*)\s*(\\(?!cdot|times|left|frac)[a-z]+|(?<![a-z])[a-zA-Z]|\d+)(?=\s*\\(?:cdot|times)(?![a-z]))/g,
@@ -196,6 +202,9 @@ export function settle(raw: Raw, known: Known = {}): Tree {
     case "Power": {
       // P(1 + r)^n is P times a power, unless P is a function.
       const [base, exponent] = rest;
+      // [F]₀¹, what an integral with bounds comes to.
+      if (isRaw(base) && base[0] === "At" && isRaw(base[1]) && base[1][0] === "List")
+        return between(base[1][1], base[2], exponent, known);
       if (isRaw(base) && isProduct(base, known))
         return flat("Multiply", [
           nameOf(base[0]),
@@ -203,6 +212,8 @@ export function settle(raw: Raw, known: Known = {}): Tree {
         ]);
       return ["Power", ...each()];
     }
+    case "EvaluateAt":
+      return between(rest[0], rest[1], rest[2], known);
     case "Square":
       return ["Power", settle(rest[0], known), 2];
     case "Exp":
@@ -236,9 +247,17 @@ export function settle(raw: Raw, known: Known = {}): Tree {
     case "GreaterEqual":
     case "NotEqual": {
       const sides = each();
-      const wide = sides.find((side) => head(side) === "Or");
-      if (wide && kind === "Equal")
-        return ["Or", ...parts(wide).map((side): Tree => ["Equal", sides[0], side])];
+      // x = (6 ± 4)/2 is two equations, the first with every + and the second with every −.
+      if (kind === "Equal" && sides.some((side) => hasHead(side, "Or")))
+        return [
+          "Or",
+          ...[0, 1].map((n): Tree => [
+            "Equal",
+            ...sides.map((side) =>
+              mapTree(side, (at) => (head(at) === "Or" ? parts(at)[n] : at)),
+            ),
+          ]),
+        ];
       if (sides.length === 2) return [kind, ...sides];
       // 1 < x < 3
       return ["And", ...sides.slice(1).map((side, n): Tree => [kind, sides[n], side])];
@@ -457,6 +476,24 @@ function applied(rest: Raw[], known: Known): Tree {
   }
   if (typeof what === "string") return settle([what, ...values], known);
   throw new ReadError({ why: "unsupported", what: "f" });
+}
+
+/** F at one end less F at the other; with one end only, F there. */
+function between(body: Raw, from: Raw, to: Raw, known: Known): Tree {
+  if (body === undefined || from === undefined)
+    throw new ReadError({ why: "unfinished" });
+  const whole = settle(body, known);
+  const ends = [from, to]
+    .filter((one) => one !== undefined)
+    .map((one) => settle(one, known));
+  // The x of x = 0, or else the one letter it can be.
+  const own = ends.find((one) => head(one) === "Equal");
+  const name = own ? parts(own)[0] : likeliest(names(whole));
+  const at = ends.map((one) => (head(one) === "Equal" ? parts(one)[1] : one));
+  const filled = at.map((one) =>
+    typeof name === "string" ? fill(whole, { [name]: one }) : whole,
+  );
+  return filled.length === 1 ? filled[0] : flat("Add", [filled[1], negate(filled[0])]);
 }
 
 function plusMinus([a, b]: [Tree, Tree]): Tree {

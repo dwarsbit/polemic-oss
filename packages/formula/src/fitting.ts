@@ -13,14 +13,14 @@ import {
   type Model,
   type Point,
 } from "@scholarkit/plots";
-import { readCurve } from "./curve";
-import { compile } from "./evaluate";
-import type { Table } from "./model";
-import type { ReadProblem } from "./read";
-import type { Scope } from "./scope";
-import { pointsOf } from "./table";
-import { fill, head, isBranch, parts, type Tree } from "./tree";
-import { writeName, writeTex } from "./write";
+import { readCurve } from "./curve.js";
+import { compile } from "./evaluate.js";
+import type { Table } from "./model.js";
+import type { ReadProblem } from "./read.js";
+import type { Scope } from "./scope.js";
+import { pointsOf } from "./table.js";
+import { fill, head, isBranch, parts, type Tree } from "./tree.js";
+import { writeName, writeTex } from "./write.js";
 
 /** What came out of a fit. */
 export type Fitted =

@@ -1,12 +1,12 @@
 // Reads the curves of a plot, with what the lines above define filled in: a function of one name,
 // an equation in x and y, or a path such as (4 sin 3t, 2 sin 2t).
 
-import { isFormula, limitsOf, type Limit } from "./limits";
-import { likeliest, standAlone } from "./line";
-import type { Scope } from "./scope";
-import { definitionIn, ReadError, type ReadProblem } from "./read";
-import { ANGLES } from "./runs";
-import { fill, head, minus, names, parts, type Tree } from "./tree";
+import { isFormula, limitsOf, type Limit } from "./limits.js";
+import { standAlone } from "./line.js";
+import type { Scope } from "./scope.js";
+import { definitionIn, ReadError, type ReadProblem } from "./read.js";
+import { ANGLES } from "./runs.js";
+import { fill, head, likeliest, minus, names, parts, type Tree } from "./tree.js";
 
 export type Curve =
   | {

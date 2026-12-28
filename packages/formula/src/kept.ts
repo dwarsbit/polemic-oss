@@ -1,8 +1,8 @@
 // Keeps a sheet inside the files made from it, so that Formula can open them again.
 
 import { pack, unpack } from "@scholarkit/plots";
-import type { Sheet } from "./model";
-import { readSheet } from "./open";
+import type { Sheet } from "./model.js";
+import { readSheet } from "./open.js";
 
 const NAME = "formula-sheet";
 

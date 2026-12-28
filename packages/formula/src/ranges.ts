@@ -1,5 +1,5 @@
-import type { Range } from "./task";
-import type { Tree } from "./tree";
+import type { Range } from "./task.js";
+import type { Tree } from "./tree.js";
 
 /** A range as people write it: x ≤ −2, 1 < x < 3, or x = 2. */
 export function rangeTree(name: string, [from, to]: Range): Tree {

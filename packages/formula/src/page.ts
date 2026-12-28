@@ -12,11 +12,11 @@ import {
   type Outline,
   type Setter,
 } from "@scholarkit/plots";
-import { keptOf } from "./kept";
-import { answerTex } from "./latex";
-import type { Sheet } from "./model";
-import { namesIn, picture } from "./plot";
-import type { Results } from "./run";
+import { keptOf } from "./kept.js";
+import { answerTex } from "./latex.js";
+import type { Sheet } from "./model.js";
+import { namesIn, picture } from "./plot.js";
+import type { Results } from "./run.js";
 
 const WIDTH = 720;
 const EDGE = 16;

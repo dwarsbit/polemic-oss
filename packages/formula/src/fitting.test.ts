@@ -1,15 +1,15 @@
 import { lookOf, toPdf, toSvg } from "@scholarkit/plots";
 import { describe, expect, it } from "vitest";
-import { readCurve } from "./curve";
-import { evaluate } from "./evaluate";
-import { fitTable, type Fitted } from "./fitting";
-import { plotTex } from "./latex";
-import { plotBlock, type Table } from "./model";
-import { readSheet } from "./open";
-import { isShown, namesIn, picture } from "./plot";
-import { readLine } from "./line";
-import { EMPTY, type Scope } from "./scope";
-import { pointsOf, rowsIn } from "./table";
+import { readCurve } from "./curve.js";
+import { evaluate } from "./evaluate.js";
+import { fitTable, type Fitted } from "./fitting.js";
+import { plotTex } from "./latex.js";
+import { plotBlock, type Table } from "./model.js";
+import { readSheet } from "./open.js";
+import { isShown, namesIn, picture } from "./plot.js";
+import { readLine } from "./line.js";
+import { EMPTY, type Scope } from "./scope.js";
+import { pointsOf, rowsIn } from "./table.js";
 
 const COFFEE =
   "0\t88.0\n2\t77.6\n4\t67.7\n6\t58.9\n8\t52.7\n10\t48.3\n15\t36.9\n20\t32.0\n30\t24.9";

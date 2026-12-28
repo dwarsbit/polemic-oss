@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { JOBS } from "./jobs";
+import { JOBS } from "./jobs.js";
 import { taskOf } from "./problems.test";
-import { readTex } from "./read";
-import { stepsHere } from "./steps";
-import type { Tree } from "./tree";
-import { answerHere } from "./work";
-import { writeTex } from "./write";
+import { readTex } from "./read.js";
+import { stepsHere } from "./steps.js";
+import type { Tree } from "./tree.js";
+import { answerHere } from "./work.js";
+import { writeTex } from "./write.js";
 
 const steps = (tex: string, ask: string | null = null) => {
   const task = taskOf(tex, ask);

@@ -1,10 +1,10 @@
 // Fractions of polynomials with exact numbers. Two formulas are shown equal here by working both
 // out to the same thing, with sin² + cos² = 1 and √a² = a, and not by comparing numbers.
 
-import { asFraction } from "./ce";
-import { evaluate } from "./evaluate";
-import { exact, gcd, plus, times, type Exact } from "./exact";
-import { head, isBranch, parts, type Branch, type Tree } from "./tree";
+import { asFraction } from "./ce.js";
+import { evaluate } from "./evaluate.js";
+import { exact, gcd, plus, times, type Exact } from "./exact.js";
+import { head, isBranch, parts, type Branch, type Tree } from "./tree.js";
 
 /** What a polynomial is made of besides numbers: x, sin x, √2, eˣ. */
 type Powers = ReadonlyMap<string, number>;
@@ -530,6 +530,37 @@ export function fractionTree({ top, below }: Fraction): Tree {
     return polyTree(scale(top, exact(by[1], by[0])));
   }
   return ["Divide", polyTree(top), polyTree(below)];
+}
+
+/**
+ * An equation with one letter, to the first power, as people solve it: the brackets away, then the
+ * letter on one side and the numbers on the other. Null when it isn't such an equation.
+ */
+export function linearSteps(left: Tree, right: Tree, name: string): Tree[] | null {
+  return quietly(() => {
+    const letter = keyOf(new Map([[JSON.stringify(name), 1]]));
+    const sides = [left, right].map((side) => {
+      const found = fractionOf(side, anglesIn(left, right));
+      const below = found?.below.get("");
+      if (!found || !below || found.below.size > 1) return null;
+      return scale(found.top, exact(below.by[1], below.by[0]));
+    });
+    const [a, b] = sides;
+    if (!a || !b) return null;
+    const all = add(a, scale(b, [-1n, 1n]));
+    const by = all.get(letter)?.by;
+    if (!by || [...all.keys()].some((key) => key !== letter && key !== "")) return null;
+    // The letter goes where there are most of it, so that no minus sign is left.
+    const sign: Exact = by[0] < 0n ? [-1n, 1n] : [1n, 1n];
+    const only = (key: string, times: Exact): Poly => {
+      const term = all.get(key);
+      return scale(term ? poly(term) : new Map(), times);
+    };
+    return [
+      ["Equal", polyTree(a), polyTree(b)],
+      ["Equal", polyTree(only(letter, sign)), polyTree(only("", [-sign[0], 1n]))],
+    ];
+  });
 }
 
 export const numberOf = (one: Exact): Tree => numberTree(one);

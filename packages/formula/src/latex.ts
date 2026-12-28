@@ -1,13 +1,13 @@
 // A sheet as LaTeX for a paper: text, formulas with their answers, and plots with pgfplots.
 
 import { pictureTex, textTex, type Look } from "@scholarkit/plots";
-import type { PlotBlock, Sheet } from "./model";
-import { namesIn, picture, plainOf, type Shown } from "./plot";
-import type { Results } from "./run";
-import { rangeTree } from "./ranges";
-import type { Answer } from "./task";
-import type { Tree } from "./tree";
-import { writeName, writeNumber, writeTex } from "./write";
+import type { PlotBlock, Sheet } from "./model.js";
+import { namesIn, picture, plainOf, type Shown } from "./plot.js";
+import type { Results } from "./run.js";
+import { rangeTree } from "./ranges.js";
+import type { Answer } from "./task.js";
+import type { Tree } from "./tree.js";
+import { writeName, writeNumber, writeTex } from "./write.js";
 
 /** An answer as LaTeX, with the number behind it. Null when there is nothing to write. */
 export function answerTex(

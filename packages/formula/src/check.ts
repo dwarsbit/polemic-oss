@@ -1,8 +1,8 @@
 // Checks an answer by numbers before it shows: solutions are filled in, integrals differentiated
 // back, and two forms of a formula compared at a few places.
 
-import { evaluate, type Values } from "./evaluate";
-import { isKept } from "./exact";
+import { evaluate, type Values } from "./evaluate.js";
+import { isKept } from "./exact.js";
 import {
   isLost,
   measure,
@@ -14,7 +14,7 @@ import {
   times,
   type Near,
   type Places,
-} from "./near";
+} from "./near.js";
 import {
   fill,
   head,
@@ -25,7 +25,7 @@ import {
   rowsOf,
   someTree,
   type Tree,
-} from "./tree";
+} from "./tree.js";
 
 /** Places to look at: none is special, some lie below 0, and close to it. */
 const PLACES = [

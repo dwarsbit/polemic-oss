@@ -1,8 +1,8 @@
 // Between our trees and Compute Engine.
 
 import type { Expression } from "@cortex-js/compute-engine";
-import { engine, settle } from "./read";
-import { head, isBranch, names, parts, type Tree } from "./tree";
+import { engine, settle } from "./read.js";
+import { head, isBranch, names, parts, type Tree } from "./tree.js";
 
 /** Our tree as Compute Engine takes it. Decimals go in as fractions, so its answers stay exact. */
 export function toEngine(tree: Tree): unknown {

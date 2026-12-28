@@ -1,9 +1,9 @@
 // Where a formula has a value: nothing is divided by 0, and logarithms and roots get what they
 // can work with.
 
-import { evaluate } from "./evaluate";
-import type { Condition } from "./task";
-import { head, isBranch, names, parts, sameTree, type Tree } from "./tree";
+import { evaluate } from "./evaluate.js";
+import type { Condition } from "./task.js";
+import { head, isBranch, names, parts, sameTree, type Tree } from "./tree.js";
 
 export function conditionsOf(tree: Tree): Condition[] {
   const all: Condition[] = [];

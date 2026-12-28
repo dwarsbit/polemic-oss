@@ -1,11 +1,11 @@
 // Says where a formula holds as shortly as it goes: x ≠ 1 rather than x − 1 ≠ 0 and x² − 1 ≠ 0.
 
-import { close, fits, places } from "./check";
-import { compile, evaluate, rootsBetween } from "./evaluate";
-import { rangeTree } from "./ranges";
-import { solveEquation, solveInequality } from "./solve";
-import type { Condition } from "./task";
-import { head, names, parts, sameTree, type Tree } from "./tree";
+import { close, fits, places } from "./check.js";
+import { compile, evaluate, rootsBetween } from "./evaluate.js";
+import { rangeTree } from "./ranges.js";
+import { solveEquation, solveInequality } from "./solve.js";
+import type { Condition } from "./task.js";
+import { head, names, parts, sameTree, type Tree } from "./tree.js";
 
 export function plainly(conditions: Condition[]): Condition[] {
   const plain: Condition[] = [];

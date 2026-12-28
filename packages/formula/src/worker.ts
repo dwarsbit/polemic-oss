@@ -1,4 +1,4 @@
-import { JOBS, type Jobs } from "./jobs";
+import { answerTo, type Jobs } from "./jobs.js";
 
 export interface Request {
   id: number;
@@ -12,11 +12,4 @@ const scope = self as unknown as {
   postMessage: (message: Response) => void;
 };
 
-scope.onmessage = ({ data: { id, job, with: given } }) => {
-  try {
-    const run = JOBS[job] as (...all: unknown[]) => unknown;
-    scope.postMessage({ id, result: run(...given) });
-  } catch (error) {
-    scope.postMessage({ id, error: String(error) });
-  }
-};
+scope.onmessage = ({ data }) => scope.postMessage(answerTo(data));

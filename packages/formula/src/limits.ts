@@ -9,7 +9,7 @@ import {
   parts,
   worthOf,
   type Tree,
-} from "./tree";
+} from "./tree.js";
 
 /** One inequality of a region. */
 export interface Limit {

@@ -1,16 +1,16 @@
 // Answers what a sheet asks in three rounds: the worker, the server, and numbers alone.
 
-import type { Curve } from "./curve";
-import { Desk, openWorker, Stopped, type Port } from "./host";
-import type { Fitted } from "./fitting";
-import type { Line } from "./line";
-import type { Scope } from "./scope";
-import type { Ask, Table } from "./model";
-import type { Step } from "./steps";
-import type { Answer, Reply, Task, Unsolved } from "./task";
-import { readTree, type Tree } from "./tree";
-import type { Verdict } from "./verify";
-import { hasSteps } from "./has-steps";
+import type { Curve } from "./curve.js";
+import { Desk, openWorker, Stopped, type Port } from "./host.js";
+import type { Fitted } from "./fitting.js";
+import type { Line } from "./line.js";
+import type { Scope } from "./scope.js";
+import type { Ask, Table } from "./model.js";
+import type { Step } from "./steps.js";
+import type { Answer, Reply, Task, Unsolved } from "./task.js";
+import { readTree, type Tree } from "./tree.js";
+import type { Verdict } from "./verify.js";
+import { hasSteps } from "./has-steps.js";
 
 export interface Question {
   task: Task;

@@ -1,5 +1,5 @@
-import type { Answer, Task } from "./task";
-import { head } from "./tree";
+import type { Answer, Task } from "./task.js";
+import { head } from "./tree.js";
 
 /** Whether there may be steps, before anyone asks for them. */
 export function hasSteps(task: Task, answer: Answer): "here" | "server" | null {

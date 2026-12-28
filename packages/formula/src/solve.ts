@@ -2,13 +2,13 @@
 // filled in, and a look at the numbers shows whether any is missing.
 
 import type { Expression } from "@cortex-js/compute-engine";
-import { attempt, box, easiest, fromEngine, neat } from "./ce";
-import { close, fits, sameValue, solves } from "./check";
-import { compile, evaluate, rootsBetween } from "./evaluate";
-import { conditionsOf } from "./holds";
-import { isolate } from "./isolate";
-import { isTooLarge } from "./near";
-import type { Answer, End, Range } from "./task";
+import { attempt, box, easiest, fromEngine, neat } from "./ce.js";
+import { close, fits, sameValue, solves } from "./check.js";
+import { compile, evaluate, rootsBetween } from "./evaluate.js";
+import { conditionsOf } from "./holds.js";
+import { isolate } from "./isolate.js";
+import { isTooLarge } from "./near.js";
+import type { Answer, End, Range } from "./task.js";
 import {
   fill,
   hasHead,
@@ -19,7 +19,7 @@ import {
   parts,
   someTree,
   type Tree,
-} from "./tree";
+} from "./tree.js";
 
 /** How far to both sides of 0 the look by numbers goes. */
 export const FAR = 100;

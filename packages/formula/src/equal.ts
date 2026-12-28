@@ -1,8 +1,8 @@
 // Shows that two sides are equal, one step at a time, or finds values for which they aren't.
 
-import { attempt, box, fromEngine } from "./ce";
-import { compare, sameValue } from "./check";
-import { conditionsOf } from "./holds";
+import { attempt, box, fromEngine } from "./ce.js";
+import { compare, sameValue } from "./check.js";
+import { conditionsOf } from "./holds.js";
 import {
   anglesIn,
   fractionOf,
@@ -16,11 +16,11 @@ import {
   tidied,
   type Angles,
   type Fraction,
-} from "./poly";
-import type { Rule, Step } from "./steps";
-import type { Answer } from "./task";
-import { plainly } from "./where";
-import { hasHead, head, mapTree, names, parts, sameTree, type Tree } from "./tree";
+} from "./poly.js";
+import type { Rule, Step } from "./steps.js";
+import type { Answer } from "./task.js";
+import { plainly } from "./where.js";
+import { hasHead, head, mapTree, names, parts, sameTree, type Tree } from "./tree.js";
 
 type Equal = Extract<Answer, { kind: "equal" }>;
 

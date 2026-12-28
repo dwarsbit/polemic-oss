@@ -1,9 +1,9 @@
 // What can be asked, and what comes back. Both are plain data, so they cross to a worker and to
 // the server as they are.
 
-import type { ReadProblem } from "./read";
-import type { Step } from "./steps";
-import type { Tree } from "./tree";
+import type { ReadProblem } from "./read.js";
+import type { Step } from "./steps.js";
+import type { Tree } from "./tree.js";
 
 export type Task =
   /** What it is worth, in its easiest form: 7/12, 3√2, or the answer to an integral. */

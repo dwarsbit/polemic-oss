@@ -11,7 +11,7 @@ import {
   slope,
   totalOf,
   type Values,
-} from "./evaluate";
+} from "./evaluate.js";
 import {
   exact,
   exactOf,
@@ -20,8 +20,16 @@ import {
   times as timesExact,
   toNumber,
   type Exact,
-} from "./exact";
-import { CONSTANTS, head, isBranch, names, parts, someTree, type Tree } from "./tree";
+} from "./exact.js";
+import {
+  CONSTANTS,
+  head,
+  isBranch,
+  names,
+  parts,
+  someTree,
+  type Tree,
+} from "./tree.js";
 
 export interface Near {
   /** NaN when it has no value, or nobody can tell what it is. */

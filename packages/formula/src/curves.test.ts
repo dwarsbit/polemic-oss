@@ -1,15 +1,15 @@
 import { lookOf } from "@scholarkit/plots";
 import { describe, expect, it } from "vitest";
-import { readCurve } from "./curve";
-import { plotTex } from "./latex";
-import { chosen, readLine } from "./line";
-import { extraOf, plotBlock } from "./model";
-import { readSheet } from "./open";
-import { namesIn, picture } from "./plot";
-import { definitionIn, readTex } from "./read";
-import { slidersOf } from "./runs";
-import { EMPTY, type Scope } from "./scope";
-import { writeTex } from "./write";
+import { readCurve } from "./curve.js";
+import { plotTex } from "./latex.js";
+import { chosen, readLine } from "./line.js";
+import { extraOf, plotBlock } from "./model.js";
+import { readSheet } from "./open.js";
+import { namesIn, picture } from "./plot.js";
+import { definitionIn, readTex } from "./read.js";
+import { slidersOf } from "./runs.js";
+import { EMPTY, type Scope } from "./scope.js";
+import { writeTex } from "./write.js";
 
 const size = { width: 720, height: 280 };
 const drawAll = (all: string[], change = {}, scope: Scope = EMPTY) => {

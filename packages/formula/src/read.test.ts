@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { definitionIn, ReadError, readTex } from "./read";
-import { readTree, type Tree } from "./tree";
-import { writeTex } from "./write";
-import { evaluate } from "./evaluate";
+import { definitionIn, ReadError, readTex } from "./read.js";
+import { readTree, type Tree } from "./tree.js";
+import { writeTex } from "./write.js";
+import { evaluate } from "./evaluate.js";
 
 const problem = (tex: string) => {
   try {

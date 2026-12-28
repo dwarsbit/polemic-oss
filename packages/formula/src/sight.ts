@@ -1,8 +1,8 @@
 // Which part of the plane shows what the curves of a plot do, when nobody says.
 
 import { around, levelLines, roundUp, type Point } from "@scholarkit/plots";
-import type { PlotBlock } from "./model";
-import { runsAlong, type Along, type Plane, type Run } from "./runs";
+import type { PlotBlock } from "./model.js";
+import { runsAlong, type Along, type Plane, type Run } from "./runs.js";
 
 export type Range = [from: number, to: number];
 export interface Sight {
