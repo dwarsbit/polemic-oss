@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { collectAssetPaths } from "@/lib/assets";
 import { t } from "@scholarkit/i18n";
 import { hasChart } from "@/lib/chart";
-import { diagramOf, isChartPath, isPlotPath } from "@/lib/diagrams";
+import { chartOfTest, diagramOf, isChartPath, isPlotPath } from "@/lib/diagrams";
 import { hasFormula } from "@/lib/formula";
 import { useProjectStore } from "@/store/project";
 
@@ -56,6 +56,14 @@ export function editableDiagram(ref: string): string | null {
   if (!path || (isPlotPath(path) && !hasFormula) || (isChartPath(path) && !hasChart))
     return null;
   return path;
+}
+
+/** The chart whose test an `\input` gives, to edit; null for any other. */
+export function editableTest(ref: string): string | null {
+  const { project, files } = useProjectStore.getState();
+  return hasChart && project && !project.readOnly
+    ? chartOfTest(ref, collectAssetPaths(files))
+    : null;
 }
 
 /** What the button for it says. */

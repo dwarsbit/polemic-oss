@@ -97,7 +97,12 @@ import {
 } from "@/lib/editor-edits";
 import { carryOffset, textEdits } from "@/lib/project-doc";
 import { remoteCursors, setRemoteCursors } from "@scholarkit/collab/codemirror";
-import { editableDiagram, editDiagram, editLabel } from "@/store/diagrams";
+import {
+  editableDiagram,
+  editableTest,
+  editDiagram,
+  editLabel,
+} from "@/store/diagrams";
 import { reportPresence, usePresenceStore } from "@/store/presence";
 import { askAboutSelection } from "@/lib/assistant/entry";
 import { planUsepackageRemoval } from "@/lib/packages";
@@ -194,10 +199,13 @@ const graphicsHover = spanHighlightField("cm-graphics-hover");
 // The subtle background while hovering a path argument.
 const graphicsPath = spanHighlightField("cm-graphics-path");
 
-/** Edit diagram, for an \includegraphics at `pos` that shows one. */
+/** Edit diagram, for an \includegraphics at `pos` that shows one, or the \input of a chart's test. */
 function diagramEntries(source: string, pos: number): MenuItem[] {
   const span = findGraphicsSpanAt(source, pos);
-  const diagram = span && editableDiagram(span.path);
+  const include = span ? null : includeAt(source, pos);
+  const diagram = span
+    ? editableDiagram(span.path)
+    : include && editableTest(include.spec);
   if (!diagram) return [];
   return [{ label: editLabel(diagram), onSelect: () => editDiagram(diagram) }];
 }

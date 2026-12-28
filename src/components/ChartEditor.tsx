@@ -9,7 +9,12 @@ import {
   diagramFigure,
   freeDiagramPath,
   isChartPath,
+  noTestFile,
+  testFile,
+  testInput,
+  testPath,
 } from "@/lib/diagrams";
+import { texPathsOf } from "@/lib/doc-structure";
 import { ensurePackages } from "@/lib/editor-figure";
 import { insertAtCursor } from "@/lib/editor-insert";
 import { errorText } from "@/lib/error-text";
@@ -36,6 +41,31 @@ const dataFile = (path: string) => ({
     ),
 });
 
+/**
+ * Keeps what a chart's test found in the file that the paper reads. Gives what someone still has
+ * to do, or should know.
+ */
+async function saveSentence(
+  chart: string,
+  sentence: string | null,
+  isNew: boolean,
+): Promise<string | null> {
+  const { files, writeText } = useProjectStore.getState();
+  const path = testPath(chart);
+  const had = !isNew && texPathsOf(files).includes(path);
+  if (!sentence && !had) return null;
+  await writeText(path, sentence ? testFile(chart, sentence) : noTestFile(chart));
+  if (!sentence)
+    return t(
+      "This chart has no test anymore, so its sentence is gone from your paper.",
+    );
+  return isNew || had
+    ? null
+    : t("Write {command} where you want the sentence about the test.", {
+        command: testInput(chart),
+      });
+}
+
 /** The dialog a chart is made in, for whoever asks through store/diagrams. */
 export function ChartEditor() {
   const request = useDiagramsStore((s) => s.request);
@@ -51,11 +81,14 @@ export function ChartEditor() {
       const code = asCode ? files.tex() : null;
       if (code) {
         ensurePackages(["pgfplots"]);
-        insertAtCursor(codeFigure(code, target, files.name));
+        const figure = codeFigure(code, target, files.name);
+        insertAtCursor(files.sentence ? `${files.sentence.tex}\n\n${figure}` : figure);
         return target;
       }
+      let note: string | null;
       try {
         await savePlot(projectDir(), target, files.svg, files.pdf());
+        note = await saveSentence(target, files.sentence?.tex ?? null, path === null);
       } catch (e) {
         throw new Error(errorText(e), { cause: e });
       }
@@ -66,7 +99,8 @@ export function ChartEditor() {
         if (preview.autoCompile) void preview.compileNow();
       } else {
         ensurePackages(["graphicx"]);
-        insertAtCursor(diagramFigure(target, files.name, files.width));
+        const figure = diagramFigure(target, files.name, files.width);
+        insertAtCursor(files.sentence ? `${testInput(target)}\n\n${figure}` : figure);
       }
       if (files.lost.length)
         usePreviewStore.getState().setNotice(
@@ -74,6 +108,7 @@ export function ChartEditor() {
             letters: files.lost.join(" "),
           }),
         );
+      else if (note) usePreviewStore.getState().setNotice(note);
       await refreshFiles();
       return target;
     },

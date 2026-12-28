@@ -18,6 +18,20 @@ const DRAWN = /\.(?:figure|formula|chart)\.svg$/i;
 
 export const isPlotPath = (path: string): boolean => /\.formula\.svg$/i.test(path);
 export const isChartPath = (path: string): boolean => /\.chart\.svg$/i.test(path);
+/**
+ * What a chart's test found is a file of its own beside the chart, `figures/mass.test.tex`, so that
+ * the paper follows when the chart changes: `\input{figures/mass.test}`.
+ */
+export const testPath = (chart: string): string => chart.replace(DRAWN, ".test.tex");
+
+/** The chart that the sentence behind an `\input` belongs to; null when it isn't one. */
+export function chartOfTest(ref: string, files: Iterable<string>): string | null {
+  const [, stem] = /^(.+)\.test(?:\.tex)?$/.exec(ref.trim()) ?? [];
+  if (!stem) return null;
+  for (const file of files) if (file === `${stem}${CHART}`) return file;
+  return null;
+}
+
 const isDrawingPath = (path: string): boolean => DRAWN.test(path);
 
 /** The PDF beside a diagram. */
@@ -75,6 +89,18 @@ export function diagramFigure(path: string, name: string, width: number): string
     escapeLatex(name.trim() || diagramName(path)),
   );
 }
+
+/** What a chart's test found, as the file that the paper reads. */
+export const testFile = (chart: string, sentence: string): string =>
+  `% From the test in ${chart}. Edit the chart to change it: this file is written again then.\n${sentence}\n`;
+
+/** The same for a chart that has no test anymore. The paper still reads the file. */
+export const noTestFile = (chart: string): string =>
+  `% The chart in ${chart} has no test now.\n`;
+
+/** Where the paper reads it, above the figure. */
+export const testInput = (chart: string): string =>
+  `\\input{${testPath(chart).replace(/\.tex$/, "")}}`;
 
 /** The figure of a chart that goes in as code. */
 export const codeFigure = (code: string, path: string, name: string): string =>

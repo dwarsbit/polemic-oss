@@ -367,6 +367,9 @@ importers:
       '@scholarkit/assistant':
         specifier: workspace:*
         version: link:packages/assistant
+      '@scholarkit/chart':
+        specifier: workspace:*
+        version: link:packages/chart
       '@scholarkit/chart-editor':
         specifier: workspace:*
         version: link:packages/chart-editor

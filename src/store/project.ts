@@ -74,6 +74,8 @@ interface ProjectState {
   reorderOpenFiles: (from: number, to: number) => void;
   renameProject: (name: string) => Promise<void>;
   createEntry: (path: string, isDir: boolean) => Promise<void>;
+  /** Writes a file that the app makes itself, such as the sentence of a chart's test. */
+  writeText: (path: string, content: string) => Promise<void>;
   renameEntry: (path: string, newPath: string) => Promise<void>;
   deleteEntry: (path: string) => Promise<void>;
   setMainFile: (path: string) => Promise<void>;
@@ -555,6 +557,8 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       if (!project) return;
       set({ files: await api.listFiles(project.path) });
     },
+
+    writeText: applyContentUpdate,
 
     openFile: async (path) => {
       const { project, openFiles, buffers } = get();

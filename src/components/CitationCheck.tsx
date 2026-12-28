@@ -25,6 +25,12 @@ import {
   type FoundCitation,
   type ReferenceTabProps,
 } from "@scholarkit/assistant";
+import {
+  NumberTab,
+  numbersIn,
+  useNumbers,
+  type NumberMark,
+} from "@scholarkit/chart-editor/number-check";
 import { t } from "@scholarkit/i18n";
 import { useSource } from "@/components/Assistant";
 import { EntryChange } from "@/components/EntryChange";
@@ -65,6 +71,11 @@ function citationsOf(file: string, source: string): FoundCitation[] {
   read.set(file, { source, found });
   return found;
 }
+
+/** Nothing while the tests are hidden: vite.config.ts says when. */
+const readNumbers = __CHART_TESTS__
+  ? (file: string, source: string) => numbersIn(file, source, "latex")
+  : () => [];
 
 const rangeOf = ({ found: { from, to } }: Cited) => ({ from, to });
 
@@ -183,6 +194,17 @@ export function CitationCheckDock() {
       ),
     [texFiles, inFile, textOf, works],
   );
+  const tested = useMemo(
+    () =>
+      (scope === "project" && texFiles.length
+        ? texFiles
+        : inFile
+          ? [inFile]
+          : []
+      ).flatMap((file) => readNumbers(file, textOf(file))),
+    [scope, texFiles, inFile, textOf],
+  );
+  const numbers = useNumbers(`polemic:${project?.path ?? ""}`, tested);
   const cited = useMemo(
     () =>
       scope === "project" && texFiles.length
@@ -237,33 +259,74 @@ export function CitationCheckDock() {
     useCitationFlags.getState().setFlags(flags);
   }, []);
 
+  const setNumberMarks = useCallback((marks: NumberMark[]) => {
+    const flags: Record<string, CitationFlag[]> = {};
+    for (const { found, tone, selected } of marks)
+      (flags[found.file] ??= []).push({
+        from: found.from,
+        to: found.to,
+        tone,
+        selected,
+      });
+    useCitationFlags.getState().setFlags(flags);
+  }, []);
+
   const references = useReferenceTab(all);
 
   if (!project || !references) return null;
+  const where =
+    scope === "project"
+      ? t("in this project")
+      : inFile
+        ? t("in {file}", { file: nameOf(inFile) })
+        : "";
+  const scopes = {
+    options: [
+      { id: "file", label: t("This file") },
+      { id: "project", label: t("Whole project") },
+    ],
+    value: scope,
+    onChange: (id: string) => {
+      setSelected(null);
+      setScope(id === "project" ? "project" : "file");
+    },
+  };
   return (
     <CitationPanel
       key={project.path}
       project={`polemic:${project.path}`}
       cited={cited}
-      where={
-        scope === "project"
-          ? t("in this project")
-          : inFile
-            ? t("in {file}", { file: nameOf(inFile) })
-            : ""
-      }
+      where={where}
       draft="text"
-      scope={{
-        options: [
-          { id: "file", label: t("This file") },
-          { id: "project", label: t("Whole project") },
-        ],
-        value: scope,
-        onChange: (id) => {
-          setSelected(null);
-          setScope(id === "project" ? "project" : "file");
-        },
-      }}
+      scope={scopes}
+      numbers={
+        __CHART_TESTS__
+          ? {
+              count: numbers.count,
+              wrong: numbers.wrong.length,
+              tab: (
+                <NumberTab
+                  numbers={numbers}
+                  where={where}
+                  scope={scopes}
+                  place={({ file, line }) =>
+                    scope === "project"
+                      ? t("Go to {file}, line {line}", { file: nameOf(file), line })
+                      : t("Go to line {line}", { line })
+                  }
+                  onShow={({ file, line }) =>
+                    void (async () => {
+                      const store = useProjectStore.getState();
+                      if (file !== store.activeFile) await store.openFile(file);
+                      useEditorStore.getState().jumpTo(line);
+                    })()
+                  }
+                  onMarks={setNumberMarks}
+                />
+              ),
+            }
+          : undefined
+      }
       check={signedIn ? askServer : null}
       model={model}
       meaning={model.state === "ready" && model.ours}

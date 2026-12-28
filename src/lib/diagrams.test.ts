@@ -8,6 +8,9 @@ import {
   freeDiagramPath,
   isPlotPath,
   PLOT,
+  chartOfTest,
+  testFile,
+  testInput,
   withoutDrawings,
 } from "./diagrams";
 
@@ -123,5 +126,17 @@ describe("a chart", () => {
         "\\end{figure}",
       ].join("\n"),
     );
+  });
+});
+
+describe("the test of a chart", () => {
+  const chart = "figures/mass.chart.svg";
+  it("is a file beside the chart that leads back to it", () => {
+    expect(testInput(chart)).toBe("\\input{figures/mass.test}");
+    expect(testFile(chart, "Mass was higher.")).toMatch(/^% .+\nMass was higher\.\n$/);
+    expect(chartOfTest("figures/mass.test", ["a.pdf", chart])).toBe(chart);
+    expect(chartOfTest("figures/mass.test.tex", [chart])).toBe(chart);
+    expect(chartOfTest("chapters/intro", [chart])).toBeNull();
+    expect(chartOfTest("figures/other.test", [chart])).toBeNull();
   });
 });
