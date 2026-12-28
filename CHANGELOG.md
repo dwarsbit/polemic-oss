@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.54.0 (unreleased)
+
+- **Comments on your dashboard**: open comments from your review links now show on the Scholarkit dashboard. Click one and the project opens with its **Comments** panel.
+
 ## 0.53.1 (2026-12-28)
 
 - **App list**: in dark mode, the Scholarkit icon in the list behind Polemic's icon has a dark tile and lighter colors, so its shapes are easier to see.

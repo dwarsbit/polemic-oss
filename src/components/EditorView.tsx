@@ -193,6 +193,16 @@ export function EditorView() {
     }
   }, [propertiesRef]);
 
+  // The dashboard's Comments widget opens a project on its comments, the tab the browser's
+  // editor starts on (rightTab).
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("panel") !== "comments") return;
+    url.searchParams.delete("panel");
+    window.history.replaceState(window.history.state, "", url);
+    propertiesRef.current?.expand();
+  }, [propertiesRef]);
+
   /** JetBrains-style rail clicks: the active icon of an open dock hides
    *  it, any other icon switches the panel and shows it. */
   function selectNavigatorTab(tab: LeftTab) {
