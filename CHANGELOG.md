@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.53.1 (unreleased)
+
+- **App list**: in dark mode, the Scholarkit icon in the list behind Polemic's icon has a dark tile and lighter colors, so its shapes are easier to see.
+
 ## 0.53.0 (2026-12-28)
 
 - **Column widths**: drag the edge of a column in a table to set its width and see its text wrap. Double-click the edge to go back to the width of the text.
