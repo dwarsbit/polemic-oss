@@ -233,10 +233,10 @@ describe("explainIssue", () => {
     ).toBe("No label fig:plot for this reference");
     expect(
       title("LaTeX Warning: Citation `smith2020' on page 1 undefined on input line 12"),
-    ).toBe("No bibliography entry smith2020 for this citation");
+    ).toBe("LaTeX found no entry for the citation smith2020");
     expect(
       title("Package natbib Warning: Citation `smith2020' undefined on input line 12"),
-    ).toBe("No bibliography entry smith2020 for this citation");
+    ).toBe("LaTeX found no entry for the citation smith2020");
     expect(
       title(
         "LaTeX Warning: Hyper reference `sec:intro' on page 2 undefined on input line 8",

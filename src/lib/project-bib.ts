@@ -41,6 +41,15 @@ async function projectEntries(): Promise<BibEntry[]> {
   return entries;
 }
 
+/** The project's .bib files with the keys each one defines. */
+export const projectBibs = (): Promise<{ path: string; keys: string[] }[]> =>
+  Promise.all(
+    flattenBibPaths(useProjectStore.getState().files).map(async (path) => ({
+      path,
+      keys: parseBibEntries(await currentText(path)).entries.map((entry) => entry.key),
+    })),
+  );
+
 /** The keys already defined in the project's .bib files. */
 export const projectBibKeys = async (): Promise<string[]> =>
   (await projectEntries()).map((entry) => entry.key);

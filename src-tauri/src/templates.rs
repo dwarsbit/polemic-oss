@@ -203,13 +203,17 @@ pub const TEMPLATES: [Template; 10] = [
 
 \section{Introduction}
 
-Write here.
+Write here, and cite sources like this~\cite{knuth84}.
 
 \section{Conclusion}
+
+\bibliographystyle{plain}
+\bibliography{references}
 
 \end{document}
 ",
             ),
+            ("references.bib", SAMPLE_BIB),
         ],
         requires: &[],
     },

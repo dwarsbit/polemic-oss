@@ -36,6 +36,7 @@ import { formatDocument } from "@/lib/editor-format";
 import { wrapFigure } from "@/lib/editor-figure";
 import { insertTikzSnippet } from "@/lib/tikz-snippets";
 import { runPanelCommand } from "@/lib/panel-commands";
+import { saveAndCompile } from "@/lib/save-and-compile";
 import { queryClient, refetchGitState } from "@/lib/query-client";
 import {
   getSettings,
@@ -517,7 +518,7 @@ function App() {
     return () => unlisten?.();
   }, []);
 
-  // Cmd/Ctrl+P opens the palette in the browser; in the desktop app the
+  // Cmd/Ctrl+P opens the palette and Cmd/Ctrl+S saves in the browser; in the desktop app the
   // OS menu accelerator intercepts the key before the webview sees it.
   // The same applies to the Code/Visual shortcuts (Cmd/Ctrl+Alt+1, 2).
   useEffect(() => {
@@ -526,6 +527,18 @@ function App() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "p") {
         event.preventDefault();
         useDialogsStore.getState().setPaletteOpen(true);
+      }
+      // The code editor saves by itself; this is for the rest of the window, such as a panel.
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "s" &&
+        !event.defaultPrevented &&
+        useProjectStore.getState().project !== null
+      ) {
+        event.preventDefault();
+        void saveAndCompile();
       }
       if ((event.metaKey || event.ctrlKey) && event.altKey) {
         if (event.code === "Digit1" || event.code === "Digit2") {

@@ -24,6 +24,7 @@ import { fitFloat, toLongTable } from "./table-float";
 import { tableBlocks } from "./table-problems";
 import { SYMBOLS } from "@scholarkit/symbols";
 import { MATH_SYMBOL_CATEGORIES } from "./math-symbols";
+import { planBibliography, type BibliographyContext } from "./print-bibliography";
 import type { CompileIssue } from "./tauri";
 import { t } from "@scholarkit/i18n";
 
@@ -47,6 +48,8 @@ export interface TexFix {
   title: string;
   /** Document edits; empty for action fixes. */
   edits: SourceEdit[];
+  /** The file the edits are for, when it isn't the one the issue points at. */
+  file?: string;
   /** Packages the edits need, for a chapter whose preamble is elsewhere. */
   packages?: string[];
   /** "recompile": the fix is a fresh compile, not an edit. */
@@ -67,6 +70,8 @@ export interface FixContext {
   setup?: DocumentSetup;
   /** Cite keys available in the bibliography sources. */
   bibKeys: string[];
+  /** The main file and the project's .bib files, for a citation LaTeX can't find. */
+  bibliography?: BibliographyContext;
 }
 
 /** Levenshtein distance, bounded early when the words differ hugely. */
@@ -611,6 +616,16 @@ function fixUndefinedCitation(issue: CompileIssue, ctx: FixContext): TexFix | nu
   const key = m?.[1] ?? null;
   if (key === null || ctx.bibKeys.length === 0) return null;
   if (ctx.bibKeys.includes(key)) {
+    const bib = ctx.bibliography?.bibs.find(({ keys }) => keys.includes(key))?.path;
+    const edits = bib === undefined ? null : planBibliography(ctx.bibliography!, bib);
+    if (edits !== null) {
+      const { mainFile } = ctx.bibliography!;
+      return {
+        title: t("Add {bib} to {file}", { bib: basename(bib!), file: mainFile }),
+        edits,
+        file: mainFile,
+      };
+    }
     return {
       title: t("Recompile to pick up {key} from the bibliography", { key }),
       edits: [],

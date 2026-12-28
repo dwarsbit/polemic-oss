@@ -2,6 +2,7 @@ import { errorText } from "@/lib/error-text";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDialogsStore } from "@/store/dialogs";
 import * as pdfjs from "pdfjs-dist";
+import { PdfData } from "@/lib/pdf-data";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { ChevronRight, Plus, Search, X } from "lucide-react";
 import { ask } from "@tauri-apps/plugin-dialog";
@@ -605,7 +606,10 @@ function InspectorDetails({
           };
           img.src = objectUrl;
         } else {
-          const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise;
+          const doc = await pdfjs.getDocument({
+            data: bytes.slice(),
+            BinaryDataFactory: PdfData,
+          }).promise;
           const page = await doc.getPage(1);
           const base = page.getViewport({ scale: 1 });
           doc.cleanup();

@@ -53,6 +53,16 @@ describe("planIssueFixes", () => {
     expect(fix?.action).toBe("recompile");
   });
 
+  it("brings in the .bib file when the document doesn't read it", async () => {
+    const content =
+      "\\documentclass{article}\n\\begin{document}\n\\cite{leon2002}\n\\end{document}\n";
+    useEditorStore.setState({ content });
+    const [fix] = await planIssueFixes([citation]);
+    expect(fix?.title).toBe("Add bibliography.bib to main.tex");
+    expect(fix?.action).toBeUndefined();
+    expect(fix?.edits[0].insert).toContain("\\bibliography{bibliography}");
+  });
+
   it("offers nothing for issues no rule covers or a rule declines", async () => {
     useProjectStore.setState({ files: [] });
     const fixes = await planIssueFixes([

@@ -138,7 +138,8 @@ export const usePreviewStore = create<PreviewState>((set) => ({
     inFlight = runCompile(set).finally(() => {
       inFlight = null;
     });
-    return inFlight;
+    // Stopped for a newer compile: this one is done when that is, so its issues are the newest.
+    return inFlight.then(() => queued ?? undefined);
   },
 }));
 

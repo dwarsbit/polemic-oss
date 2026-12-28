@@ -314,18 +314,27 @@ function removeChip(id: string) {
     .setContext(id === "selection" ? { selection: null } : { issue: null });
 }
 
+/** Is the cursor in the assistant's own bar or panel? */
+const inAssistant = (element: Element | null) =>
+  element?.closest("[data-assistant]") != null;
+
 /** The Ask button next to the avatar; Cmd+J does the same. */
 export function AskAssistantButton() {
   const layout = useSettingsStore((s) => s.assistantLayout);
   const on = useAssistantStore((s) => (layout === "docked" ? s.dockShown : s.barOpen));
   const project = useProjectStore((s) => s.project);
   const toggle = useCallback(() => {
-    // With text selected in the editor, the shortcut opens the Ask menu on it.
-    if (readCursor()?.selection && !useAssistantStore.getState().barOpen) {
-      useAssistantStore.getState().openMenu();
-    } else {
-      useAssistantStore.getState().toggle();
+    const { menu, closeMenu, openMenu, setContext, toggle } =
+      useAssistantStore.getState();
+    if (menu !== null) {
+      closeMenu();
+      setContext({ selection: null });
     }
+    // With text selected in the editor, the shortcut opens the Ask menu on it, also while
+    // the bar is open. From the bar itself, it closes the bar.
+    else if (!inAssistant(document.activeElement) && readCursor()?.selection)
+      openMenu();
+    else toggle();
   }, []);
   useAskShortcut(toggle, project !== null);
   if (project === null) return null;
@@ -347,6 +356,7 @@ export function AssistantFloatingLayer() {
   const store = useAssistantStore.getState();
   return (
     <div
+      data-assistant
       onKeyDown={(e) => {
         // Escape closes the answer first, then the bar.
         if (e.key === "Escape" && !useAssistantStore.getState().sheetOpen) {
@@ -415,80 +425,84 @@ export function AssistantDock() {
       void useAssistantStore.getState().refreshUsage();
   }, []);
   return (
-    <AssistantPanel
-      onClose={store.hide}
-      onNew={store.clear}
-      onFloat={() => {
-        store.hide();
-        void useSettingsStore.getState().setAssistantLayout("floating");
-        store.show();
-      }}
-      actions={<OptionsMenu trigger="icon" />}
-      modes={{
-        options: MODES,
-        value: mode,
-        onChange: (id) =>
-          void useSettingsStore.getState().setAssistantMode(id as AssistantMode),
-        hint: MODES.find((m) => m.id === mode)?.hint,
-      }}
-      composer={
-        <>
-          <CompileRequest />
-          <Composer
-            value={draft}
-            onChange={setDraft}
-            onSend={send}
-            onStop={store.stop}
-            working={working}
-            placeholder={placeholder(mode)}
-            chips={contextChips(context)}
-            onRemoveChip={removeChip}
-            model={source.label}
-            onPickModel={
-              features.ownAiProvider
-                ? () => useSettingsStore.getState().openSettings("assistant")
-                : undefined
-            }
-            disabled={source.blocked !== null}
-            inputRef={input}
-          />
-        </>
-      }
-      footer={source.usage && <UsageLine source={source.usage} />}
-    >
-      <ConversationView
-        plan={plan}
-        entries={entries}
-        renderAttachment={renderCard}
-        empty={
-          <EmptyState
-            title={
-              mode === "writing" ? t("Polish your writing") : t("Ask about your LaTeX")
-            }
-            text={
-              source.blocked ??
-              (mode === "writing"
-                ? t(
-                    "Ask for clearer, tighter or more correct wording. The assistant proposes changes you review, and never changes what your text says.",
-                  )
-                : t(
-                    "Ask about errors, tables, floats, math or packages. The assistant reads your project and proposes changes you review.",
-                  ))
-            }
-          >
-            {source.plus && <AssistantPlans />}
-            {source.blocked === null && (
-              <Suggestions
-                items={suggestions(mode).map((label) => ({
-                  label,
-                  onPick: () => void useAssistantStore.getState().ask(label),
-                }))}
-              />
-            )}
-          </EmptyState>
+    <div data-assistant className="contents">
+      <AssistantPanel
+        onClose={store.hide}
+        onNew={store.clear}
+        onFloat={() => {
+          store.hide();
+          void useSettingsStore.getState().setAssistantLayout("floating");
+          store.show();
+        }}
+        actions={<OptionsMenu trigger="icon" />}
+        modes={{
+          options: MODES,
+          value: mode,
+          onChange: (id) =>
+            void useSettingsStore.getState().setAssistantMode(id as AssistantMode),
+          hint: MODES.find((m) => m.id === mode)?.hint,
+        }}
+        composer={
+          <>
+            <CompileRequest />
+            <Composer
+              value={draft}
+              onChange={setDraft}
+              onSend={send}
+              onStop={store.stop}
+              working={working}
+              placeholder={placeholder(mode)}
+              chips={contextChips(context)}
+              onRemoveChip={removeChip}
+              model={source.label}
+              onPickModel={
+                features.ownAiProvider
+                  ? () => useSettingsStore.getState().openSettings("assistant")
+                  : undefined
+              }
+              disabled={source.blocked !== null}
+              inputRef={input}
+            />
+          </>
         }
-      />
-    </AssistantPanel>
+        footer={source.usage && <UsageLine source={source.usage} />}
+      >
+        <ConversationView
+          plan={plan}
+          entries={entries}
+          renderAttachment={renderCard}
+          empty={
+            <EmptyState
+              title={
+                mode === "writing"
+                  ? t("Polish your writing")
+                  : t("Ask about your LaTeX")
+              }
+              text={
+                source.blocked ??
+                (mode === "writing"
+                  ? t(
+                      "Ask for clearer, tighter or more correct wording. The assistant proposes changes you review, and never changes what your text says.",
+                    )
+                  : t(
+                      "Ask about errors, tables, floats, math or packages. The assistant reads your project and proposes changes you review.",
+                    ))
+              }
+            >
+              {source.plus && <AssistantPlans />}
+              {source.blocked === null && (
+                <Suggestions
+                  items={suggestions(mode).map((label) => ({
+                    label,
+                    onPick: () => void useAssistantStore.getState().ask(label),
+                  }))}
+                />
+              )}
+            </EmptyState>
+          }
+        />
+      </AssistantPanel>
+    </div>
   );
 }
 

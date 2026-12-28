@@ -218,6 +218,9 @@ export const send: SendTurn = async (messages, tools, onText, signal) => {
 };
 
 export const useAssistantStore = create<AssistantState>((set, get) => {
+  /** Done when the changes that are being applied are: a compile right after waits for them. */
+  let applying: Promise<void> = Promise.resolve();
+
   async function compile(): Promise<CompileResult | null> {
     const project = useProjectStore.getState().project;
     if (project === null) throw new Error("no project is open");
@@ -230,6 +233,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
       if (!allowed || !conversation.working) return null;
       await settings.setAssistantCompile(project.path, true);
     }
+    await applying;
     // The compile reads the files on disk: save what the user (and
     // applied changes) left in the editor first.
     await useProjectStore
@@ -243,6 +247,42 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
       throw new Error(preview.error);
     }
     return { success: preview.status === "ok", issues: preview.issues };
+  }
+
+  async function apply(card: ChangeCard): Promise<void> {
+    if ((card.state ?? "open") !== "open") return;
+    const project = useProjectStore.getState().project;
+    if (project === null) return;
+    const fail = (note: string) => conversation.update(card, { ...card, note });
+    try {
+      const current = await currentText(card.path);
+      if (card.creates) {
+        if (current !== null)
+          return fail(t("{path} exists now. Ask again.", { path: card.path }));
+        await writeProjectFile(project.path, card.path, card.after);
+        await useProjectStore.getState().refreshFiles();
+      } else {
+        if (current === null)
+          return fail(t("{path} is gone. Ask again.", { path: card.path }));
+        const planned = planReplacements(current, card.replacements);
+        if ("error" in planned) {
+          return fail(t("The file has changed since this was proposed. Ask again."));
+        }
+        if (card.path === useProjectStore.getState().activeFile) {
+          applyFixEdits(planned.edits);
+          const line = current.slice(0, planned.edits[0].from).split("\n").length;
+          useEditorStore.getState().jumpTo(line);
+        } else {
+          await writeFileEdits(card.path, current, planned.edits, "input.assistant");
+        }
+      }
+    } catch (e) {
+      return fail(errorText(e));
+    }
+    conversation.update(card, { ...card, state: "applied", note: null });
+    notes.push(`The user applied change ${card.id}.`);
+    // The button is gone: the cursor goes back to where the user asks.
+    focus();
   }
 
   const host: AssistantHost = {
@@ -361,40 +401,10 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
 
     setContext: (context) => set({ context: { ...get().context, ...context } }),
 
-    applyChange: async (card) => {
-      if ((card.state ?? "open") !== "open") return;
-      const project = useProjectStore.getState().project;
-      if (project === null) return;
-      const fail = (note: string) => conversation.update(card, { ...card, note });
-      try {
-        const current = await currentText(card.path);
-        if (card.creates) {
-          if (current !== null)
-            return fail(t("{path} exists now. Ask again.", { path: card.path }));
-          await writeProjectFile(project.path, card.path, card.after);
-          await useProjectStore.getState().refreshFiles();
-        } else {
-          if (current === null)
-            return fail(t("{path} is gone. Ask again.", { path: card.path }));
-          const planned = planReplacements(current, card.replacements);
-          if ("error" in planned) {
-            return fail(t("The file has changed since this was proposed. Ask again."));
-          }
-          if (card.path === useProjectStore.getState().activeFile) {
-            applyFixEdits(planned.edits);
-            const line = current.slice(0, planned.edits[0].from).split("\n").length;
-            useEditorStore.getState().jumpTo(line);
-          } else {
-            await writeFileEdits(card.path, current, planned.edits, "input.assistant");
-          }
-        }
-      } catch (e) {
-        return fail(errorText(e));
-      }
-      conversation.update(card, { ...card, state: "applied", note: null });
-      notes.push(`The user applied change ${card.id}.`);
-      // The button is gone: the cursor goes back to where the user asks.
-      focus();
+    applyChange: (card) => {
+      const applied = apply(card);
+      applying = Promise.all([applying, applied]).then(() => undefined);
+      return applied;
     },
 
     discardChange: (card) => {
@@ -453,7 +463,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
         context: { ...get().context, selection: { path, ...selection } },
         menu: anchor ?? null,
       });
-      // Without a place on screen (the Visual face), the bar asks instead.
+      // Without a place on screen (scrolled out of view), the bar asks instead.
       if (!anchor) get().show();
     },
 

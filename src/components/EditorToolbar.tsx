@@ -20,6 +20,7 @@ import { InsertMenu } from "@/components/InsertMenu";
 import { NewTheoremDialog } from "@/components/NewTheoremDialog";
 import { SuggestToggle } from "@/components/SuggestToggle";
 import { wrapFigure } from "@/lib/editor-figure";
+import { insertWithCompletion } from "@/lib/editor-commands";
 import { FIGURE_SCAFFOLD, TABLE_SCAFFOLD, insertAtCursor } from "@/lib/editor-insert";
 import { applyEditsInView } from "@/lib/editor-edits";
 import { findDocumentBegin } from "@/lib/document-markers";
@@ -140,6 +141,7 @@ export function EditorToolbar() {
         onTable={() => insertAtCursor(TABLE_SCAFFOLD, TABLE_SCAFFOLD.indexOf("a & b"))}
         onCsv={() => useDialogsStore.getState().setCsvImport({ path: null })}
         onMath={() => insertAtCursor("\\[\n  \n\\]", "\\[\n  ".length)}
+        onCitation={() => insertWithCompletion("\\cite{}", 6)}
         onFootnote={() => insertAtCursor("\\footnote{}", 11)}
       />
       <NewTheoremDialog

@@ -735,8 +735,10 @@ const SECTIONS: { topic: Topic; rules: Rule[] }[] = [
       on(
         /^(?:LaTeX|Package natbib) Warning: Citation [`']([^`']+)' (?:on page \d+ )?undefined/,
         (m) => ({
-          title: t("No bibliography entry {key} for this citation", { key: m[1] }),
-          help: t("Check the key, or add the entry to your .bib file."),
+          title: t("LaTeX found no entry for the citation {key}", { key: m[1] }),
+          help: t(
+            "Check the key and that your .bib file has the entry. The document also needs \\bibliography{…} with the name of that file.",
+          ),
           many: t("citations without a bibliography entry"),
         }),
       ),

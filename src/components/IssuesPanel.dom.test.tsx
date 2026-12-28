@@ -147,7 +147,7 @@ describe("IssuesPanel", () => {
     expect(rows[0].textContent).not.toContain("Check the key");
     await click(rows[0].querySelector("button[aria-expanded]"));
     expect(rows[0].textContent).toContain("Check the key");
-    expect(rows[0].textContent).toContain("No bibliography entry b for this citation");
+    expect(rows[0].textContent).toContain("LaTeX found no entry for the citation b");
     expect(rows[0].textContent).toContain("main.tex:9");
   });
 

@@ -1,6 +1,7 @@
 import { errorText } from "@/lib/error-text";
 import { useEffect, useRef, useState } from "react";
 import * as pdfjs from "pdfjs-dist";
+import { PdfData } from "@/lib/pdf-data";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
   AlertTriangle,
@@ -97,7 +98,10 @@ export function PreviewPane() {
 
     (async () => {
       // pdf.js transfers ownership of the buffer to the worker, so pass a copy.
-      const doc = await pdfjs.getDocument({ data: pdfBytes.slice() }).promise;
+      const doc = await pdfjs.getDocument({
+        data: pdfBytes.slice(),
+        BinaryDataFactory: PdfData,
+      }).promise;
       if (cancelled) return;
       container.replaceChildren();
       setPageCount(doc.numPages);

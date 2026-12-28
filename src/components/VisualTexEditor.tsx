@@ -73,6 +73,7 @@ import {
 import {
   posForAnchor,
   anchorForLine,
+  lineOfBlock,
   setFaceAnchor,
   takeFaceAnchor,
   type FaceAnchor,
@@ -85,7 +86,8 @@ import {
   setPendingSerializeFlush,
 } from "@/lib/visual/pending-serialize";
 import { stepCrossFileMoveFromEditor } from "@/lib/outline-move";
-import { setVisualRemoteHandler } from "@/lib/editor-edits";
+import { runPanelCommand } from "@/lib/panel-commands";
+import { setVisualCursorReader, setVisualRemoteHandler } from "@/lib/editor-edits";
 import { carryOffset } from "@/lib/project-doc";
 import { usePresenceStore } from "@/store/presence";
 import { parseTex } from "@/lib/visual/parse";
@@ -106,8 +108,10 @@ import { t } from "@scholarkit/i18n";
 import { rich } from "@scholarkit/i18n/react";
 
 /** The cursor's place in the document, for face switches. */
-function anchorFromDoc(editor: NonNullable<ReturnType<typeof useEditor>>): FaceAnchor {
-  const pos = editor.state.selection.from;
+function anchorFromDoc(
+  editor: NonNullable<ReturnType<typeof useEditor>>,
+  pos = editor.state.selection.from,
+): FaceAnchor {
   let headingIndex = -1;
   editor.state.doc.descendants((node, nodePos) => {
     if (node.type.name === "heading" && nodePos < pos) headingIndex++;
@@ -244,6 +248,7 @@ function VisualToolbar({ editor }: { editor: Editor }) {
         }}
         onCsv={() => useDialogsStore.getState().setCsvImport({ path: null })}
         onMath={toggle(insertDisplayMath)}
+        onCitation={() => runPanelCommand("show-bibliography")}
         onFootnote={toggle(insertFootnote)}
       />
       <NewTheoremDialog
@@ -550,6 +555,34 @@ export function VisualTexEditor() {
       return true;
     });
     return () => setVisualRemoteHandler(null);
+  }, [editor]);
+
+  // What is selected here, for the assistant: the text as it reads, and
+  // about where it is in the source.
+  useEffect(() => {
+    if (editor === null) return;
+    setVisualCursorReader(() => {
+      if (editor.isDestroyed) return null;
+      flushPendingSerialize();
+      const { content } = useEditorStore.getState();
+      const { from, to, head } = editor.state.selection;
+      const lineAt = (pos: number) => lineOfBlock(content, anchorFromDoc(editor, pos));
+      const text = editor.state.doc.textBetween(from, to, "\n\n", " ").trim();
+      if (text === "") return { line: lineAt(head), selection: null };
+      const start = editor.view.coordsAtPos(from);
+      const end = editor.view.coordsAtPos(to);
+      const [fromLine, toLine] = [lineAt(from), lineAt(to)];
+      return {
+        line: lineAt(head),
+        selection: {
+          fromLine,
+          toLine: Math.max(fromLine, toLine),
+          text,
+          anchor: { left: start.left, top: end.bottom + 6 },
+        },
+      };
+    });
+    return () => setVisualCursorReader(null);
   }, [editor]);
 
   // Where the others in this file are: a bar by the block each one is

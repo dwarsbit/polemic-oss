@@ -323,7 +323,24 @@ export function BibliographyPanel() {
     store.refreshDocMeta(file, next);
   }
 
+  // One click opens the entry, two cite it: the first click waits for a second, or the .bib
+  // file would open and the citation would land in there.
+  const opening = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(opening.current), []);
+  function openEntry(file: string, line: number, clicks: number) {
+    clearTimeout(opening.current);
+    // From the keyboard there are no clicks to wait for.
+    if (clicks === 0) goTo(file, line);
+    else if (clicks === 1) opening.current = setTimeout(() => goTo(file, line), 250);
+  }
+
   function insertCitation(key: string, command: string) {
+    clearTimeout(opening.current);
+    if (activeFile !== null && !/\.(?:tex|ltx)$/i.test(activeFile)) {
+      setMessage(t("Open your document first: the citation goes at its cursor."));
+      window.setTimeout(() => setMessage(null), 5000);
+      return;
+    }
     insertAtCursor(`\\${command}{${key}}`);
   }
 
@@ -535,7 +552,7 @@ export function BibliographyPanel() {
                 type="button"
                 className="min-w-0 flex-1 truncate py-1.5 text-left text-xs"
                 title={row.title || row.entry.key}
-                onClick={() => goTo(row.file, row.entry.line)}
+                onClick={(event) => openEntry(row.file, row.entry.line, event.detail)}
                 onDoubleClick={() => insertCitation(row.entry.key, citeCommands[0])}
                 onContextMenu={(event) =>
                   openContextMenu(event, [
@@ -586,7 +603,10 @@ export function BibliographyPanel() {
                   {t("Incomplete")}
                 </span>
               )}
-              <span className="max-w-20 shrink-0 truncate text-2xs text-muted-foreground">
+              <span
+                className="hidden max-w-20 shrink-0 truncate text-2xs text-muted-foreground @3xs:inline"
+                title={`${row.file}:${row.entry.line}`}
+              >
                 {row.file}:{row.entry.line}
               </span>
               <button
@@ -608,7 +628,7 @@ export function BibliographyPanel() {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="@container flex h-full flex-col">
       <SectionHeader
         label={t("Bibliography")}
 
@@ -670,7 +690,7 @@ export function BibliographyPanel() {
               onClick={() => void createBib()}
             >
               <Plus className="size-3.5" />
-              {t("Create bibliography.bib")}
+              <span className="truncate">{t("Create bibliography.bib")}</span>
             </Button>
             {createError !== null && (
               <p className="text-xs text-destructive" title={createError}>

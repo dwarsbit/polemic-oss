@@ -43,13 +43,18 @@ describe("compileNow", () => {
     expect(compileProject).toHaveBeenCalledTimes(1);
     expect(second).toBe(third);
 
+    // The first is only done with the follow-up: who waits for it reads the newest issues.
+    let done = false;
+    void first.then(() => (done = true));
     pending.shift()?.();
-    await first;
     await settle();
     expect(compileProject).toHaveBeenCalledTimes(2);
+    expect(done).toBe(false);
 
     pending.shift()?.();
     await second;
+    await settle();
+    expect(done).toBe(true);
     expect(compileProject).toHaveBeenCalledTimes(2);
   });
 

@@ -10,6 +10,7 @@ import {
   Award,
   BadgeCheck,
   BookA,
+  BookOpen,
   ChevronDown,
   ChevronRight,
   CornerDownRight,
@@ -73,6 +74,8 @@ export interface InsertMenuProps {
   onNewTheorem: () => void;
   onFigure: () => void;
   onDiagram: () => void;
+  /** Asks which reference: the list of keys (Code), the Bibliography panel (Visual). */
+  onCitation: () => void;
   onFootnote: () => void;
   onMath: () => void;
   onCsv: () => void;
@@ -210,6 +213,15 @@ function insertGroups(props: InsertMenuProps): Group[] {
     {
       name: t("Math and notes"),
       entries: [
+        {
+          id: "citation",
+          label: t("Citation…"),
+          description: t("A reference from your bibliography"),
+          icon: BookOpen,
+          keywords: "\\cite reference source bibliography",
+          code: "\\cite{}",
+          run: props.onCitation,
+        },
         {
           id: "math",
           label: t("Display math"),

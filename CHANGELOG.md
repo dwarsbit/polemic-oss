@@ -3,6 +3,20 @@
 ## 0.54.0 (unreleased)
 
 - **Comments on your dashboard**: open comments from your review links now show on the Scholarkit dashboard. Click one and the project opens with its **Comments** panel.
+- **App list**: the list behind Polemic's icon at the top left shows the main apps and the smaller ones side by side, so it fits on your screen. **Dashboard** opens all your projects, and **Scholarkit home** and **Documentation** open our website.
+- **Citations that show as [?]**: when your document doesn't read the `.bib` file with the reference, **Fix** in **Issues** adds the lines it needs. Before, it only told you to compile again.
+- **Article template**: it comes with a bibliography, as its description says, so a reference you add shows in the PDF.
+- **Citation in the Insert menu**: in **Code** it lists your references at the cursor, in **Visual** it opens the **Bibliography** panel.
+- **Draw a diagram in Visual**: select text and press Cmd+J (Ctrl+J on Windows and Linux) for the same menu as in **Code**.
+- **Fixed**: double-clicking an entry in the **Bibliography** panel cites it in your document, instead of opening its `.bib` file.
+- **Fixed**: in a small window, the **Bibliography** panel shows the key and title of each entry.
+- **Fixed**: with the Ask bar open, Cmd+J on selected text opens its menu at once.
+- **Fixed**: in the browser, Cmd+S (Ctrl+S on Windows and Linux) also saves while you're in a panel.
+- **Fixed**: scanned pages in a PDF, such as those of the Internet Archive, show in the preview and under **Assets**. They stayed blank.
+- **Assistant**: ask it to shorten or rewrite a sentence in **LaTeX** mode, and it points you to **Writing**, where it can.
+- **Assistant**: it searches the whole project before it says that a reference is missing.
+- **Fixed**: when you apply a change and let the assistant compile right away, it reads the new errors, not the old ones.
+- **Reference check**: **Look it up** says so when it finds nothing.
 
 ## 0.53.1 (2026-12-28)
 

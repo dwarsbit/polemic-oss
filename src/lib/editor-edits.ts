@@ -129,7 +129,14 @@ export function setCursorReader(reader: (() => CursorInfo | null) | null) {
   cursorReader = reader;
 }
 
-/** The source editor's cursor and selection; null when not mounted. */
+let visualCursorReader: (() => CursorInfo | null) | null = null;
+
+/** The same for the Visual face, which has the say while it shows. */
+export function setVisualCursorReader(reader: (() => CursorInfo | null) | null) {
+  visualCursorReader = reader;
+}
+
+/** The cursor and selection of the face that shows; null when none is mounted. */
 export function readCursor(): CursorInfo | null {
-  return cursorReader?.() ?? null;
+  return visualCursorReader?.() ?? cursorReader?.() ?? null;
 }

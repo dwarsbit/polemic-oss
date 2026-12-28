@@ -35,9 +35,11 @@ describe("TEMPLATES", () => {
     const blank = TEMPLATES.find((t) => t.id === "blank")!;
     expect(blank.files).toEqual([]);
     const article = TEMPLATES.find((t) => t.id === "article")!;
-    expect(article.files.map((f) => f.path)).toEqual(["main.tex"]);
+    expect(article.files.map((f) => f.path)).toEqual(["main.tex", "references.bib"]);
     expect(article.files[0].text).toMatch(/^\\documentclass\[11pt\]\{article\}\n/);
     expect(article.files[0].text).toMatch(/\\end\{document\}\n$/);
+    // A reference you add prints: the template reads its .bib file.
+    expect(article.files[0].text).toContain("\\bibliography{references}");
     const thesis = TEMPLATES.find((t) => t.id === "thesis")!;
     expect(thesis.files.length).toBeGreaterThan(1);
     const poster = TEMPLATES.find((t) => t.id === "poster")!;

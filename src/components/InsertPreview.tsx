@@ -248,6 +248,23 @@ function paper(id: string, name: string): ReactNode {
           <Lines widths={[100, 80]} />
         </div>
       );
+    case "citation":
+      return (
+        <div>
+          <Lines widths={[100, 100]} />
+          <div className="mt-[5px] flex items-center gap-1">
+            <span className="h-[3px] w-2/5 rounded-full bg-[#c9c5ca]" />
+            <span className="text-[9px] leading-none">{"[1]"}</span>
+          </div>
+          <div className="mt-6 text-[9px] leading-none font-semibold">
+            {"References"}
+          </div>
+          <div className="mt-2 flex items-start gap-1">
+            <span className="text-[9px] leading-none">{"[1]"}</span>
+            <span className="mt-1 h-[3px] w-3/5 rounded-full bg-[#c9c5ca]" />
+          </div>
+        </div>
+      );
     case "footnote":
       return (
         <div>

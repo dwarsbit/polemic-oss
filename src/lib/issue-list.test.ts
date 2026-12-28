@@ -117,8 +117,8 @@ describe("arrangeIssues", () => {
       ["A figure or table is 3 pt too tall for the page", null],
     ]);
     expect(list.warnings[0].entries.map((entry) => entry.title)).toEqual([
-      "No bibliography entry a for this citation",
-      "No bibliography entry b for this citation",
+      "LaTeX found no entry for the citation a",
+      "LaTeX found no entry for the citation b",
     ]);
     expect(firstError(list)).toBeNull();
   });

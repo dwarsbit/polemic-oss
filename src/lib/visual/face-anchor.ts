@@ -129,3 +129,18 @@ export function posForAnchor(doc: PMNode, a: FaceAnchor): number | null {
   });
   return match ?? headingEnd;
 }
+
+/**
+ * The 1-based source line of a text block in the visual document. Text
+ * before the first heading, such as the abstract, is found too.
+ */
+export function lineOfBlock(content: string, a: FaceAnchor): number {
+  const line = lineForAnchor(content, a);
+  const needle = a.text.slice(0, 24);
+  if (needle === "") return line ?? 1;
+  if (line !== null && lineText(content, line).startsWith(needle)) return line;
+  const found = content
+    .split("\n")
+    .findIndex((_, i) => lineText(content, i + 1).startsWith(needle));
+  return found === -1 ? (line ?? 1) : found + 1;
+}

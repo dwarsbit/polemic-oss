@@ -6,6 +6,9 @@ describe("prompts", () => {
   it("sets the job by mode", () => {
     expect(systemPrompt("latex")).toMatch(/Do not write, rewrite/);
     expect(systemPrompt("writing")).toMatch(/Never change what the text says/);
+    // Each names the other mode, for a question it doesn't take.
+    expect(systemPrompt("latex")).toMatch(/the Writing mode does it/);
+    expect(systemPrompt("writing")).toMatch(/the LaTeX mode does it/);
     expect(systemPrompt("latex")).toMatch(/package_info/);
     expect(systemPrompt("latex", false)).not.toMatch(/package_info/);
   });

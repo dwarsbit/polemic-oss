@@ -314,9 +314,10 @@ export function EditorView() {
     setPanelCommandHandler("toggle-issues", () => selectIssuesTool("issues"));
     setPanelCommandHandler("show-issues", showIssues);
     setPanelCommandHandler("toggle-log", () => selectIssuesTool("log"));
-    setPanelCommandHandler("show-bibliography", () =>
-      selectNavigatorTab("bibliography"),
-    );
+    setPanelCommandHandler("show-bibliography", () => {
+      setNavigatorTab("bibliography");
+      if (!navigatorOpen) navigatorRef.current?.expand();
+    });
     setPanelCommandHandler("show-version-control", () => {
       if (!features.versionControl) return;
       setRightTab("version-control");
@@ -410,7 +411,7 @@ export function EditorView() {
                   <Panel
                     id="navigator"
                     defaultSize="17%"
-                    minSize="176px"
+                    minSize="200px"
                     collapsible
                     collapsedSize="0px"
                     panelRef={navigatorRef}
