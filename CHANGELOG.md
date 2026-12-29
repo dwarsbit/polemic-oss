@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.55.0 (unreleased)
+## 0.55.0 (2026-12-29)
 
 - **Solve and plot**: put your cursor in an equation and select **Solve or plot** to solve it, see the steps, plot it or have your own steps checked, as in our new app Formula. The answer goes into your text as LaTeX and a plot as a figure.
 - **Charts**: **Insert**, **Chart…** makes bars, a box plot, a histogram, a scatter plot or a line from a data file or a table you paste, as in our new app Chart. Add it as a sharp picture that you can change later, or as `pgfplots` code.
