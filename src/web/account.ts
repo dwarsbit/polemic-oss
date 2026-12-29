@@ -90,22 +90,13 @@ async function lookupPost(args: Record<string, unknown>): Promise<LookupAnswer> 
   return { status: response.status, body };
 }
 
-/** A request of the assistant's memory, with the status and body as the desktop command answers them. */
-async function memory(args: Record<string, unknown>): Promise<LookupAnswer> {
-  const method = String(args.method ?? "GET");
-  const path = String(args.path ?? "");
-  const route = path.split("?")[0];
-  if (
-    route !== "/api/assistant/memory" &&
-    route !== "/api/assistant/memory/settings" &&
-    route !== "/api/assistant/memory/context"
-  )
-    throw new Error("Only the assistant's memory goes through here.");
+/** One request with the session, with the status and body as the desktop commands answer them. */
+async function passOn(args: Record<string, unknown>): Promise<LookupAnswer> {
   const json = typeof args.json === "string" ? args.json : null;
   let response: Response;
   try {
-    response = await fetch(path, {
-      method,
+    response = await fetch(String(args.path ?? ""), {
+      method: String(args.method ?? "GET"),
       credentials: "same-origin",
       headers: json === null ? undefined : { "content-type": "application/json" },
       body: json ?? undefined,
@@ -120,6 +111,25 @@ async function memory(args: Record<string, unknown>): Promise<LookupAnswer> {
     // Not JSON: a proxy's page.
   }
   return { status: response.status, body };
+}
+
+/** A request of the assistant's memory. */
+async function memory(args: Record<string, unknown>): Promise<LookupAnswer> {
+  const route = String(args.path ?? "").split("?")[0];
+  if (
+    route !== "/api/assistant/memory" &&
+    route !== "/api/assistant/memory/settings" &&
+    route !== "/api/assistant/memory/context"
+  )
+    throw new Error("Only the assistant's memory goes through here.");
+  return passOn(args);
+}
+
+/** A request about the account's work in the background. */
+async function tasks(args: Record<string, unknown>): Promise<LookupAnswer> {
+  if (!/^\/api\/tasks(\/[\w-]+(\/(stop|again|later))?)?$/.test(String(args.path ?? "")))
+    throw new Error("Only work in the background goes through here.");
+  return passOn(args);
 }
 
 /** A message to support, sent with the session; answers the status as the desktop command does. */
@@ -186,6 +196,7 @@ export const accountCommands = {
   account_lookup: lookup,
   account_lookup_post: lookupPost,
   account_memory: memory,
+  account_tasks: tasks,
   account_feedback: feedback,
   account_support: support,
   account_sign_out: signOut,

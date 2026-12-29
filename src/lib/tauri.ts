@@ -1341,6 +1341,19 @@ export function accountMemory(
   });
 }
 
+/** A request about the account's work in the background, through its server, signed in. */
+export function accountTasks(
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  json?: object,
+): Promise<LookupAnswer> {
+  return invoke<LookupAnswer>("account_tasks", {
+    method,
+    path,
+    json: json === undefined ? null : JSON.stringify(json),
+  });
+}
+
 export function accountStatus(): Promise<AccountStatus> {
   return invoke<AccountStatus>("account_status");
 }

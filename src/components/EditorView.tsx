@@ -89,6 +89,14 @@ function pickLayout(
   return Object.keys(picked).length === ids.length ? picked : undefined;
 }
 
+/** Keeps the list of work in the background off a right column of this width. */
+const moveTaskTray = (column: number) =>
+  document.documentElement.style.setProperty(
+    "--task-tray-right",
+    // The strip of icons and the gaps around the column.
+    `${Math.round(column) + 60}px`,
+  );
+
 export function EditorView() {
   const panelLayout = useSettingsStore((s) => s.panelLayout);
   const persistPanelLayout = useSettingsStore((s) => s.persistPanelLayout);
@@ -115,6 +123,14 @@ export function EditorView() {
   const activeFile = useProjectStore((s) => s.activeFile);
   const readOnly = useProjectStore((s) => s.project?.readOnly ?? null);
   const projectPath = useProjectStore((s) => s.project?.path ?? null);
+  // The list of work in the background stands beside the right column, above the status bar.
+  useEffect(() => {
+    document.documentElement.style.setProperty("--task-tray-bottom", "44px");
+    return () => {
+      document.documentElement.style.removeProperty("--task-tray-bottom");
+      document.documentElement.style.removeProperty("--task-tray-right");
+    };
+  }, []);
   // The assistant's conversation belongs to one project.
   useEffect(() => {
     useAssistantStore.getState().syncProject(projectPath);
@@ -480,7 +496,11 @@ export function EditorView() {
                     collapsible
                     collapsedSize="0px"
                     panelRef={propertiesRef}
-                    onResize={(size) => setPropertiesOpen(size.inPixels > 60)}
+                    onResize={(size) => {
+                      const open = size.inPixels > 60;
+                      setPropertiesOpen(open);
+                      moveTaskTray(open ? size.inPixels : 0);
+                    }}
                   >
                     <div className={cn(CARD, "flex")}>
                       {propertiesOpen && (

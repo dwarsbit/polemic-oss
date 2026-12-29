@@ -1,9 +1,11 @@
 import { DEFAULT_ACCOUNT_SERVER } from "@/components/AccountSettingsSection";
 import { useAccountStore } from "@/store/account";
 import {
+  connectTasks,
   FeedbackProvider,
   SupportProvider,
   systemDetails,
+  TaskTray,
   UpgradeProvider,
   useContactSupport,
 } from "@scholarkit/account-menu";
@@ -61,6 +63,7 @@ import {
   shouldAskRating,
 } from "@/lib/support";
 import { features, isWeb } from "@/lib/target";
+import { openPage, openTask, taskServer } from "@/lib/work";
 import { newVersion, saveBeforeReload } from "@/web/new-version";
 import { DOWNLOAD_URL, updater } from "@/lib/updates";
 import { UpdateCard } from "@scholarkit/updates/components/UpdateCard";
@@ -74,6 +77,7 @@ import { startPresenceReporter } from "@/lib/live-presence";
 import { usePreviewStore } from "@/store/preview";
 import { applySettingsSideEffects, useSettingsStore } from "@/store/settings";
 import { newDiagram } from "@/store/diagrams";
+import { useWorkStore } from "@/store/work";
 import { useDialogsStore } from "@/store/dialogs";
 import { cn } from "cn";
 import { t } from "@scholarkit/i18n";
@@ -129,6 +133,13 @@ function App() {
       ? { email: supportAccount.email }
       : null;
   const hasProject = useProjectStore((s) => s.project !== null);
+  const placeKnown = useWorkStore((s) => s.place !== null);
+  const signedIn = account?.signedIn ?? false;
+  const server = account?.server;
+  useEffect(
+    () => (signedIn ? connectTasks(taskServer) : undefined),
+    [signedIn, server],
+  );
   const openProject = useProjectStore((s) => s.openProject);
   const [startupDone, setStartupDone] = useState(false);
   // macOS fullscreen ignores the custom traffic-light position: the
@@ -641,6 +652,12 @@ function App() {
             {isWeb && <OpenInDesktopDialog />}
             {paletteOpen && <CommandPalette />}
             {isWeb && <ConfirmDialog />}
+            <TaskTray
+              app="polemic"
+              onOpen={openTask}
+              openPage={openPage}
+              ready={startupDone && hasProject && placeKnown}
+            />
           </FeedbackProvider>
         </SupportProvider>
       </UpgradeProvider>

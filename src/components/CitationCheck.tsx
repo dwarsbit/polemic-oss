@@ -8,11 +8,9 @@
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { pageAddress } from "@scholarkit/account-menu/addresses";
 import {
   CitationPanel,
   citedIn,
-  judgeWith,
   suggestWith,
   type CheckRequest,
   type CheckResponse,
@@ -50,13 +48,15 @@ import { useCitationFlags, type CitationFlag } from "@/lib/citation-marks";
 import { runPanelCommand } from "@/lib/panel-commands";
 import { texPaths } from "@/lib/project-texts";
 import { putFound } from "@/lib/put-found";
+import { openPage } from "@/lib/work";
 import type { EntryWork } from "@/lib/reference-check";
 import { accountLookupPost } from "@/lib/tauri";
-import { isWeb } from "@/lib/target";
+
 import { useAccountStore } from "@/store/account";
 import { send, useAssistantStore } from "@/store/assistant";
 import { useEditorStore } from "@/store/editor";
 import { useProjectStore } from "@/store/project";
+import { useWorkStore } from "@/store/work";
 import { readAssistantSource, useSettingsStore } from "@/store/settings";
 
 const isTex = (path: string) => /\.(?:tex|ltx)$/i.test(path);
@@ -93,15 +93,6 @@ function keyIn(cited: Cited) {
     : { from: from + at, to: from + at + cited.key.length };
 }
 
-/** Opens a page of Scholarkit, named by its path, in the browser. */
-function openPage(path: string) {
-  if (isWeb) window.open(pageAddress(path), "_blank", "noopener");
-  else {
-    const server = useAccountStore.getState().status?.server;
-    if (server) void openUrl(pageAddress(path, server));
-  }
-}
-
 /** The server's answer to a check, or its refusal in its own words. */
 async function askServer(request: CheckRequest): Promise<CheckResponse> {
   const answer = await accountLookupPost(
@@ -120,6 +111,8 @@ async function askServer(request: CheckRequest): Promise<CheckResponse> {
 }
 
 const NO_WORKS: EntryWork[] = [];
+/** Before the project's place is known. */
+const NOWHERE = { device: "here" };
 
 /** The References tab: the entries of the project's .bib files. */
 function useReferenceTab(cited: Cited[]): ReferenceTabProps | null {
@@ -175,7 +168,9 @@ export function CitationCheckDock() {
   const live = useDeferredValue(useEditorStore((s) => s.content));
   const order = useDocumentOrder();
   const signedIn = useAccountStore((s) => s.status?.signedIn ?? false);
-  const [scope, setScope] = useState<"file" | "project">("file");
+  const scope = useWorkStore((s) => s.checkScope);
+  const setScope = useWorkStore((s) => s.setCheckScope);
+  const place = useWorkStore((s) => s.place) ?? NOWHERE;
   const [selected, setSelected] = useState<string | null>(null);
 
   const texFiles = useMemo(
@@ -238,7 +233,7 @@ export function CitationCheckDock() {
       ours,
       provider: ours ? "Scholarkit AI" : (provider?.name ?? ""),
       local: !ours && provider !== null && !provider.needsKey,
-      judge: judgeWith(send),
+      own: ours ? null : send,
       suggest: suggestWith(send),
     };
   }, [source.plus, source.blocked, ours, ai, signedIn]);
@@ -333,6 +328,11 @@ export function CitationCheckDock() {
       }
       check={signedIn ? askServer : null}
       model={model}
+      background={
+        scope === "file" && inFile
+          ? { app: "polemic", place: { ...place, path: inFile }, name: nameOf(inFile) }
+          : { app: "polemic", place, name: project.name }
+      }
       meaning={model.state === "ready" && model.ours}
       usage={source.usage}
       onUsed={() => void useAssistantStore.getState().refreshUsage()}

@@ -1,15 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Image as ImageIcon,
   LayoutPanelTop,
-  LoaderCircle,
   Presentation,
   Sparkles,
   Table,
 } from "lucide-react";
 import { AssistantPlans } from "@scholarkit/assistant";
 import { t } from "@scholarkit/i18n";
-import { cn } from "cn";
 import { useSource } from "@/components/Assistant";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,7 +37,7 @@ import {
   type TalkMinutes,
 } from "@/lib/drafts/draft";
 import type { Paper } from "@/lib/drafts/paper";
-import { openPaper, runDraft } from "@/lib/drafts/run";
+import { openPaper, startDraft } from "@/lib/drafts/run";
 import { errorText } from "@/lib/error-text";
 import { useAssistantStore } from "@/store/assistant";
 import { useSettingsStore } from "@/store/settings";
@@ -107,8 +105,8 @@ function Choice<T extends string>({
 
 /**
  * Draft talk or poster: the assistant writes talk.tex (Beamer) or
- * poster.tex (tikzposter) from the main file, next to it. The dialog
- * stays open while it drafts, and closes once the draft opens.
+ * poster.tex (tikzposter) from the main file, in the background. The
+ * dialog closes once that starts; the draft opens from the list of tasks.
  */
 export function DraftDialog({
   open,
@@ -132,7 +130,6 @@ export function DraftDialog({
   const [use, setUse] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const running = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -157,11 +154,7 @@ export function DraftDialog({
     };
   }, [open]);
 
-  useEffect(() => () => running.current?.abort(), []);
-
   const close = () => {
-    running.current?.abort();
-    running.current = null;
     setBusy(false);
     setProblem(null);
     onOpenChange(false);
@@ -173,15 +166,12 @@ export function DraftDialog({
       kind === "talk"
         ? { kind, minutes, audience, notes, questions, use }
         : { kind, size, landscape, columns, color, qr, use };
-    const controller = new AbortController();
-    running.current = controller;
     setBusy(true);
     setProblem(null);
     try {
-      await runDraft(found.path, found.paper, options, controller.signal);
-      if (!controller.signal.aborted) close();
+      await startDraft(found.path, found.paper, options);
+      close();
     } catch (error) {
-      if (controller.signal.aborted) return;
       setProblem(errorText(error));
       setBusy(false);
     }
@@ -420,30 +410,13 @@ export function DraftDialog({
             )}
           </fieldset>
 
-          {(problem || source.blocked || busy) && (
-            <div
-              className={cn(
-                "flex items-start gap-2 text-xs leading-relaxed",
-                problem || source.blocked
-                  ? "text-destructive"
-                  : "text-muted-foreground",
-              )}
-              role={problem ? "alert" : "status"}
+          {(problem || source.blocked) && (
+            <p
+              className="text-xs leading-relaxed text-destructive"
+              role={problem ? "alert" : undefined}
             >
-              {busy && !problem && (
-                <LoaderCircle
-                  className="mt-px size-3.5 flex-none animate-spin"
-                  aria-hidden
-                />
-              )}
-              <span className="min-w-0 flex-1">
-                {problem ??
-                  source.blocked ??
-                  (kind === "talk"
-                    ? t("Drafting the talk… This takes up to a minute.")
-                    : t("Drafting the poster… This takes up to a minute."))}
-              </span>
-            </div>
+              {problem ?? source.blocked}
+            </p>
           )}
 
           <div className="flex items-center gap-2 border-t pt-3">

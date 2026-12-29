@@ -1,19 +1,24 @@
 /**
  * Draft talk or poster in the open project: reads the main file (or the
- * paper a draft came from), asks the assistant's model once, and writes
- * the draft as a new main file next to the paper. Undo and Keep for the
- * banner a draft shows until the author keeps it.
+ * paper a draft came from), asks the assistant's model once, in the
+ * background, and writes the draft as a new main file next to the paper
+ * once the person opens it. Undo and Keep for the banner a draft shows
+ * until the author keeps it.
  */
 
+import type { TaskResult } from "@scholarkit/account-menu";
+import { answerText, startWork } from "@scholarkit/assistant";
 import { t } from "@scholarkit/i18n";
 import { texPathsOf } from "@/lib/doc-structure";
 import { currentText, writeFileEdits } from "@/lib/project-texts";
 import { invalidateGitState } from "@/lib/query-client";
 import { TEMPLATES } from "@/lib/templates";
 import { writeProjectFile, type FileEntry } from "@/lib/tauri";
-import { send, useAssistantStore } from "@/store/assistant";
+import { send } from "@/store/assistant";
 import { usePreviewStore } from "@/store/preview";
 import { useProjectStore } from "@/store/project";
+import { answersAreOurs } from "@/store/settings";
+import { workPlace } from "@/store/work";
 import {
   draftMessages,
   draftOf,
@@ -27,7 +32,8 @@ import { expandPaper, readPaper, type Paper } from "./paper";
 /** The poster style our template ships, written next to a poster that needs it. */
 export const POSTER_STYLE = "scholarkit-poster.sty";
 
-function allFiles(entries: FileEntry[], out: string[] = []): string[] {
+/** Every file of the project, by its path. */
+export function allFiles(entries: FileEntry[], out: string[] = []): string[] {
   for (const entry of entries) {
     if (entry.isDir) allFiles(entry.children, out);
     else out.push(entry.path);
@@ -50,20 +56,45 @@ export async function openPaper(): Promise<{
   return { path, paper: readPaper(source), source };
 }
 
-/** Drafts, writes and opens the draft; rejects with what went wrong. */
-export async function runDraft(
+/** What a draft's task keeps: enough to make its answer a file, also with the paper changed. */
+interface DraftData {
+  options: DraftOptions;
+  paperPath: string;
+  paper: Omit<Paper, "text">;
+}
+
+/** Has the model write the draft in the background. Rejects when it can't start. */
+export async function startDraft(
   paperPath: string,
   paper: Paper,
   options: DraftOptions,
-  signal: AbortSignal,
 ): Promise<void> {
-  const reply = await send(draftMessages(paper, options), [], () => {}, signal);
-  void useAssistantStore.getState().refreshUsage();
-  if (signal.aborted) return;
+  const { text: _text, ...rest } = paper;
+  await startWork(
+    {
+      app: "polemic",
+      kind: options.kind === "talk" ? "draft-talk" : "draft-poster",
+      name: paperPath.split("/").pop() ?? paperPath,
+      place: { ...workPlace(), path: paperPath },
+      data: { options, paperPath, paper: rest } satisfies DraftData,
+      work: { kind: "turns", turns: [{ messages: draftMessages(paper, options) }] },
+    },
+    answersAreOurs() ? null : send,
+  );
+}
+
+/** Writes the draft of a task next to its paper and opens it; rejects with what went wrong. */
+export async function openDraft({
+  data,
+  answers,
+}: Pick<TaskResult, "data" | "answers">): Promise<void> {
+  const { options, paperPath, paper: rest } = data as unknown as DraftData;
+  const paper: Paper = { ...rest, text: "" };
+  const answer = answerText(answers[0]) ?? "";
   const result =
     options.kind === "talk"
-      ? talkFile(reply.content, paper, paperPath, options)
-      : posterFile(reply.content, paper, paperPath, options);
+      ? talkFile(answer, paper, paperPath, options)
+      : posterFile(answer, paper, paperPath, options);
   if (result === null) {
     throw new Error(t("The answer had no draft in it. Try again."));
   }

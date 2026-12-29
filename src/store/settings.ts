@@ -140,6 +140,12 @@ export const DEFAULT_SYNTAX_THEME = "default";
 export const DEFAULT_MATH_PREVIEW_ENGINE = "katex";
 export const DEFAULT_CARET_CUSTOM_COLOR = "#e11d48";
 
+/** Whether our model answers now, not one of the person's own. */
+export function answersAreOurs(): boolean {
+  const { assistantSource, ai } = useSettingsStore.getState();
+  return readAssistantSource(assistantSource, ai) === "scholarkit";
+}
+
 export const useSettingsStore = create<SettingsState>((set) => ({
   loaded: false,
   theme: DEFAULT_THEME,

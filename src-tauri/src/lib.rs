@@ -3091,6 +3091,7 @@ pub fn run() {
             account::account_math,
             account::account_lookup,
             account::account_memory,
+            account::account_tasks,
             account::account_feedback,
             account::account_cancel_sign_in,
             account::account_sign_out,

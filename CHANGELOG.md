@@ -1,7 +1,9 @@
 # Changelog
 
-## 0.54.1 (unreleased)
+## 0.55.0 (unreleased)
 
+- **Work in the background**: drafting a talk or poster and checking citations go on while you write, and also when you close Polemic, if you use our model. A button at the bottom right shows how far they are, and a card says when one is ready. You see the work from your other Scholarkit apps there too. Results wait for you for 7 days.
+- **Draft talk or poster**: the new file is added when you select **Open**, not by itself.
 - **A calmer top bar**: **Share** opens a menu, as in Cursive, with **Share with people…**, **Export PDF…** and **Draft talk or poster…**. **Compile on save** is under the arrow next to **Compile**.
 - **Take a snapshot online**: in the browser, and under **Online snapshots** in the desktop app, **+** keeps your project as it is now, with a name if you like. The list is sorted by day, and you can rename and delete snapshots.
 - **Snapshots after a break**: automatic snapshots go by the days you worked on the project, so one you leave alone for months keeps its history. When you start again, the project as you left it is kept too. All online snapshots now count toward your storage, and the oldest automatic ones make room when it's full.

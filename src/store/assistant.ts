@@ -56,6 +56,7 @@ import { useAccountStore } from "@/store/account";
 import { useEditorStore } from "@/store/editor";
 import { usePreviewStore } from "@/store/preview";
 import { useProjectStore } from "@/store/project";
+import { useWorkStore } from "@/store/work";
 import {
   compilesInCloud,
   readAssistantSource,
@@ -333,7 +334,10 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
     loadMemory: async () => {
       const path = get().projectPath;
       const signedIn = isWeb || useAccountStore.getState().status?.signedIn === true;
-      if (path === null || !signedIn) return set({ memory: null });
+      if (path === null) {
+        useWorkStore.setState({ place: null });
+        return set({ memory: null });
+      }
       let place: { project?: string; folder?: string } = {};
       if (isWeb) {
         // The browser's projects are the account's, at /projects/<id>.
@@ -346,7 +350,12 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
         const folder = linked ? null : folderMemoryId(path);
         place = linked ? { project: linked } : folder ? { folder } : {};
       }
-      if (get().projectPath === path) set({ memory: memoryAt(place) });
+      if (get().projectPath !== path) return;
+      const { project, folder } = place;
+      useWorkStore.setState({
+        place: project ? { project } : { device: folder ?? "here" },
+      });
+      set({ memory: signedIn ? memoryAt(place) : null });
     },
 
     ask: async (text) => {

@@ -649,6 +649,43 @@ pub fn feedback_request(method: &str, path: &str) -> Result<reqwest::Method, Str
     }
 }
 
+/// Whether `method` and `path` are about the account's work in the background: the only
+/// requests `account_tasks` sends.
+pub fn tasks_request(method: &str, path: &str) -> Result<reqwest::Method, String> {
+    let only = || Err("Only work in the background goes through here.".to_string());
+    let Some(rest) = path.strip_prefix("/api/tasks") else {
+        return only();
+    };
+    let parts: Vec<&str> = rest.split('/').skip(1).collect();
+    let is_id = |id: &str| {
+        !id.is_empty()
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    };
+    match (method, rest, parts.as_slice()) {
+        ("GET", "", _) => Ok(reqwest::Method::GET),
+        ("POST", "", _) => Ok(reqwest::Method::POST),
+        ("GET", _, [id]) if is_id(id) => Ok(reqwest::Method::GET),
+        ("DELETE", _, [id]) if is_id(id) => Ok(reqwest::Method::DELETE),
+        ("POST", _, [id, "stop" | "again" | "later"]) if is_id(id) => Ok(reqwest::Method::POST),
+        _ => only(),
+    }
+}
+
+/// One request about the account's work in the background. Answers the status and the JSON
+/// body, as `lookup_with` does. Signed out, a 401.
+pub async fn tasks_with(
+    server: &str,
+    store: &impl Store,
+    method: &str,
+    path: &str,
+    json: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let method = tasks_request(method, path)?;
+    signed_in_with(server, store, method, path, json).await
+}
+
 /// One request of the assistant's memory for the signed-in user: its settings, its notes,
 /// a note the assistant keeps, clearing it. Answers the status and the JSON body, as
 /// `lookup_with` does. Signed out, a 401.
@@ -902,6 +939,18 @@ pub async fn account_memory(
     memory_with(&server, &STORE, &method, &path, json).await
 }
 
+/// The account's work in the background, through its server.
+#[tauri::command]
+pub async fn account_tasks(
+    app: tauri::AppHandle,
+    method: String,
+    path: String,
+    json: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let server = server_of(&app)?;
+    tasks_with(&server, &STORE, &method, &path, json).await
+}
+
 /// Rate your experience through the account's server.
 #[tauri::command]
 pub async fn account_feedback(
@@ -1019,6 +1068,24 @@ mod tests {
         assert!(memory_request("GET", "/api/assistant/memory/../../me").is_err());
         assert!(memory_request("GET", "/api/usage").is_err());
         assert!(memory_request("PATCH", "/api/assistant/memory").is_err());
+    }
+
+    #[test]
+    fn task_requests_reach_only_tasks() {
+        assert!(tasks_request("GET", "/api/tasks").is_ok());
+        assert!(tasks_request("POST", "/api/tasks").is_ok());
+        assert!(tasks_request("GET", "/api/tasks/a1_B-2").is_ok());
+        assert!(tasks_request("DELETE", "/api/tasks/a1").is_ok());
+        assert!(tasks_request("POST", "/api/tasks/a1/stop").is_ok());
+        assert!(tasks_request("DELETE", "/api/tasks").is_err());
+        assert!(tasks_request("POST", "/api/tasks/a1").is_err());
+        assert!(tasks_request("GET", "/api/tasks/a1/stop").is_err());
+        assert!(tasks_request("POST", "/api/tasks/a1/other").is_err());
+        assert!(tasks_request("GET", "/api/tasks/").is_err());
+        assert!(tasks_request("GET", "/api/tasks/..").is_err());
+        assert!(tasks_request("GET", "/api/tasks/../me").is_err());
+        assert!(tasks_request("GET", "/api/tasks?x=1").is_err());
+        assert!(tasks_request("GET", "/api/tasks2").is_err());
     }
 
     #[test]
