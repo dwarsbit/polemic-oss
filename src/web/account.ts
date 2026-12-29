@@ -125,9 +125,20 @@ async function memory(args: Record<string, unknown>): Promise<LookupAnswer> {
   return passOn(args);
 }
 
-/** A request about the account's work in the background. */
+/** The paths `account_tasks` sends, as the desktop app's `tasks_request` and `notifications_request`. */
+const TASK_PATHS = [
+  /^\/api\/tasks(\/[\w-]+(\/(stop|again|later))?)?$/,
+  // The account's notifications share the tray's connection.
+  /^\/api\/notifications(\?[\w=&.:%-]*)?$/,
+  /^\/api\/notifications\/(read|file)$/,
+  /^\/api\/notifications\/[\w-]+\/answer(\?[\w=&.:%-]*)?$/,
+  /^\/api\/projects\/[\w-]+\/comments\/[\w-]+\/notice$/,
+];
+
+/** A request about the account's work in the background, or its notifications. */
 async function tasks(args: Record<string, unknown>): Promise<LookupAnswer> {
-  if (!/^\/api\/tasks(\/[\w-]+(\/(stop|again|later))?)?$/.test(String(args.path ?? "")))
+  const path = String(args.path ?? "");
+  if (!TASK_PATHS.some((allowed) => allowed.test(path)))
     throw new Error("Only work in the background goes through here.");
   return passOn(args);
 }

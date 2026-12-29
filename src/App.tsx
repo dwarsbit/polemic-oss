@@ -3,6 +3,8 @@ import { useAccountStore } from "@/store/account";
 import {
   connectTasks,
   FeedbackProvider,
+  setOpenProject,
+  setSystemNotifier,
   SupportProvider,
   systemDetails,
   TaskTray,
@@ -47,6 +49,7 @@ import {
   linkTakePendingOpen,
   openProjectDialog,
   revealBuildFolder,
+  systemNotify,
 } from "@/lib/tauri";
 import { addCommentAtCursor } from "@/lib/editor-comments";
 import { insertWithCompletion, runEditorCommand } from "@/lib/editor-commands";
@@ -134,6 +137,22 @@ function App() {
       : null;
   const hasProject = useProjectStore((s) => s.project !== null);
   const placeKnown = useWorkStore((s) => s.place !== null);
+  // What happens in the open project shows in it: its notifications get no card here.
+  const accountProject = useWorkStore((s) => s.place?.project ?? null);
+  useEffect(() => {
+    setOpenProject(accountProject);
+    return () => setOpenProject(null);
+  }, [accountProject]);
+  // The desktop app says what arrives in the account's notifications while it is in the background.
+  useEffect(
+    () =>
+      isWeb
+        ? undefined
+        : setSystemNotifier((title, body) => {
+            void systemNotify(title, body).catch(() => {});
+          }),
+    [],
+  );
   const signedIn = account?.signedIn ?? false;
   const server = account?.server;
   useEffect(

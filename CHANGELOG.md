@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.56.0 (unreleased)
+
+- **Notifications**: a bell beside your account lists what happened in your projects and your account: an invite to a project or a team, a new comment or an answer to yours, a source that was retracted, a payment that failed. Accept or decline an invite right in the list. A card at the bottom right says what arrives while you work, and the desktop app shows a notification of your computer while its window is in the background. Choose what comes in the apps, on your phone and by email under **Notifications** on your account page.
+- **Comments**: the people you share a project with are told when you comment, answer a comment of theirs or resolve one.
+
 ## 0.55.0 (2026-12-29)
 
 - **Solve and plot**: put your cursor in an equation and select **Solve or plot** to solve it, see the steps, plot it or have your own steps checked, as in our new app Formula. The answer goes into your text as LaTeX and a plot as a figure.

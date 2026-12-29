@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { tellOfComment } from "@/lib/comment-notices";
 import { listComments, saveComments, type Comment } from "@/lib/tauri";
 import { useProjectStore } from "@/store/project";
 
@@ -82,15 +83,18 @@ export const useCommentsStore = create<CommentsState>((set, get) => ({
     const comments = [...get().comments, entry];
     set({ comments });
     await persist(comments);
+    tellOfComment(entry.id, "added");
   },
 
   update: async (id, patch) => {
     if (loading) await loading;
+    const was = get().comments.find((comment) => comment.id === id);
     const comments = get().comments.map((comment) =>
       comment.id === id ? { ...comment, ...patch } : comment,
     );
     set({ comments });
     await persist(comments);
+    if (was && !was.resolved && patch.resolved) tellOfComment(id, "resolved");
   },
 
   remove: async (id) => {

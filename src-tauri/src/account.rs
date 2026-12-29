@@ -673,8 +673,42 @@ pub fn tasks_request(method: &str, path: &str) -> Result<reqwest::Method, String
     }
 }
 
-/// One request about the account's work in the background. Answers the status and the JSON
-/// body, as `lookup_with` does. Signed out, a 401.
+/// Whether `method` and `path` are about the account's notifications: reading the list, marking
+/// read, answering an invite, and telling that a comment was written or resolved. The tray and
+/// the bell share one connection, so `account_tasks` sends these too.
+pub fn notifications_request(method: &str, path: &str) -> Result<reqwest::Method, String> {
+    let only = || Err("Only work in the background goes through here.".to_string());
+    let (route, query) = path.split_once('?').unwrap_or((path, ""));
+    let is_id = |id: &str| {
+        !id.is_empty()
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    };
+    // language=nl&before=2027-01-04T09:00:00.000Z
+    let plain_query = query
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"=&-_.:%".contains(&b));
+    if !plain_query || path.contains('#') {
+        return only();
+    }
+    let parts: Vec<&str> = route.split('/').skip(1).collect();
+    match (method, parts.as_slice()) {
+        ("GET", ["api", "notifications"]) => Ok(reqwest::Method::GET),
+        ("POST", ["api", "notifications", "read"]) if query.is_empty() => Ok(reqwest::Method::POST),
+        ("POST", ["api", "notifications", "file"]) if query.is_empty() => Ok(reqwest::Method::POST),
+        ("POST", ["api", "notifications", id, "answer"]) if is_id(id) => Ok(reqwest::Method::POST),
+        ("POST", ["api", "projects", project, "comments", comment, "notice"])
+            if is_id(project) && is_id(comment) && query.is_empty() =>
+        {
+            Ok(reqwest::Method::POST)
+        }
+        _ => only(),
+    }
+}
+
+/// One request about the account's work in the background, or its notifications. Answers the
+/// status and the JSON body, as `lookup_with` does. Signed out, a 401.
 pub async fn tasks_with(
     server: &str,
     store: &impl Store,
@@ -682,7 +716,7 @@ pub async fn tasks_with(
     path: &str,
     json: Option<String>,
 ) -> Result<serde_json::Value, String> {
-    let method = tasks_request(method, path)?;
+    let method = tasks_request(method, path).or_else(|_| notifications_request(method, path))?;
     signed_in_with(server, store, method, path, json).await
 }
 
@@ -1086,6 +1120,28 @@ mod tests {
         assert!(tasks_request("GET", "/api/tasks/../me").is_err());
         assert!(tasks_request("GET", "/api/tasks?x=1").is_err());
         assert!(tasks_request("GET", "/api/tasks2").is_err());
+    }
+
+    #[test]
+    fn notification_requests_reach_only_notifications() {
+        let ok = |method, path| notifications_request(method, path).is_ok();
+        assert!(ok("GET", "/api/notifications?language=nl"));
+        assert!(ok(
+            "GET",
+            "/api/notifications?language=en&before=2027-01-04T09%3A00%3A00.000Z"
+        ));
+        assert!(ok("POST", "/api/notifications/read"));
+        assert!(ok("POST", "/api/notifications/file"));
+        assert!(ok("POST", "/api/notifications/a1_B-2/answer?language=en"));
+        assert!(ok("POST", "/api/projects/p1/comments/c-1/notice"));
+        assert!(!ok("GET", "/api/notifications/settings"));
+        assert!(!ok("PUT", "/api/notifications/settings"));
+        assert!(!ok("POST", "/api/notifications/../me/answer"));
+        assert!(!ok("GET", "/api/notifications/../me"));
+        assert!(!ok("GET", "/api/notifications?next=/api/me#x"));
+        assert!(!ok("POST", "/api/projects/p1/comments/c1/notice?x=1"));
+        assert!(!ok("POST", "/api/projects/p1/members"));
+        assert!(!ok("DELETE", "/api/notifications"));
     }
 
     #[test]

@@ -18,6 +18,7 @@ mod hosting;
 mod imports;
 mod link;
 mod logparse;
+mod notify;
 mod profile;
 mod secrets;
 mod settings;
@@ -2983,6 +2984,7 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_notification::init())
         // Files dropped on the window may be imported (see `imports`).
         // A window with one webview reports drops as window events,
         // others as webview events: admit both.
@@ -3092,6 +3094,7 @@ pub fn run() {
             account::account_lookup,
             account::account_memory,
             account::account_tasks,
+            notify::system_notify,
             account::account_feedback,
             account::account_cancel_sign_in,
             account::account_sign_out,

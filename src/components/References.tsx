@@ -4,9 +4,11 @@
  * code editor, where the text cites them and in the .bib file.
  */
 
+import { fileNotification } from "@scholarkit/account-menu";
 import {
   noticeLabel,
   NoticePill,
+  noticesToFile,
   useNotices,
   type AskNotices,
   type AskReferences,
@@ -101,6 +103,8 @@ export function ReferencesProvider({ children }: { children: ReactNode }) {
     referencesProject(project),
     works,
     signedIn ? askNotices : null,
+    // Also into the account's notifications, for a project that is in the account.
+    (fresh) => noticesToFile(fresh, works).forEach(fileNotification),
   );
 
   const tones = useMemo(() => {

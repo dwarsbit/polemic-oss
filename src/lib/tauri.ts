@@ -1341,6 +1341,12 @@ export function accountMemory(
   });
 }
 
+/** Shows a notification of the computer's own; nothing in a browser. */
+export function systemNotify(title: string, body: string): Promise<void> {
+  if (!isTauri()) return Promise.resolve();
+  return invoke<void>("system_notify", { title, body });
+}
+
 /** A request about the account's work in the background, through its server, signed in. */
 export function accountTasks(
   method: "GET" | "POST" | "DELETE",
