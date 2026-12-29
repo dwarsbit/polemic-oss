@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.54.1 (unreleased)
+
+- **A calmer top bar**: **Share** opens a menu, as in Cursive, with **Share with people…**, **Export PDF…** and **Draft talk or poster…**. **Compile on save** is under the arrow next to **Compile**.
+- **Take a snapshot online**: in the browser, and under **Online snapshots** in the desktop app, **+** keeps your project as it is now, with a name if you like. The list is sorted by day, and you can rename and delete snapshots.
+- **Snapshots after a break**: automatic snapshots go by the days you worked on the project, so one you leave alone for months keeps its history. When you start again, the project as you left it is kept too. All online snapshots now count toward your storage, and the oldest automatic ones make room when it's full.
+- **Preview while compiling**: until your first PDF is there, the preview shows the outline of a page. It says that you're waiting for a compile server only when that takes more than a few seconds.
+- **Rules you turned off**: in the browser, **Settings**, **Writing** lists the grammar and style rules only once you turned one off.
+- **Fixed**: the preview said "Waiting for a compile server" while a server was already compiling your project.
+- **Fixed**: at some window sizes, the preview kept resizing the pages without end.
+- **Fixed**: in the browser, **Allow compiling** in the assistant's menu works, and so does the assistant's own question to compile your project.
+- **Fixed**: menus under a button, and the dropdowns in **Settings** and dialogs, have the same text size and height as in the other apps, instead of larger ones.
+- **Fixed**: menus have a thin border again, not a double one.
+- **Fixed**: the pointer turns into a hand over every button, as in the other apps.
+
 ## 0.54.0 (2026-12-28)
 
 - **Comments on your dashboard**: open comments from your review links now show on the Scholarkit dashboard. Click one and the project opens with its **Comments** panel.

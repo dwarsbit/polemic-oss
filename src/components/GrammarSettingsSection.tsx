@@ -87,20 +87,6 @@ export function GrammarSettingsSection() {
   const upgrade = useUpgrade();
   const accountPage = account ? pageAddress("/account", account.server) : null;
 
-  // Online, Polemic's checker is the only one.
-  if (!features.grammarChoice) {
-    return (
-      <div className="space-y-4 py-4">
-        {problem && (
-          <p className="text-xs text-destructive" role="status">
-            {problem.message}
-          </p>
-        )}
-        <GrammarRulesList />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-4 py-4">
       <div>
@@ -256,9 +242,9 @@ export function GrammarSettingsSection() {
   );
 }
 
-/** Switches for individual rules: the switched-off ones first, then a
- *  search over the built-in checker's rules. */
-function GrammarRulesList() {
+/** Switches for individual rules: the ones turned off, if any, then a search over the built-in
+ *  checker's rules. `titled` when the card around it already names the ones turned off. */
+export function GrammarRulesList({ titled = false }: { titled?: boolean }) {
   const grammar = useSettingsStore((s) => s.grammar);
   const setGrammar = useSettingsStore((s) => s.setGrammar);
   const [rules, setRules] = useState<GrammarRule[]>([]);
@@ -316,17 +302,9 @@ function GrammarRulesList() {
 
   return (
     <div>
-      <p className="text-xs text-muted-foreground">
-        {rules.length > 0
-          ? t(
-              "Rules switched off ({count}). Right-click an underline and pick “Turn off this rule”, or find one here.",
-              { count: grammar.disabledRules.length },
-            )
-          : t(
-              "Rules switched off ({count}). Right-click an underline and pick “Turn off this rule”.",
-              { count: grammar.disabledRules.length },
-            )}
-      </p>
+      {!titled && grammar.disabledRules.length > 0 && (
+        <p className="text-xs text-muted-foreground">{t("Rules you turned off")}</p>
+      )}
       {grammar.disabledRules.length > 0 && (
         <ul className="mt-1 divide-y">
           {grammar.disabledRules.map((id) => row(id, false))}

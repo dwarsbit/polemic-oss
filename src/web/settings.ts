@@ -165,6 +165,14 @@ export const settingsCommands: Record<string, (args: Args) => unknown> = {
       s.grammar = args.grammar as Settings["grammar"];
     }),
 
+  // As set_assistant_compile in src-tauri/src/lib.rs.
+  set_assistant_compile: (args) =>
+    updateSettings((s) => {
+      const path = String(args.projectPath);
+      s.assistantCompileProjects = s.assistantCompileProjects.filter((p) => p !== path);
+      if (args.allowed) s.assistantCompileProjects.push(path);
+    }),
+
   remove_recent_project: (args) =>
     updateSettings((s) => {
       s.recentProjects = s.recentProjects.filter((r) => r.path !== args.path);

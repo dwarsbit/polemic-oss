@@ -26,7 +26,11 @@ import { AccountSettingsSection } from "@/components/AccountSettingsSection";
 import { AiSettingsSection } from "@/components/AiSettingsSection";
 import { CompileSettingsSection } from "@/components/CompileSettingsSection";
 import { GitAccountsSection } from "@/components/GitAccountsSection";
-import { GrammarSettingsSection } from "@/components/GrammarSettingsSection";
+import {
+  GrammarRulesList,
+  GrammarSettingsSection,
+} from "@/components/GrammarSettingsSection";
+import { useGrammarStatus } from "@/lib/grammar-check";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { MemorySettingsSection } from "@/components/MemorySettingsSection";
 import { PolemicMark } from "@/components/PolemicLogo";
@@ -133,6 +137,7 @@ export function SettingsDialog({
   const setReopenLastProject = useSettingsStore((s) => s.setReopenLastProject);
   const autoIncludeNewFiles = useSettingsStore((s) => s.autoIncludeNewFiles);
   const grammar = useSettingsStore((s) => s.grammar);
+  const grammarProblem = useGrammarStatus((s) => s.problem);
   const setGrammar = useSettingsStore((s) => s.setGrammar);
   const assistantSource = useSettingsStore((s) =>
     readAssistantSource(s.assistantSource, s.ai),
@@ -863,6 +868,11 @@ export function SettingsDialog({
                   label={t("Check grammar and style")}
                 />
               ),
+              after: !features.grammarChoice && grammarProblem && (
+                <p className="mt-1 text-xs text-destructive" role="status">
+                  {grammarProblem.message}
+                </p>
+              ),
             },
             {
               id: "english-variant",
@@ -892,16 +902,15 @@ export function SettingsDialog({
           ],
         },
         {
-          title: features.grammarChoice ? t("Checker and rules") : t("Rules"),
+          title: t("Checker and rules"),
+          hidden: !features.grammarChoice,
           rows: [
             {
               id: "grammar-checker",
-              label: features.grammarChoice ? t("Checker and rules") : t("Rules"),
-              description: features.grammarChoice
-                ? t(
-                    "Built in, offline and English only. Polemic or a LanguageTool server check every language.",
-                  )
-                : t("Polemic checks every language, on every plan."),
+              label: t("Checker and rules"),
+              description: t(
+                "Built in, offline and English only. Polemic or a LanguageTool server check every language.",
+              ),
               keywords: t(
                 "languagetool polemic server rules disable passive voice checker",
               ),
@@ -909,6 +918,24 @@ export function SettingsDialog({
             },
           ],
           content: <GrammarSettingsSection />,
+        },
+        {
+          // Online, Polemic's checker is the only one, so only the rules are left to set.
+          title: t("Rules you turned off"),
+          hidden: features.grammarChoice || grammar.disabledRules.length === 0,
+          rows: [
+            {
+              id: "grammar-rules",
+              label: t("Rules you turned off"),
+              keywords: t("rules disable passive voice checker"),
+              control: null,
+            },
+          ],
+          content: (
+            <div className="pb-2">
+              <GrammarRulesList titled />
+            </div>
+          ),
         },
       ],
     },

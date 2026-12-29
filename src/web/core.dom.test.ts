@@ -131,6 +131,19 @@ describe("web invoke", () => {
     expect(settings.previewZoom).toBe(1.25);
   });
 
+  it("lets the assistant compile a project, and takes it back", async () => {
+    const allow = (projectPath: string, allowed: boolean) =>
+      invoke<Settings>("set_assistant_compile", { projectPath, allowed });
+    await allow("/projects/p1", true);
+    await allow("/projects/p1", true);
+    await allow("/projects/p2", true);
+    const settings = await invoke<Settings>("get_settings");
+    expect(settings.assistantCompileProjects).toEqual(["/projects/p1", "/projects/p2"]);
+    expect((await allow("/projects/p1", false)).assistantCompileProjects).toEqual([
+      "/projects/p2",
+    ]);
+  });
+
   it("falls back to the defaults over unreadable storage", async () => {
     localStorage.setItem("polemic.settings", "{not json");
     expect(await invoke("get_settings")).toEqual(withProjects(defaultSettings()));

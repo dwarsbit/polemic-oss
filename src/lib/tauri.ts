@@ -1587,13 +1587,16 @@ export function shareLeave(projectDir: string): Promise<void> {
 }
 
 /** How an online snapshot came to be: once an hour while the project
- *  changes, just before a restore, or published for review. */
-export type HistoryKind = "hourly" | "restore" | "published";
+ *  changes, just before a restore, published for review, or taken by
+ *  someone. */
+export type HistoryKind = "hourly" | "restore" | "published" | "manual";
 
 /** One of the project's online snapshots. */
 export interface HistorySnapshot {
   id: string;
   kind: HistoryKind;
+  /** What someone called it; only manual ones can have a name. */
+  name?: string | null;
   size: number;
   createdAt: string;
 }
@@ -1615,6 +1618,35 @@ export function shareHistoryFiles(
   snapshotId: string,
 ): Promise<HistoryFiles> {
   return invoke<HistoryFiles>("share_history_files", { projectDir, snapshotId });
+}
+
+/** Keeps the server's copy as it is now, under a name or without one. */
+export function shareTakeSnapshot(
+  projectDir: string,
+  name: string | null,
+): Promise<HistorySnapshot> {
+  return invoke<HistorySnapshot>("share_take_snapshot", { projectDir, name });
+}
+
+/** Names a snapshot someone took; null takes the name away. */
+export function shareRenameSnapshot(
+  projectDir: string,
+  snapshotId: string,
+  name: string | null,
+): Promise<HistorySnapshot> {
+  return invoke<HistorySnapshot>("share_rename_snapshot", {
+    projectDir,
+    snapshotId,
+    name,
+  });
+}
+
+/** Deletes a snapshot someone took, for everyone. */
+export function shareDeleteSnapshot(
+  projectDir: string,
+  snapshotId: string,
+): Promise<void> {
+  return invoke("share_delete_snapshot", { projectDir, snapshotId });
 }
 
 /** Restores the whole project from an online snapshot, or only `paths`,

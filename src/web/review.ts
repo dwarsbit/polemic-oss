@@ -317,6 +317,39 @@ export const reviewCommands: Record<string, (args: Args) => unknown> = {
       ),
     ),
 
+  share_take_snapshot: async (args) => {
+    const open = project(args);
+    await edgesSynced(
+      open,
+      shareError(
+        "unavailable",
+        t(
+          "Your latest edits haven't reached Polemic yet. Check your connection and try again.",
+        ),
+      ),
+    );
+    return call<HistorySnapshot>(`/api/projects/${open.id}/history`, {
+      method: "POST",
+      json: { name: args.name ?? null },
+    });
+  },
+
+  share_rename_snapshot: (args) =>
+    aboutSnapshot(
+      call<HistorySnapshot>(
+        `/api/projects/${project(args).id}/history/${encodeURIComponent(String(args.snapshotId))}`,
+        { method: "PATCH", json: { name: args.name ?? null } },
+      ),
+    ),
+
+  share_delete_snapshot: (args) =>
+    gone(
+      call(
+        `/api/projects/${project(args).id}/history/${encodeURIComponent(String(args.snapshotId))}`,
+        { method: "DELETE" },
+      ),
+    ),
+
   share_restore: (args) =>
     aboutSnapshot(
       call(

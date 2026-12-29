@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kindLabel, onlineChanges } from "@/lib/online-snapshots";
+import { onlineChanges, snapshotComment, snapshotDays } from "@/lib/online-snapshots";
 
 describe("onlineChanges", () => {
   it("lists what differs between a snapshot and the project now", () => {
@@ -39,9 +39,39 @@ describe("onlineChanges", () => {
     });
   });
 
-  it("names the snapshots that aren't hourly", () => {
-    expect(kindLabel("hourly")).toBeNull();
-    expect(kindLabel("restore")).toBe("Before a restore");
-    expect(kindLabel("published")).toBe("Published");
+  it("says how a snapshot came to be, or its name", () => {
+    expect(snapshotComment({ kind: "hourly" })).toBe("Automatic");
+    expect(snapshotComment({ kind: "restore" })).toBe("Before a restore");
+    expect(snapshotComment({ kind: "published" })).toBe("Published");
+    expect(snapshotComment({ kind: "manual", name: null })).toBe("Taken by hand");
+    expect(snapshotComment({ kind: "manual", name: "Sent" })).toBe("Sent");
+  });
+});
+
+describe("snapshotDays", () => {
+  it("puts snapshots under the reader's own days", () => {
+    const now = new Date(2026, 11, 29, 12);
+    const at = (...parts: [number, number, number, number]) => ({
+      id: parts.join("-"),
+      kind: "hourly" as const,
+      size: 1,
+      createdAt: new Date(...parts).toISOString(),
+    });
+    const days = snapshotDays(
+      [
+        at(2026, 11, 29, 11),
+        at(2026, 11, 29, 0),
+        at(2026, 11, 28, 23),
+        at(2026, 11, 18, 14),
+        at(2025, 11, 18, 14),
+      ],
+      now,
+    );
+    expect(days.map((d) => [d.day, d.snapshots.length])).toEqual([
+      ["Today", 2],
+      ["Yesterday", 1],
+      ["December 18", 1],
+      ["December 18, 2025", 1],
+    ]);
   });
 });

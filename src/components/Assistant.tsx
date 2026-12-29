@@ -16,7 +16,9 @@ import {
   Languages,
   MoreHorizontal,
   Scissors,
+  Settings,
   Sparkles,
+  SquarePen,
   Table,
   Workflow,
   Wrench,
@@ -193,6 +195,8 @@ function OptionsMenu({ trigger }: { trigger: "mode" | "icon" }) {
         <DropdownMenuCheckboxItem
           checked={compileAllowed}
           disabled={projectPath === null}
+          // The menu stays open, so the check shows.
+          onSelect={(event) => event.preventDefault()}
           onCheckedChange={(checked) => {
             if (projectPath !== null)
               void useSettingsStore
@@ -200,15 +204,23 @@ function OptionsMenu({ trigger }: { trigger: "mode" | "icon" }) {
                 .setAssistantCompile(projectPath, checked === true);
           }}
         >
-          {t("Allow compiling")}
+          <span className="flex flex-col">
+            <span>{t("Allow compiling")}</span>
+            <span className="text-2xs text-muted-foreground">
+              {t("Compiles this project to check a fix")}
+            </span>
+          </span>
         </DropdownMenuCheckboxItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => useAssistantStore.getState().clear()}>
+          <SquarePen className="size-3.5 text-muted-foreground" />
           {t("New conversation")}
         </DropdownMenuItem>
         {features.ownAiProvider && (
           <DropdownMenuItem
             onSelect={() => useSettingsStore.getState().openSettings("assistant")}
           >
+            <Settings className="size-3.5 text-muted-foreground" />
             {t("Assistant settings…")}
           </DropdownMenuItem>
         )}

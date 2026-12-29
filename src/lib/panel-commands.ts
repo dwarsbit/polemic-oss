@@ -13,6 +13,7 @@ export type PanelCommand =
   | "toggle-log"
   | "show-bibliography"
   | "show-version-control"
+  | "show-online-snapshots"
   | "show-assistant"
   | "hide-assistant"
   | "show-citation-check";

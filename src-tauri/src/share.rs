@@ -614,13 +614,16 @@ pub struct SharePeople {
 }
 
 /// A snapshot of the project's history (contracts' `historySnapshot`):
-/// "hourly" while it changes, "restore" just before a restore, or
-/// "published" for review.
+/// "hourly" while it changes, "restore" just before a restore,
+/// "published" for review, or "manual" when someone took it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct HistorySnapshot {
     pub id: String,
     pub kind: String,
+    /// What someone called a manual one.
+    #[serde(default)]
+    pub name: Option<String>,
     pub size: u64,
     pub created_at: String,
 }
@@ -1220,6 +1223,55 @@ impl<'a> Session<'a> {
         .map_err(about_snapshot)
     }
 
+    /// Keeps the server's copy as it is now (owner and editors).
+    pub async fn take_snapshot(
+        &self,
+        id: &str,
+        name: Option<&str>,
+    ) -> Result<HistorySnapshot, ShareError> {
+        let id = checked_id(id)?;
+        self.json(
+            self.client
+                .post(self.url(&format!("/api/projects/{id}/history")))
+                .json(&serde_json::json!({ "name": name })),
+        )
+        .await
+    }
+
+    /// Names a snapshot someone took, or takes its name away.
+    pub async fn rename_snapshot(
+        &self,
+        id: &str,
+        snapshot_id: &str,
+        name: Option<&str>,
+    ) -> Result<HistorySnapshot, ShareError> {
+        let id = checked_id(id)?;
+        let snapshot_id = checked_id(snapshot_id)?;
+        self.json(
+            self.client
+                .patch(self.url(&format!("/api/projects/{id}/history/{snapshot_id}")))
+                .json(&serde_json::json!({ "name": name })),
+        )
+        .await
+        .map_err(about_snapshot)
+    }
+
+    /// Deletes a snapshot someone took. One already gone is fine.
+    pub async fn delete_snapshot(&self, id: &str, snapshot_id: &str) -> Result<(), ShareError> {
+        let id = checked_id(id)?;
+        let snapshot_id = checked_id(snapshot_id)?;
+        match self
+            .send(
+                self.client
+                    .delete(self.url(&format!("/api/projects/{id}/history/{snapshot_id}"))),
+            )
+            .await
+        {
+            Err(e) if e.kind != ShareErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        }
+    }
+
     /// Restores the whole project from a snapshot, or only `paths`, as
     /// edits on the server's copy (owner and editors).
     pub async fn restore(
@@ -1626,6 +1678,46 @@ pub async fn share_history_files(
     let cx = context(&app, &project_dir)?;
     let id = cx.link()?.project_id;
     cx.check(cx.session()?.history_files(&id, &snapshot_id).await)
+}
+
+/// Keeps the server's copy as it is now; the folder's changes go up
+/// first, with a sync the webview runs.
+#[tauri::command]
+pub async fn share_take_snapshot(
+    app: tauri::AppHandle,
+    project_dir: String,
+    name: Option<String>,
+) -> Result<HistorySnapshot, ShareError> {
+    let cx = context(&app, &project_dir)?;
+    let id = cx.link()?.project_id;
+    cx.check(cx.session()?.take_snapshot(&id, name.as_deref()).await)
+}
+
+#[tauri::command]
+pub async fn share_rename_snapshot(
+    app: tauri::AppHandle,
+    project_dir: String,
+    snapshot_id: String,
+    name: Option<String>,
+) -> Result<HistorySnapshot, ShareError> {
+    let cx = context(&app, &project_dir)?;
+    let id = cx.link()?.project_id;
+    cx.check(
+        cx.session()?
+            .rename_snapshot(&id, &snapshot_id, name.as_deref())
+            .await,
+    )
+}
+
+#[tauri::command]
+pub async fn share_delete_snapshot(
+    app: tauri::AppHandle,
+    project_dir: String,
+    snapshot_id: String,
+) -> Result<(), ShareError> {
+    let cx = context(&app, &project_dir)?;
+    let id = cx.link()?.project_id;
+    cx.check(cx.session()?.delete_snapshot(&id, &snapshot_id).await)
 }
 
 /// Restores the server's copy from a snapshot; the folder gets it with
@@ -2236,6 +2328,41 @@ mod tests {
         let body: serde_json::Value = serde_json::from_slice(&seen[3].body).unwrap();
         assert_eq!(body, serde_json::json!({}));
         assert!(block(session.history_files(ID, "../x")).is_err());
+    }
+
+    #[test]
+    fn takes_renames_and_deletes_snapshots() {
+        const SNAP: &str = "SnApShOtIdXxXxXxXxXx-_";
+        let named = |name: &str| {
+            format!(
+                r#"{{"id":"{SNAP}","kind":"manual","name":{name},"size":120,"createdAt":"2026-12-29T10:00:00.000Z"}}"#
+            )
+        };
+        let (server, handle) = stub(vec![
+            json("201 Created", &named(r#""Draft""#)),
+            json("200 OK", &named("null")),
+            "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".to_string(),
+            json(
+                "404 Not Found",
+                r#"{"error":"not_found","message":"No such snapshot"}"#,
+            ),
+        ]);
+        let session = Session::new(&server, "tok").unwrap();
+        let taken = block(session.take_snapshot(ID, Some("Draft"))).unwrap();
+        assert_eq!(taken.name.as_deref(), Some("Draft"));
+        let renamed = block(session.rename_snapshot(ID, SNAP, None)).unwrap();
+        assert_eq!(renamed.name, None);
+        block(session.delete_snapshot(ID, SNAP)).unwrap();
+        // One already gone is what a delete asked for.
+        block(session.delete_snapshot(ID, SNAP)).unwrap();
+        let seen = handle.join().unwrap();
+        assert_eq!(seen[0].path, format!("/api/projects/{ID}/history"));
+        let body: serde_json::Value = serde_json::from_slice(&seen[0].body).unwrap();
+        assert_eq!(body, serde_json::json!({ "name": "Draft" }));
+        assert_eq!(seen[1].method, "PATCH");
+        assert_eq!(seen[2].method, "DELETE");
+        assert_eq!(seen[2].path, format!("/api/projects/{ID}/history/{SNAP}"));
+        assert!(block(session.delete_snapshot(ID, "../x")).is_err());
     }
 
     /// Against a running Scholarkit server: POLEMIC_E2E_SERVER, a desktop

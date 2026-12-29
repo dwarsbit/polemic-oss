@@ -119,4 +119,19 @@ describe("GrammarSettingsSection", () => {
       "http://localhost:8081/v2",
     );
   });
+
+  it("names the rules you turned off only when there are any", async () => {
+    await render();
+    expect(host.textContent).not.toContain("Rules you turned off");
+    await act(async () =>
+      useSettingsStore.setState({
+        grammar: { ...grammar, disabledRules: ["PASSIVE_VOICE"] },
+      }),
+    );
+    expect(host.textContent).toContain("Rules you turned off");
+    await act(async () =>
+      host.querySelector<HTMLElement>('[aria-label="PASSIVE_VOICE"]')!.click(),
+    );
+    expect(tauri.updateGrammarSettings).toHaveBeenCalledWith(grammar);
+  });
 });

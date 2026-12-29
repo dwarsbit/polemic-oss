@@ -31,6 +31,11 @@ vi.mock("@/lib/tauri", () => ({
   shareRestore: vi.fn(async () => {
     order.push("restore");
   }),
+  shareTakeSnapshot: vi.fn(async () => {
+    order.push("take");
+  }),
+  shareRenameSnapshot: vi.fn(async () => {}),
+  shareDeleteSnapshot: vi.fn(async () => {}),
 }));
 
 vi.mock("@/store/link", () => {
@@ -49,6 +54,9 @@ vi.mock("@/store/project", () => {
   const state = {
     project: { name: "Thesis", path: "/home/ada/thesis" },
     buffers: { "main.tex": "Hello again.\n" } as Record<string, string>,
+    flushBuffers: vi.fn(async () => {
+      order.push("save");
+    }),
   };
   const useProjectStore = (selector: (s: typeof state) => unknown) => selector(state);
   useProjectStore.getState = () => state;
@@ -57,6 +65,7 @@ vi.mock("@/store/project", () => {
 
 import { OnlineSnapshotsPanel } from "@/components/OnlineSnapshotsPanel";
 import * as tauri from "@/lib/tauri";
+import { ContextMenuHost } from "@scholarkit/menu";
 
 let root: Root | null = null;
 
@@ -80,6 +89,7 @@ async function render() {
     root!.render(
       <QueryClientProvider client={client}>
         <OnlineSnapshotsPanel label="Online snapshots" />
+        <ContextMenuHost />
       </QueryClientProvider>,
     ),
   );
@@ -96,6 +106,27 @@ async function click(target: HTMLButtonElement | undefined) {
   expect(target).toBeDefined();
   await act(async () => target!.click());
   await settle();
+}
+
+/** The entries of the menu behind the nth row's Options button. */
+async function openOptions(row: number) {
+  await click(buttons("Options")[row]);
+  return [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+}
+
+async function choose(row: number, label: string) {
+  const item = (await openOptions(row)).find((i) => i.textContent?.trim() === label);
+  expect(item).toBeDefined();
+  await act(async () => item!.click());
+  await settle();
+}
+
+function type(input: HTMLInputElement, value: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+    input,
+    value,
+  );
+  input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 describe("OnlineSnapshotsPanel", () => {
@@ -117,9 +148,8 @@ describe("OnlineSnapshotsPanel", () => {
   it("lists the snapshots and restores one for everyone, after syncing", async () => {
     await render();
     expect(text()).toContain("Before a restore");
-    expect(buttons("Restore this snapshot")).toHaveLength(2);
-
-    await click(buttons("Restore this snapshot")[1]);
+    expect(text()).toContain("Automatic");
+    await choose(1, "Restore…");
     expect(text()).toContain("The project as it is now is kept as a snapshot first");
     await click(buttons("Restore")[0]);
     expect(tauri.shareRestore).toHaveBeenCalledWith(
@@ -133,7 +163,7 @@ describe("OnlineSnapshotsPanel", () => {
 
   it("shows what changed since a snapshot, unsaved edits included, and restores a file", async () => {
     await render();
-    await click(buttons("View changes against the current project")[1]);
+    await choose(1, "See changes");
     await loaded();
     expect(text()).toContain("main.tex");
     expect(text()).toContain("notes.tex");
@@ -147,8 +177,62 @@ describe("OnlineSnapshotsPanel", () => {
   it("lets commenters look without restoring", async () => {
     server.writable = false;
     await render();
-    expect(buttons("Restore this snapshot")).toHaveLength(0);
-    await click(buttons("View changes against the current project")[0]);
+    expect(buttons("Take a snapshot")).toHaveLength(0);
+    const labels = (await openOptions(0)).map((i) => i.textContent?.trim());
+    expect(labels).toEqual(["See changes"]);
+    await choose(0, "See changes");
     expect(buttons("Restore this file from the snapshot")).toHaveLength(0);
+  });
+
+  it("takes a snapshot under a name, once the edits are on the server", async () => {
+    await render();
+    await click(buttons("Take a snapshot")[0]);
+    const input = document.querySelector<HTMLInputElement>("#snapshot-name")!;
+    await act(async () => type(input, " Before the rewrite "));
+    await click(buttons("Take snapshot")[0]);
+    expect(tauri.shareTakeSnapshot).toHaveBeenCalledWith(
+      "/home/ada/thesis",
+      "Before the rewrite",
+    );
+    expect(order).toEqual(["save", "sync", "take"]);
+    expect(document.querySelector("#snapshot-name")).toBeNull();
+  });
+
+  it("renames and deletes one, and doesn't delete what review links show", async () => {
+    server.snapshots = [
+      {
+        id: "s3",
+        kind: "manual",
+        name: "Draft",
+        size: 10,
+        createdAt: "2026-11-07T13:00:00.000Z",
+      },
+      { id: "s2", kind: "published", size: 10, createdAt: "2026-11-07T12:00:00.000Z" },
+    ];
+    await render();
+    await choose(0, "Rename");
+    const input = document.querySelector<HTMLInputElement>('input[aria-label="Name"]')!;
+    expect(input.value).toBe("Draft");
+    await act(async () => {
+      type(input, "Sent");
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    await settle();
+    expect(tauri.shareRenameSnapshot).toHaveBeenCalledTimes(1);
+    expect(tauri.shareRenameSnapshot).toHaveBeenCalledWith(
+      "/home/ada/thesis",
+      "s3",
+      "Sent",
+    );
+
+    await choose(0, "Delete…");
+    expect(text()).toContain("Delete the snapshot “Draft”");
+    await click(buttons("Delete")[0]);
+    expect(tauri.shareDeleteSnapshot).toHaveBeenCalledWith("/home/ada/thesis", "s3");
+
+    const labels = (await openOptions(1)).map((i) => i.textContent?.trim());
+    expect(labels).toEqual(["See changes", "Restore…"]);
   });
 });

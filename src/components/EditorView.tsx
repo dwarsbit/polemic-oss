@@ -323,6 +323,11 @@ export function EditorView() {
       setRightTab("version-control");
       if (!propertiesOpen) propertiesRef.current?.expand();
     });
+    setPanelCommandHandler("show-online-snapshots", () => {
+      if (!onlineSnapshots) return;
+      setRightTab("online-snapshots");
+      if (!propertiesOpen) propertiesRef.current?.expand();
+    });
     setPanelCommandHandler("show-assistant", () => {
       setRightTab("assistant");
       const panel = propertiesRef.current;
@@ -349,6 +354,7 @@ export function EditorView() {
       setPanelCommandHandler("toggle-log", null);
       setPanelCommandHandler("show-bibliography", null);
       setPanelCommandHandler("show-version-control", null);
+      setPanelCommandHandler("show-online-snapshots", null);
       setPanelCommandHandler("show-assistant", null);
       setPanelCommandHandler("hide-assistant", null);
       setPanelCommandHandler("show-citation-check", null);

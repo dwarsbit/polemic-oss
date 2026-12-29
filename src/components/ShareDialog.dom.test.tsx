@@ -147,7 +147,6 @@ vi.mock("@/lib/tauri", () => ({
 }));
 
 import { ShareDialog } from "@/components/ShareDialog";
-import { ShareButton } from "@/components/ShareButton";
 import * as tauri from "@/lib/tauri";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useDialogsStore } from "@/store/dialogs";
@@ -506,14 +505,5 @@ describe("ShareDialog", () => {
     server.info = null;
     await act(async () => useLinkStore.getState().start("/home/ada/thesis"));
     expect(useLinkStore.getState().notice).toBeNull();
-  });
-});
-
-describe("ShareButton", () => {
-  it("opens the Share dialog", async () => {
-    linked();
-    await mount(<ShareButton />);
-    await click("Share");
-    expect(useDialogsStore.getState().shareOpen).toBe(true);
   });
 });

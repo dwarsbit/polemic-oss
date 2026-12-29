@@ -7,7 +7,8 @@
 
 import { lineDiff } from "@/lib/diff";
 import type { FolderEntry } from "@/lib/project-doc";
-import type { HistoryFiles, HistoryKind } from "@/lib/tauri";
+import type { HistoryFiles, HistorySnapshot } from "@/lib/tauri";
+import { formatDate, t } from "@scholarkit/i18n";
 
 export interface OnlineChange {
   path: string;
@@ -75,26 +76,60 @@ export function onlineChanges(
   return changes.sort((x, y) => x.path.localeCompare(y.path));
 }
 
-/** What the list says about a snapshot besides its time. */
-export function kindLabel(kind: HistoryKind): string | null {
+/** What the list says about a snapshot under its time: its name, or how it came to be. */
+export function snapshotComment({
+  kind,
+  name,
+}: Pick<HistorySnapshot, "kind" | "name">): string {
+  if (name) return name;
   switch (kind) {
     case "restore":
-      return "Before a restore";
+      return t("Before a restore");
     case "published":
-      return "Published";
+      return t("Published");
+    case "manual":
+      return t("Taken by hand");
     default:
-      return null;
+      return t("Automatic");
   }
 }
 
-/** A snapshot's time, short enough for the panel: "Nov 7, 1:39 PM". */
-export function snapshotTime(createdAt: string, now = new Date()): string {
-  const at = new Date(createdAt);
-  return at.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    ...(at.getFullYear() !== now.getFullYear() && { year: "numeric" }),
+/** Its time of day, on the reader's own clock: "11:11" or "11:11 AM". */
+export function snapshotTime(createdAt: string): string {
+  return new Date(createdAt).toLocaleTimeString(undefined, {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+const startOfDay = (at: Date) =>
+  new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
+
+/** "Today", "Yesterday", "December 18", and with the year when it is another one. */
+export function dayLabel(at: Date, now = new Date()): string {
+  const days = Math.round((startOfDay(now) - startOfDay(at)) / 86_400_000);
+  if (days === 0) return t("Today");
+  if (days === 1) return t("Yesterday");
+  return formatDate(at, {
+    month: "long",
+    day: "numeric",
+    ...(at.getFullYear() !== now.getFullYear() && { year: "numeric" }),
+  });
+}
+
+/** Snapshots, newest first, under the day they were taken. */
+export function snapshotDays(
+  snapshots: HistorySnapshot[],
+  now = new Date(),
+): { day: string; snapshots: HistorySnapshot[] }[] {
+  const days: { day: string; snapshots: HistorySnapshot[] }[] = [];
+  let last: number | null = null;
+  for (const snapshot of snapshots) {
+    const at = new Date(snapshot.createdAt);
+    const start = startOfDay(at);
+    if (start !== last) days.push({ day: dayLabel(at, now), snapshots: [] });
+    last = start;
+    days.at(-1)!.snapshots.push(snapshot);
+  }
+  return days;
 }

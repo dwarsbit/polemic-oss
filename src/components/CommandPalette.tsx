@@ -68,7 +68,7 @@ import { t } from "@scholarkit/i18n";
 /** Commands for desktop features the browser build leaves out. */
 const HIDDEN_COMMANDS = new Set([
   ...(features.localFiles ? [] : ["open-project", "reveal-build"]),
-  ...(features.versionControl ? [] : ["commit", "snapshot"]),
+  ...(features.versionControl ? [] : ["commit"]),
 ]);
 
 interface Command {
@@ -429,17 +429,31 @@ export function CommandPalette() {
         keywords: snippet.keywords,
         run: () => insertTikzSnippet(snippet.id),
       })),
-      ...(versionControl === "snapshots"
+      // In the browser, snapshots are the server's, and only who can edit takes them.
+      ...(isWeb
         ? [
             {
               id: "snapshot",
-              title: t("Take snapshot"),
+              title: t("Take snapshot…"),
               icon: Camera,
               keywords: t("backup version save"),
-              run: () => void useProjectStore.getState().takeSnapshot(),
+              run: () => {
+                runPanelCommand("show-online-snapshots");
+                useDialogsStore.getState().setTakeSnapshotOpen(true);
+              },
             },
           ]
-        : []),
+        : versionControl === "snapshots"
+          ? [
+              {
+                id: "snapshot",
+                title: t("Take snapshot"),
+                icon: Camera,
+                keywords: t("backup version save"),
+                run: () => void useProjectStore.getState().takeSnapshot(),
+              },
+            ]
+          : []),
       {
         id: "toggle-autocompile",
         title: usePreviewStore.getState().autoCompile

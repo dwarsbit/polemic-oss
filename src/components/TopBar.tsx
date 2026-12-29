@@ -1,7 +1,6 @@
 import { errorText } from "@/lib/error-text";
-import { cn } from "cn";
 import { useState } from "react";
-import { Eye, FolderOpen, Loader2, Play, Sparkles, Zap } from "lucide-react";
+import { ChevronDown, Eye, FolderOpen, Loader2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
@@ -10,7 +9,7 @@ import { AskAssistantButton } from "@/components/Assistant";
 import { DraftDialog } from "@/components/DraftDialog";
 import { EditorFaceToggle } from "@/components/EditorFaceToggle";
 import { PresenceAvatars } from "@/components/PresenceAvatars";
-import { ShareButton } from "@/components/ShareButton";
+import { ShareMenu } from "@/components/ShareMenu";
 import { HomeIcon } from "@/components/HomeIcon";
 import { STOPLIGHT_WIDTH, hasTrafficLights, modKey } from "@/lib/platform";
 import { isTauri } from "@/lib/tauri";
@@ -19,10 +18,11 @@ import { usePreviewStore } from "@/store/preview";
 import { useProjectStore } from "@/store/project";
 import { useSettingsStore } from "@/store/settings";
 import { t } from "@scholarkit/i18n";
+import { showMenu } from "@scholarkit/menu";
 /**
  * The persistent window header: Polemic's icon (the list of
  * Scholarkit's apps), the project's name (a click renames it) and, on the desktop, All projects on the left, the Visual/Code switch in the center, and the
- * preview, auto-compile and Compile controls on the right, then Share
+ * preview and Compile controls on the right (compile on save is under Compile's arrow), then Share
  * and the account's avatar when signed in.
  */
 export function TopBar() {
@@ -166,33 +166,6 @@ export function TopBar() {
           <ButtonGroup>
             <Button
               variant="outline"
-              size="icon-sm"
-              className="relative"
-              aria-pressed={autoCompile}
-              onClick={toggleAutoCompile}
-              title={
-                autoCompile
-                  ? t("Auto-compile on save (on)")
-                  : t("Auto-compile on save (off)")
-              }
-            >
-              <Zap
-                className={
-                  autoCompile ? "text-tint-foreground" : "text-muted-foreground"
-                }
-              />
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute top-[3px] right-[3px] size-1.5 rounded-full ring-2",
-                  autoCompile
-                    ? "bg-success ring-success/30"
-                    : "bg-muted-foreground/50 ring-muted-foreground/20",
-                )}
-              />
-            </Button>
-            <Button
-              variant="outline"
               size="sm"
               title={t("Compile ({modKey}Shift+R)", { modKey })}
               onClick={() => void compileNow()}
@@ -201,20 +174,34 @@ export function TopBar() {
               {status === "compiling" ? <Loader2 className="animate-spin" /> : <Play />}
               {t("Compile")}
             </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              className="w-6"
+              aria-haspopup="menu"
+              title={t("Compile options")}
+              aria-label={t("Compile options")}
+              onClick={(event) => {
+                const { right, bottom } = event.currentTarget.getBoundingClientRect();
+                showMenu({
+                  x: right,
+                  y: bottom + 4,
+                  end: true,
+                  entries: [
+                    {
+                      label: t("Compile on save"),
+                      checked: autoCompile,
+                      onSelect: toggleAutoCompile,
+                    },
+                  ],
+                });
+              }}
+            >
+              <ChevronDown className="size-3 text-muted-foreground" />
+            </Button>
           </ButtonGroup>
         )}
-        {showProjectControls && (
-          <Button
-            variant="outline"
-            size="sm"
-            title={t("Draft a talk or a poster from this paper")}
-            onClick={() => setDrafting(true)}
-          >
-            <Sparkles />
-            <span className="hidden xl:inline">{t("Draft talk or poster")}</span>
-          </Button>
-        )}
-        {showProjectControls && <ShareButton />}
+        {showProjectControls && <ShareMenu onDraft={() => setDrafting(true)} />}
         {showProjectControls && <AskAssistantButton />}
         <AccountMenu />
       </div>

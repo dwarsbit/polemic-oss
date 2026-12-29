@@ -14,7 +14,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { CompileErrorActions } from "@/components/CompileSettingsSection";
-import { CompileWaitCard } from "@/components/CompileWait";
+import { CompileWaitCard, PageSkeleton } from "@/components/CompileWait";
 import { Button } from "@/components/ui/button";
 import { openPdf, synctexBackward } from "@/lib/tauri";
 import { features } from "@/lib/target";
@@ -52,7 +52,6 @@ function onCanvasClick(event: MouseEvent) {
 
 export function PreviewPane() {
   const status = usePreviewStore((s) => s.status);
-  const progress = usePreviewStore((s) => s.progress);
   const pdfBytes = usePreviewStore((s) => s.pdfBytes);
   const error = usePreviewStore((s) => s.error);
   const errorKind = usePreviewStore((s) => s.errorKind);
@@ -257,9 +256,11 @@ export function PreviewPane() {
           {status === "compiling" && <Loader2 className="ml-1 size-3.5 animate-spin" />}
         </div>
       </div>
+      {/* The scroll bar keeps its place, also without pages: the pages fit the width that is left,
+          so a bar that comes and goes would refit them without end. */}
       <div
         ref={scrollRef}
-        className="relative flex-1 overflow-auto bg-muted/40"
+        className="relative flex-1 overflow-x-auto overflow-y-scroll bg-muted/40"
         onScroll={updateCurrentPage}
       >
         <CompileWaitCard />
@@ -305,7 +306,11 @@ export function PreviewPane() {
           </div>
         )}
         {pdfBytes ? (
-          <div ref={containerRef} className="mx-auto w-full" />
+          <>
+            {/* Until the first page of the first PDF is drawn. */}
+            {pageCount === 0 && status !== "error" && <PageSkeleton />}
+            <div ref={containerRef} className="mx-auto w-full" />
+          </>
         ) : status === "error" && error ? (
           <div className="flex h-full flex-col items-center gap-2 p-6">
             <AlertTriangle className="size-8 text-destructive" />
@@ -331,7 +336,9 @@ export function PreviewPane() {
               {t("The errors are listed in Issues, below the editor.")}
             </p>
           </div>
-        ) : status === "compiling" && progress ? null : (
+        ) : status === "compiling" ? (
+          <PageSkeleton />
+        ) : (
           <div className="flex h-full items-center justify-center">
             <div className="flex max-w-64 flex-col items-center gap-2 text-muted-foreground">
               <FileText className="size-8" />

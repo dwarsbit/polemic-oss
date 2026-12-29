@@ -9,6 +9,8 @@ import { t, tn } from "@scholarkit/i18n";
 const SHOW_TIME_AFTER = 10;
 /** Seconds a compile runs before the preview shows the card. */
 const SHOW_CARD_AFTER = 20;
+/** Seconds a compile waits for a server before the app says so: most start within one. */
+const SHOW_WAIT_AFTER = 4;
 
 /** Whole seconds since `since`, counting up while mounted. */
 export function useSeconds(since: number | null): number {
@@ -38,7 +40,7 @@ function duration(seconds: number): string {
 
 /** The status bar's words while compiling: where a compile with Polemic is. */
 export function compilingText(progress: CompileWait | null, seconds: number): string {
-  if (progress?.state === "queued") {
+  if (progress?.state === "queued" && seconds >= SHOW_WAIT_AFTER) {
     return progress.ahead
       ? t("Waiting · {count} ahead", { count: progress.ahead })
       : t("Waiting for a compile server");
@@ -49,6 +51,44 @@ export function compilingText(progress: CompileWait | null, seconds: number): st
   return t("Compiling…");
 }
 
+/** The lines of a paragraph on the skeleton, in % of the page's text width. */
+const PARAGRAPHS = [
+  [100, 97, 99, 62],
+  [98, 100, 95, 99, 41],
+  [100, 96, 98, 100, 97, 74],
+  [97, 100, 55],
+];
+
+/** The first page while the first PDF is made: a paper's shape, as wide as the page will be. */
+export function PageSkeleton() {
+  const bar = "rounded-full bg-mauve-200";
+  return (
+    <div role="status" className="aspect-[1/1.414] w-full border-b bg-white shadow-sm">
+      <span className="sr-only">{t("Compiling…")}</span>
+      <div
+        aria-hidden
+        className="flex h-full animate-pulse flex-col px-[14%] pt-[14%] motion-reduce:animate-none"
+      >
+        <div className={`${bar} mx-auto h-[2.2%] w-3/4`} />
+        <div className={`${bar} mx-auto mt-[3%] h-[1.2%] w-1/3`} />
+        <div className="mt-[8%] flex flex-1 flex-col gap-[4%]">
+          {PARAGRAPHS.map((lines, index) => (
+            <div key={index} className="space-y-[1.8%]">
+              {lines.map((width, line) => (
+                <div
+                  key={line}
+                  className={`${bar} h-[0.45em]`}
+                  style={{ width: `${width}%` }}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Over the preview while a compile with Polemic waits in line or runs a while. */
 export function CompileWaitCard() {
   const progress = usePreviewStore((s) =>
@@ -56,7 +96,8 @@ export function CompileWaitCard() {
   );
   const seconds = useSeconds(progress?.since ?? null);
   if (!progress) return null;
-  if (progress.state === "running" && seconds < SHOW_CARD_AFTER) return null;
+  if (seconds < (progress.state === "queued" ? SHOW_WAIT_AFTER : SHOW_CARD_AFTER))
+    return null;
   const stop = () => void cancelCompile().catch(() => {});
 
   return (

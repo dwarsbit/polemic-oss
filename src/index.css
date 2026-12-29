@@ -225,6 +225,10 @@ html.mac.dark body {
     background-color: var(--selection);
     color: inherit;
   }
+  /* Tailwind leaves buttons with the arrow; every app and the website show the hand. */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
 /* Native-app feel: text is not selectable, except where the user types

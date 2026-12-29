@@ -21,6 +21,8 @@ interface DialogsState {
    *  "Open in the desktop app" link) it goes straight to that project;
    *  the whole value null = closed. */
   accountProjects: { projectId: string | null } | null;
+  /** The online snapshots' name box, under Take snapshot. */
+  takeSnapshotOpen: boolean;
   /** Browser: how to open the project in the desktop app. */
   openInDesktopOpen: boolean;
   /** Dev builds only: the Component Gallery screen (Develop menu). */
@@ -38,6 +40,7 @@ interface DialogsState {
   setDocumentSettingsOpen: (open: boolean) => void;
   setShareOpen: (open: boolean) => void;
   setAccountProjects: (request: { projectId: string | null } | null) => void;
+  setTakeSnapshotOpen: (open: boolean) => void;
   setOpenInDesktopOpen: (open: boolean) => void;
   setGalleryOpen: (open: boolean) => void;
   setTableGrid: (request: TableGridRequest | null) => void;
@@ -53,11 +56,13 @@ export const useDialogsStore = create<DialogsState>((set) => ({
   documentSettingsOpen: false,
   shareOpen: false,
   accountProjects: null,
+  takeSnapshotOpen: false,
   openInDesktopOpen: false,
   galleryOpen: false,
   tableGrid: null,
   csvImport: null,
   setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
+  setTakeSnapshotOpen: (open) => set({ takeSnapshotOpen: open }),
   setAboutOpen: (open) => set({ aboutOpen: open }),
   setPaletteOpen: (open) => set({ paletteOpen: open }),
   setTableDialogOpen: (open) => set({ tableDialogOpen: open }),

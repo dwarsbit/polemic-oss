@@ -46,7 +46,7 @@ const day = (iso: string) =>
 /**
  * Share: the people, the review links and what reviewers see, and
  * stopping or leaving. The toolbar's Share button opens it
- * (ShareButton.tsx).
+ * (ShareMenu.tsx).
  */
 export function ShareDialog({
   open,
