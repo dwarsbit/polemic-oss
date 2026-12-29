@@ -2,6 +2,9 @@
 
 ## 0.55.0 (unreleased)
 
+- **Solve and plot**: put your cursor in an equation and select **Solve or plot** to solve it, see the steps, plot it or have your own steps checked, as in our new app Formula. The answer goes into your text as LaTeX and a plot as a figure.
+- **Charts**: **Insert**, **Chart…** makes bars, a box plot, a histogram, a scatter plot or a line from a data file or a table you paste, as in our new app Chart. Add it as a sharp picture that you can change later, or as `pgfplots` code.
+- **Table from a CSV file…** replaces **Table or plot from CSV…**. For a plot of your data, choose **Chart…**.
 - **Work in the background**: drafting a talk or poster and checking citations go on while you write, and also when you close Polemic, if you use our model. A button at the bottom right shows how far they are, and a card says when one is ready. You see the work from your other Scholarkit apps there too. Results wait for you for 7 days.
 - **Draft talk or poster**: the new file is added when you select **Open**, not by itself.
 - **A calmer top bar**: **Share** opens a menu, as in Cursive, with **Share with people…**, **Export PDF…** and **Draft talk or poster…**. **Compile on save** is under the arrow next to **Compile**.
@@ -9,6 +12,7 @@
 - **Snapshots after a break**: automatic snapshots go by the days you worked on the project, so one you leave alone for months keeps its history. When you start again, the project as you left it is kept too. All online snapshots now count toward your storage, and the oldest automatic ones make room when it's full.
 - **Preview while compiling**: until your first PDF is there, the preview shows the outline of a page. It says that you're waiting for a compile server only when that takes more than a few seconds.
 - **Rules you turned off**: in the browser, **Settings**, **Writing** lists the grammar and style rules only once you turned one off.
+- **App list**: the list behind Polemic's icon has our two new apps: Formula, for math, and Chart, for charts of your data.
 - **Fixed**: the preview said "Waiting for a compile server" while a server was already compiling your project.
 - **Fixed**: at some window sizes, the preview kept resizing the pages without end.
 - **Fixed**: in the browser, **Allow compiling** in the assistant's menu works, and so does the assistant's own question to compile your project.
