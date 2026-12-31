@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.57.0 (unreleased)
+
+- **App list**: the list behind Polemic's icon has **Courses**, for the courses you teach or take and their students.
+
 ## 0.56.0 (2026-12-29)
 
 - **Notifications**: a bell beside your account lists what happened in your projects and your account: an invite to a project or a team, a new comment or an answer to yours, a source that was retracted, a payment that failed. Accept or decline an invite right in the list. A card at the bottom right says what arrives while you work, and the desktop app shows a notification of your computer while its window is in the background. Choose what comes in the apps, on your phone and by email under **Notifications** on your account page.
