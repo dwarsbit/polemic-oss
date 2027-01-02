@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.57.0 (unreleased)
+## 0.57.0 (2027-01-02)
 
 - **App list**: the list behind Polemic's icon has **Courses**, for the courses you teach or take and their students.
 
